@@ -59,7 +59,7 @@ export function BrokerSignedContractDialog({
       onOpenChange(false)
       onSubmitted()
     } catch {
-      setError('Não foi possível enviar o contrato assinado. Confirme o PDF e a assinatura GOV.')
+      setError('Não foi possível enviar o contrato assinado pelo comprador. Confirme o PDF e a assinatura GOV.')
       setFiles((current) =>
         current.map((item) =>
           item.id === fileItem.id
@@ -76,9 +76,9 @@ export function BrokerSignedContractDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Enviar contrato assinado</DialogTitle>
+          <DialogTitle>Enviar contrato assinado pelo comprador</DialogTitle>
           <DialogDescription>
-            Anexe o PDF do contrato assinado no GOV (até 10MB).
+            Anexe o PDF do contrato assinado pelo comprador no GOV (até 10MB).
           </DialogDescription>
         </DialogHeader>
 

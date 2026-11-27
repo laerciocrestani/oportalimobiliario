@@ -44,7 +44,8 @@ class UnitController extends Controller
                 'building.publicCoverMedia',
                 'building.amenities' => fn ($query) => $query->orderBy('name'),
                 'amenities' => fn ($query) => $query->orderBy('name'),
-                'floorRecord',
+                'floorRecord.stockLinks',
+                'garageAssignments.garageUnit',
                 'reservation.client',
                 'reservation.garageUnits',
             ])

@@ -22,9 +22,17 @@ export type SkeletonInput = {
   spotsPerBasement?: number
 }
 
+export type UnitRole = 'habitable' | 'garage'
+
+export type StackCategory = 'residential' | 'commercial' | 'mixed'
+
 export type StackUnit = {
   key: string
   code: string
+  role: UnitRole
+  noGarage: boolean
+  garageFloorNumber: number | null
+  assignedGarageCodes: string[]
   areaM2: string
   bedrooms: string
   bathrooms: string
@@ -47,6 +55,7 @@ export type StackFloor = {
   kind: FloorKind
   unitType?: FloorUnitType | null
   customized: boolean
+  garageFloorNumbers: number[]
   units: StackUnit[]
 }
 
@@ -134,52 +143,25 @@ export function floorStackLabel(
 }
 
 export function normalizeFloorsBelowHall(tower: StackTower): StackTower {
-  let changed = false
-  const floors = tower.floors.map((floor) => {
-    if (!isBelowEntranceHall(floor.number, tower.floors)) {
-      return floor
-    }
-
-    if (floor.kind === 'garage' && floor.unitType == null && floor.units.length > 0) {
-      return floor
-    }
-
-    changed = true
-
-    return {
-      ...floor,
-      kind: 'garage' as const,
-      unitType: null,
-      units: floor.units.length > 0 ? floor.units : [emptyUnit(floor.number, 1)],
-    }
-  })
-
-  if (!changed) {
-    return tower
-  }
-
-  return {
-    ...tower,
-    floors,
-  }
+  return tower
 }
 
 export function floorPurposeOptions(
   number: number,
-  floors: Array<{ number: number; kind: FloorKind }> = [],
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- map still passes the tower floors
+  _floors: Array<{ number: number; kind: FloorKind }> = [],
+  category: StackCategory = 'mixed',
 ): Array<'hall' | 'residential' | 'commercial' | 'garage'> {
-  if (isBelowEntranceHall(number, floors)) {
+  if (number < 0 || number === 0 || number === 1) {
     return []
   }
 
-  const current = floors.find((floor) => floor.number === number)
-
-  if (current?.kind === 'hall' || (number === 1 && current == null)) {
-    return ['hall', 'residential', 'commercial']
+  if (category === 'residential') {
+    return ['residential', 'garage']
   }
 
-  if (number === 1) {
-    return ['hall', 'residential', 'commercial', 'garage']
+  if (category === 'commercial') {
+    return ['commercial', 'garage']
   }
 
   return ['residential', 'commercial', 'garage']
@@ -217,16 +199,18 @@ export const DEFAULT_SKELETON: SkeletonInput = {
   spotsPerBasement: 1,
 }
 
-export function unitCode(floorNumber: number, position: number): string {
+export function unitCode(floorNumber: number, position: number, role: UnitRole = 'habitable'): string {
+  const padded = String(position).padStart(2, '0')
+
   if (floorNumber < 0) {
-    return `S${Math.abs(floorNumber)}-${String(position).padStart(2, '0')}`
+    return `S${Math.abs(floorNumber)}-${padded}`
   }
 
   if (floorNumber === 0) {
-    return `L${String(position).padStart(2, '0')}`
+    return role === 'garage' ? `V${padded}` : `1${padded}`
   }
 
-  return `${floorNumber}${String(position).padStart(2, '0')}`
+  return `${floorNumber}${padded}`
 }
 
 export function removeUnit(tower: StackTower, floorNumber: number, unitKey: string): StackTower {
@@ -253,7 +237,7 @@ export function removeUnit(tower: StackTower, floorNumber: number, unitKey: stri
 }
 
 export function removeFloor(tower: StackTower, floorNumber: number): StackTower {
-  if (tower.floors.length <= 1) {
+  if (floorNumber === 0 || tower.floors.length <= 1) {
     return tower
   }
 
@@ -273,7 +257,7 @@ export function duplicateUnit(tower: StackTower, floorNumber: number, unitKey: s
     {
       ...tower,
       floors: tower.floors.map((floor) => {
-        if (floor.number !== floorNumber || floor.kind === 'hall') {
+        if (floor.number !== floorNumber) {
           return floor
         }
 
@@ -283,7 +267,10 @@ export function duplicateUnit(tower: StackTower, floorNumber: number, unitKey: s
           return floor
         }
 
-        const position = floor.units.length + 1
+        const position =
+          floor.kind === 'hall'
+            ? floor.units.filter((unit) => unit.role === source.role).length + 1
+            : floor.units.length + 1
 
         return {
           ...floor,
@@ -292,7 +279,8 @@ export function duplicateUnit(tower: StackTower, floorNumber: number, unitKey: s
             {
               ...source,
               key: draftKey(`u-${floor.number}-${position}`),
-              code: unitCode(floor.number, position),
+              code: unitCode(floor.number, position, source.role),
+              assignedGarageCodes: [...source.assignedGarageCodes],
             },
           ],
         }
@@ -368,15 +356,7 @@ export function addFloor(tower: StackTower, where: 'above' | 'basement'): StackT
   }
 
   const highest = tower.floors.reduce((max, floor) => Math.max(max, floor.number), 0)
-  const number = highest < 1 ? 1 : highest + 1
-
-  if (number === 1) {
-    return normalizeFloorsBelowHall({
-      ...tower,
-      floors: [...tower.floors, makeFloor(1, 'hall', 0)].toSorted((left, right) => left.number - right.number),
-    })
-  }
-
+  const number = nextFloorNumber(highest, 1)
   const sample =
     tower.floors.find((floor) => floor.number === tower.referenceFloor && floor.kind === 'residential') ??
     tower.floors.find((floor) => floor.kind === 'residential')
@@ -404,7 +384,7 @@ export function buildSkeleton(input: SkeletonInput): StackTower[] {
       floors.push(makeFloor(-level, 'garage', spotsPerBasement))
     }
 
-    floors.push(makeFloor(1, 'hall', 0))
+    floors.push(makeFloor(0, 'hall', 0))
 
     for (let number = 2; number <= floorsAbove + 1; number += 1) {
       floors.push(makeFloor(number, 'residential', unitsPerFloor, 'apartment'))
@@ -413,7 +393,7 @@ export function buildSkeleton(input: SkeletonInput): StackTower[] {
     return {
       key: draftKey(`tower-${index}`),
       name: `Torre ${String.fromCharCode(65 + (index % 26))}`,
-      referenceFloor: floorsAbove > 0 ? 2 : 1,
+      referenceFloor: floorsAbove > 0 ? 2 : null,
       floors,
     }
   })
@@ -664,27 +644,64 @@ export function setFloorKind(tower: StackTower, floorNumber: number, kind: Floor
           return floor
         }
 
+        const role = unitRoleForKind(kind)
+
         if (kind === 'hall') {
           return { ...floor, kind, units: [] }
         }
 
         if (floor.units.length === 0) {
-          return { ...floor, kind, units: [emptyUnit(floor.number, 1)] }
+          return { ...floor, kind, units: [emptyUnit(floor.number, 1, role)] }
         }
 
-        return { ...floor, kind }
+        return {
+          ...floor,
+          kind,
+          units: floor.units.map((unit) => ({ ...unit, role })),
+        }
       }),
     },
     floorNumber,
   )
 }
 
+export function appendFloorUnit(tower: StackTower, floorNumber: number, role: UnitRole): StackTower {
+  const current = tower.floors.find((floor) => floor.number === floorNumber)
+
+  if (!current || current.kind !== 'hall') {
+    return tower
+  }
+
+  const position = current.units.filter((unit) => unit.role === role).length + 1
+
+  return markException(
+    {
+      ...tower,
+      floors: tower.floors.map((floor) =>
+        floor.number !== floorNumber
+          ? floor
+          : {
+              ...floor,
+              units: [...floor.units, emptyUnit(floor.number, position, role)],
+            },
+      ),
+    },
+    floorNumber,
+  )
+}
+
 export function resizeFloorUnits(tower: StackTower, floorNumber: number, count: number): StackTower {
+  const current = tower.floors.find((floor) => floor.number === floorNumber)
+
+  if (current?.kind === 'hall') {
+    return tower
+  }
+
   return markException(
     {
       ...tower,
       floors: tower.floors.map((floor) => {
-        if (floor.number !== floorNumber || floor.kind === 'hall') {
+        if (floor.number !== floorNumber) {
           return floor
         }
 
@@ -699,7 +716,7 @@ export function resizeFloorUnits(tower: StackTower, floorNumber: number, count: 
         }
 
         const added = Array.from({ length: nextCount - floor.units.length }, (_, index) =>
-          emptyUnit(floor.number, floor.units.length + index + 1),
+          emptyUnit(floor.number, floor.units.length + index + 1, unitRoleForKind(floor.kind)),
         )
 
         return { ...floor, units: [...floor.units, ...added] }
@@ -796,27 +813,34 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             .filter((unit) => unit.floor === meta.number)
             .toSorted((left, right) => left.code.localeCompare(right.code, undefined, { numeric: true }))
 
+          const role = unitRoleForKind(meta.kind)
+
           return {
             number: meta.number,
             kind: meta.kind,
             unitType: 'unit_type' in meta ? (meta.unit_type ?? null) : null,
             customized: meta.customized ?? false,
+            garageFloorNumbers: [],
             units:
               existing.length > 0
-                ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex))
+                ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex, role))
                 : meta.kind === 'hall'
                   ? []
-                  : [emptyUnit(meta.number, 1)],
+                  : [emptyUnit(meta.number, 1, role)],
           }
         }),
       })
     })
 }
 
-function unitFromApi(unit: Unit, floorNumber: number, index: number): StackUnit {
+function unitFromApi(unit: Unit, floorNumber: number, index: number, role: UnitRole): StackUnit {
   return {
     key: String(unit.id ?? `u-${floorNumber}-${index + 1}`),
     code: unit.code,
+    role,
+    noGarage: false,
+    garageFloorNumber: null,
+    assignedGarageCodes: [],
     areaM2: displayNumber(unit.private_area_m2 ?? unit.area_m2),
     bedrooms: unit.bedrooms != null ? String(unit.bedrooms) : '',
     bathrooms: unit.bathrooms != null ? String(unit.bathrooms) : '',
@@ -867,15 +891,8 @@ export function buildEntranceHall(): StackTower {
   return {
     key: draftKey('tower'),
     name: towerLetterName(0),
-    referenceFloor: 1,
-    floors: [
-      {
-        number: 1,
-        kind: 'hall',
-        customized: false,
-        units: [],
-      },
-    ],
+    referenceFloor: null,
+    floors: [makeFloor(0, 'hall', 0)],
   }
 }
 
@@ -919,9 +936,11 @@ function duplicateTower(source: StackTower, name: string): StackTower {
     referenceFloor: source.referenceFloor,
     floors: source.floors.map((floor) => ({
       ...floor,
+      garageFloorNumbers: [...floor.garageFloorNumbers],
       units: floor.units.map((unit) => ({
         ...unit,
         key: draftKey(`u-${floor.number}`),
+        assignedGarageCodes: [...unit.assignedGarageCodes],
       })),
     })),
   }
@@ -940,6 +959,7 @@ export function structurePayload(towers: StackTower[]): BuildingStructurePayload
           number: item.number,
           kind: item.kind,
           unit_type: payloadUnitType(item),
+          garage_floor_numbers: [...item.garageFloorNumbers],
         })),
       }
     }),
@@ -951,7 +971,7 @@ export function unitGridPayload(towers: StackTower[]): BuildingUnitGridPayload {
     towers: towers.flatMap((source) => {
       const tower = normalizeFloorsBelowHall(source)
 
-      if (tower.id == null || tower.id <= 0) {
+      if (tower.id == null || Number(tower.id) <= 0) {
         return []
       }
 
@@ -966,6 +986,10 @@ export function unitGridPayload(towers: StackTower[]): BuildingUnitGridPayload {
             customized: item.customized,
             units: item.units.map((unit) => ({
               code: unit.code.trim(),
+              role: unit.role,
+              no_garage: unit.noGarage,
+              garage_floor_number: unit.garageFloorNumber,
+              assigned_garage_codes: [...unit.assignedGarageCodes],
               private_area_m2: parseNumber(unit.areaM2),
               bedrooms: parseOptionalInt(unit.bedrooms),
               bathrooms: parseOptionalInt(unit.bathrooms),
@@ -1000,20 +1024,31 @@ function payloadUnitType(floor: StackFloor): FloorUnitType | null {
   return floor.kind === 'commercial' ? 'store' : 'apartment'
 }
 
+function unitRoleForKind(kind: FloorKind): UnitRole {
+  return kind === 'garage' ? 'garage' : 'habitable'
+}
+
 function makeFloor(number: number, kind: FloorKind, unitCount: number, unitType?: FloorUnitType | null): StackFloor {
+  const role = unitRoleForKind(kind)
+
   return {
     number,
     kind,
     unitType: unitType ?? (kind === 'residential' ? 'apartment' : kind === 'commercial' ? 'store' : null),
     customized: false,
-    units: Array.from({ length: unitCount }, (_, index) => emptyUnit(number, index + 1)),
+    garageFloorNumbers: [],
+    units: Array.from({ length: unitCount }, (_, index) => emptyUnit(number, index + 1, role)),
   }
 }
 
-function emptyUnit(floorNumber: number, position: number): StackUnit {
+function emptyUnit(floorNumber: number, position: number, role: UnitRole = 'habitable'): StackUnit {
   return {
     key: draftKey(`u-${floorNumber}-${position}`),
-    code: unitCode(floorNumber, position),
+    code: unitCode(floorNumber, position, role),
+    role,
+    noGarage: false,
+    garageFloorNumber: null,
+    assignedGarageCodes: [],
     areaM2: '',
     bedrooms: '',
     bathrooms: '',
@@ -1035,15 +1070,16 @@ function copyUnitsToFloor(units: StackUnit[], floorNumber: number): StackUnit[] 
   return units.map((unit, index) => ({
     ...unit,
     key: draftKey(`u-${floorNumber}-${index + 1}`),
-    code: unitCode(floorNumber, index + 1),
+    code: unitCode(floorNumber, index + 1, unit.role),
+    assignedGarageCodes: [...unit.assignedGarageCodes],
   }))
 }
 
-function nextFloorNumber(number: number, delta: 1 | -1): number {
+export function nextFloorNumber(number: number, delta: 1 | -1): number {
   const next = number + delta
 
-  if (next === 0) {
-    return delta > 0 ? 1 : -1
+  if (next === 1) {
+    return next + delta
   }
 
   return next
@@ -1059,7 +1095,7 @@ function renumberFloor(floor: StackFloor, number: number): StackFloor {
     number,
     units: floor.units.map((unit, index) => ({
       ...unit,
-      code: unitCode(number, index + 1),
+      code: unitCode(number, index + 1, unit.role),
     })),
   }
 }
@@ -1070,6 +1106,7 @@ function cloneFloorAt(source: StackFloor, number: number): StackFloor {
     kind: source.kind,
     unitType: source.unitType ?? null,
     customized: true,
+    garageFloorNumbers: [...source.garageFloorNumbers],
     units: copyUnitsToFloor(source.units, number),
   }
 }

@@ -8,9 +8,14 @@ import {
   DEFAULT_SKELETON,
   floorPurposeOptions,
   isBelowEntranceHall,
+  nextFloorNumber,
   normalizeFloorsBelowHall,
   addFloor,
+  appendFloorUnit,
   floorUnitTypeOptions,
+  resizeFloorUnits,
+  removeFloor,
+  setFloorKind,
   setFloorPurpose,
   setFloorUnitType,
   stacksFromBuilding,
@@ -55,14 +60,27 @@ function floor(tower: StackTower, number: number) {
 }
 
 describe('floor-stack', () => {
-  it('builds 101, L01 and S1-01 codes from floor and position', () => {
-    expect(unitCode(1, 1)).toBe('101')
+  it('builds 101, V01, S1-01 and 201 codes from floor, position and role', () => {
+    expect(unitCode(0, 1)).toBe('101')
+    expect(unitCode(0, 2)).toBe('102')
+    expect(unitCode(0, 1, 'garage')).toBe('V01')
+    expect(unitCode(0, 2, 'garage')).toBe('V02')
+    expect(unitCode(-1, 1)).toBe('S1-01')
+    expect(unitCode(-1, 1, 'garage')).toBe('S1-01')
+    expect(unitCode(-2, 3)).toBe('S2-03')
+    expect(unitCode(2, 1)).toBe('201')
+    expect(unitCode(2, 1, 'garage')).toBe('201')
     expect(unitCode(2, 3)).toBe('203')
     expect(unitCode(10, 1)).toBe('1001')
-    expect(unitCode(0, 1)).toBe('L01')
-    expect(unitCode(0, 12)).toBe('L12')
-    expect(unitCode(-1, 1)).toBe('S1-01')
-    expect(unitCode(-2, 3)).toBe('S2-03')
+  })
+
+  it('skips floor 1 and keeps floor 0 when moving between floors', () => {
+    expect(nextFloorNumber(0, 1)).toBe(2)
+    expect(nextFloorNumber(2, -1)).toBe(0)
+    expect(nextFloorNumber(-1, 1)).toBe(0)
+    expect(nextFloorNumber(2, 1)).toBe(3)
+    expect(nextFloorNumber(0, -1)).toBe(-1)
+    expect(nextFloorNumber(3, -1)).toBe(2)
   })
 
   it('starts with five floors, two basements and one unit per floor', () => {
@@ -88,14 +106,53 @@ describe('floor-stack', () => {
     expect(tower.floors.map((item) => [item.number, item.kind, item.customized, item.units.length])).toEqual([
       [-2, 'garage', false, 3],
       [-1, 'garage', false, 3],
-      [1, 'hall', false, 0],
+      [0, 'hall', false, 0],
       [2, 'residential', false, 2],
       [3, 'residential', false, 2],
       [4, 'residential', false, 2],
     ])
+    expect(tower.floors.map((item) => item.number)).not.toContain(1)
+    expect(new Set(tower.floors.map((item) => item.number)).size).toBe(tower.floors.length)
     expect(floor(tower, 2).units.map((unit) => unit.code)).toEqual(['201', '202'])
-    expect(floor(tower, 1).units).toEqual([])
+    expect(floor(tower, 2).units[0]).toMatchObject({
+      role: 'habitable',
+      noGarage: false,
+      garageFloorNumber: null,
+      assignedGarageCodes: [],
+    })
+    expect(floor(tower, 2).garageFloorNumbers).toEqual([])
+    expect(floor(tower, 0).units).toEqual([])
+    expect(floor(tower, 0).garageFloorNumbers).toEqual([])
     expect(floor(tower, -1).units.map((unit) => unit.code)).toEqual(['S1-01', 'S1-02', 'S1-03'])
+    expect(floor(tower, -1).units[0].role).toBe('garage')
+  })
+
+  it('puts the hall on 0, the next floor on 2, and leaves the reference empty without floors above', () => {
+    const [tower] = buildSkeleton({
+      towerCount: 1,
+      floorsAbove: 5,
+      basementCount: 2,
+      unitsPerFloor: 1,
+    })
+
+    expect(tower.referenceFloor).toBe(2)
+    expect(tower.floors.map((item) => item.number)).toEqual([-2, -1, 0, 2, 3, 4, 5, 6])
+    expect(floor(tower, 0)).toMatchObject({ kind: 'hall', units: [] })
+    expect(floor(tower, 2).kind).toBe('residential')
+
+    const [hallOnly] = buildSkeleton({
+      towerCount: 1,
+      floorsAbove: 0,
+      basementCount: 1,
+      unitsPerFloor: 1,
+    })
+
+    expect(hallOnly.referenceFloor).toBeNull()
+    expect(hallOnly.floors.map((item) => [item.number, item.kind])).toEqual([
+      [-1, 'garage'],
+      [0, 'hall'],
+    ])
+    expect(hallOnly.floors.map((item) => item.number)).not.toContain(1)
   })
 
   it('defaults the clone range to the remaining floors of the same kind', () => {
@@ -173,7 +230,7 @@ describe('floor-stack', () => {
     })
 
     expect(fresh[1].name).toBe('Torre Sul')
-    expect(fresh[1].floors.map((item) => item.number)).toEqual([1, 2, 3])
+    expect(fresh[1].floors.map((item) => item.number)).toEqual([0, 2, 3])
     expect(floor(fresh[1], 2).units[0].areaM2).toBe('')
 
     const unchanged = [source]
@@ -195,23 +252,55 @@ describe('floor-stack', () => {
 
     const above = duplicateFloor(tower, 2, 'above')
 
-    expect(above.floors.map((item) => item.number)).toEqual([-1, 1, 2, 3, 4])
+    expect(above.floors.map((item) => item.number)).toEqual([-1, 0, 2, 3, 4])
     expect(floor(above, 3).units[0]).toMatchObject({ code: '301', areaM2: '41.41' })
     expect(floor(above, 2).units[0].code).toBe('201')
     expect(above.referenceFloor).toBe(2)
 
     const below = duplicateFloor(tower, 2, 'below')
 
-    expect(below.floors.map((item) => item.number)).toEqual([-1, 1, 2, 3, 4])
+    expect(below.floors.map((item) => item.number)).toEqual([-1, 0, 2, 3, 4])
     expect(floor(below, 2).units[0]).toMatchObject({ code: '201', areaM2: '41.41' })
     expect(floor(below, 3).units[0].code).toBe('301')
     expect(below.referenceFloor).toBe(3)
 
     const deeper = duplicateFloor(tower, -1, 'below')
 
-    expect(deeper.floors.map((item) => item.number)).toEqual([-2, -1, 1, 2, 3])
+    expect(deeper.floors.map((item) => item.number)).toEqual([-2, -1, 0, 2, 3])
     expect(floor(deeper, -2).kind).toBe('garage')
     expect(floor(deeper, -2).units[0].code).toBe('S2-01')
+  })
+
+  it('adds a shop and a spot on the hall with separate sequences', () => {
+    const [tower] = buildSkeleton({
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 0,
+      unitsPerFloor: 1,
+    })
+
+    expect(resizeFloorUnits(tower, 0, 2)).toBe(tower)
+    expect(appendFloorUnit(tower, 2, 'habitable')).toBe(tower)
+
+    const withShop = appendFloorUnit(tower, 0, 'habitable')
+    const withSpot = appendFloorUnit(withShop, 0, 'garage')
+    const secondShop = appendFloorUnit(withSpot, 0, 'habitable')
+
+    expect(floor(secondShop, 0).units.map((unit) => [unit.code, unit.role])).toEqual([
+      ['101', 'habitable'],
+      ['V01', 'garage'],
+      ['102', 'habitable'],
+    ])
+
+    const spot = floor(withSpot, 0).units[1]
+    spot.areaM2 = '12'
+    const duplicated = duplicateUnit(withSpot, 0, spot.key)
+
+    expect(floor(duplicated, 0).units.map((unit) => [unit.code, unit.role, unit.areaM2])).toEqual([
+      ['101', 'habitable', ''],
+      ['V01', 'garage', '12'],
+      ['V02', 'garage', '12'],
+    ])
   })
 
   it('copies every unit characteristic and keeps identity out of the clipboard', () => {
@@ -231,37 +320,38 @@ describe('floor-stack', () => {
     expect(copied).not.toHaveProperty('status')
   })
 
-  it('offers garage on every floor except the hall and the floors below it', () => {
+  it('keeps the hall comparison and offers purpose by category above floor 1', () => {
     const floors = [
       { number: -2, kind: 'garage' as const },
       { number: -1, kind: 'residential' as const },
-      { number: 1, kind: 'hall' as const },
+      { number: 0, kind: 'hall' as const },
       { number: 2, kind: 'residential' as const },
       { number: 3, kind: 'commercial' as const },
     ]
 
     expect(isBelowEntranceHall(-1, floors)).toBe(true)
-    expect(isBelowEntranceHall(0, floors)).toBe(true)
-    expect(isBelowEntranceHall(1, floors)).toBe(false)
+    expect(isBelowEntranceHall(0, floors)).toBe(false)
     expect(isBelowEntranceHall(2, floors)).toBe(false)
     expect(isBelowEntranceHall(-1, [{ number: 0, kind: 'hall' }])).toBe(true)
     expect(isBelowEntranceHall(1, [{ number: 0, kind: 'hall' }])).toBe(false)
-    expect(isBelowEntranceHall(0, [{ number: 0, kind: 'commercial' }, { number: 1, kind: 'residential' }])).toBe(false)
-    expect(floorPurposeOptions(1, floors)).toEqual(['hall', 'residential', 'commercial'])
+    expect(isBelowEntranceHall(0, [{ number: 0, kind: 'commercial' }, { number: 2, kind: 'residential' }])).toBe(false)
+    expect(isBelowEntranceHall(0, [{ number: 1, kind: 'hall' }])).toBe(true)
+    expect(isBelowEntranceHall(1, [{ number: 1, kind: 'hall' }])).toBe(false)
     expect(floorPurposeOptions(-1, floors)).toEqual([])
-    expect(floorPurposeOptions(-2, floors)).toEqual([])
+    expect(floorPurposeOptions(-2, floors, 'residential')).toEqual([])
     expect(floorPurposeOptions(0, floors)).toEqual([])
+    expect(floorPurposeOptions(0, floors, 'commercial')).toEqual([])
+    expect(floorPurposeOptions(1, floors)).toEqual([])
+    expect(floorPurposeOptions(1, [{ number: 1, kind: 'residential' }], 'mixed')).toEqual([])
     expect(floorPurposeOptions(2, floors)).toEqual(['residential', 'commercial', 'garage'])
-    expect(floorPurposeOptions(3, floors)).toEqual(['residential', 'commercial', 'garage'])
-    expect(floorPurposeOptions(1, [{ number: 1, kind: 'residential' }])).toEqual([
-      'hall',
-      'residential',
-      'commercial',
-      'garage',
-    ])
+    expect(floorPurposeOptions(3, floors, 'mixed')).toEqual(['residential', 'commercial', 'garage'])
+    expect(floorPurposeOptions(2, floors, 'residential')).toEqual(['residential', 'garage'])
+    expect(floorPurposeOptions(2, floors, 'commercial')).toEqual(['commercial', 'garage'])
+    expect(floorPurposeOptions(4, [], 'residential')).not.toContain('commercial')
+    expect(floorPurposeOptions(4, [], 'commercial')).not.toContain('residential')
   })
 
-  it('turns floors below the entrance hall into garage basements', () => {
+  it('does not rewrite the kind of floors below the hall', () => {
     const [skeleton] = buildSkeleton({
       ...DEFAULT_SKELETON,
       towerCount: 1,
@@ -278,31 +368,67 @@ describe('floor-stack', () => {
 
     const normalized = normalizeFloorsBelowHall(residentialBasement)
 
-    expect(floor(normalized, -1).kind).toBe('garage')
-    expect(floor(normalized, -1).unitType).toBeNull()
+    expect(normalized).toBe(residentialBasement)
+    expect(floor(normalized, -1)).toMatchObject({ kind: 'residential', unitType: 'apartment' })
     expect(floor(normalized, -1).units[0].code).toBe('S1-01')
-    expect(floor(normalized, 1).kind).toBe('hall')
+    expect(floor(normalized, 0).kind).toBe('hall')
     expect(floor(normalized, 2).kind).toBe('residential')
     expect(normalizeFloorsBelowHall(normalized)).toBe(normalized)
-    expect(setFloorPurpose(residentialBasement, -1, 'commercial').floors.find((item) => item.number === -1)?.kind).toBe(
-      'garage',
-    )
+    expect(setFloorPurpose(residentialBasement, -1, 'commercial')).toBe(residentialBasement)
+    expect(floor(setFloorPurpose(residentialBasement, -1, 'commercial'), -1).kind).toBe('residential')
   })
 
-  it('builds a tower with only the entrance hall', () => {
+  it('builds a tower with only the entrance hall on floor 0', () => {
     const tower = buildEntranceHall()
 
     expect(tower.name).toBe('Torre A')
     expect(tower.id).toBeUndefined()
-    expect(tower.referenceFloor).toBe(1)
+    expect(tower.referenceFloor).toBeNull()
     expect(tower.floors).toEqual([
       {
-        number: 1,
+        number: 0,
         kind: 'hall',
+        unitType: null,
         customized: false,
+        garageFloorNumbers: [],
         units: [],
       },
     ])
+  })
+
+  it('adds floor 2 above the hall and refuses to remove floor 0', () => {
+    const hall = buildEntranceHall()
+    const above = addFloor(hall, 'above')
+
+    expect(above.floors.map((item) => [item.number, item.kind])).toEqual([
+      [0, 'hall'],
+      [2, 'residential'],
+    ])
+    expect(above.floors.map((item) => item.number)).not.toContain(1)
+    expect(floor(above, 2).units[0]).toMatchObject({ code: '201', role: 'habitable' })
+    expect(removeFloor(above, 0)).toBe(above)
+
+    const removed = removeFloor(above, 2)
+
+    expect(removed.floors.map((item) => item.number)).toEqual([0])
+    expect(removeFloor(removed, 0)).toBe(removed)
+
+    const [sample] = buildSkeleton({
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 0,
+      unitsPerFloor: 2,
+    })
+    const extended = addFloor(sample, 'above')
+
+    expect(extended.floors.map((item) => item.number)).toEqual([0, 2, 3])
+    expect(floor(extended, 3).kind).toBe('residential')
+    expect(floor(extended, 3).units.map((unit) => unit.code)).toEqual(['301', '302'])
+
+    const withBasement = addFloor(hall, 'basement')
+
+    expect(removeFloor(withBasement, -1).floors.map((item) => item.number)).toEqual([0])
+    expect(floor(setFloorKind(hall, 0, 'garage'), 0).units[0]).toMatchObject({ code: 'V01', role: 'garage' })
   })
 
   it('clones the mirror floor to a range above without touching other kinds', () => {
@@ -322,7 +448,7 @@ describe('floor-stack', () => {
       ['302', '44.9', '1'],
     ])
     expect(floor(cloned, 5).units.map((unit) => unit.code)).toEqual(['501', '502'])
-    expect(floor(cloned, 1).units).toEqual([])
+    expect(floor(cloned, 0).units).toEqual([])
     expect(floor(cloned, -1).units.map((unit) => unit.code)).toEqual(['S1-01', 'S1-02'])
     expect(floor(source, 3).units[0].areaM2).toBe('')
   })
@@ -427,10 +553,17 @@ describe('floor-stack', () => {
         },
       ],
       units: [],
-    } as Building)
+    } as unknown as Building)
 
     expect(tower.floors.find((item) => item.number === 0)?.units).toEqual([])
-    expect(tower.floors.find((item) => item.number === 1)?.units.map((unit) => unit.code)).toEqual(['101'])
+    expect(tower.floors.find((item) => item.number === 0)?.garageFloorNumbers).toEqual([])
+    expect(tower.floors.find((item) => item.number === 1)?.units[0]).toMatchObject({
+      code: '101',
+      role: 'habitable',
+      noGarage: false,
+      garageFloorNumber: null,
+      assignedGarageCodes: [],
+    })
   })
 
   it('builds structure and unit-grid payloads compatible with the API', () => {
@@ -441,24 +574,40 @@ describe('floor-stack', () => {
       unitsPerFloor: 1,
       spotsPerBasement: 1,
     })
+    const filled = withUnits(
+      withUnits(draft, 2, [{ areaM2: '38', bedrooms: '0', bathrooms: '1', priceBase: '210000' }]),
+      -1,
+      [{ areaM2: '12.5', priceBase: '45000', priceCompetence: '2026-08' }],
+    )
     const tower: StackTower = {
-      ...withUnits(withUnits(draft, 2, [{ areaM2: '38', bedrooms: '0', bathrooms: '1', priceBase: '210000' }]), -1, [
-        { areaM2: '12.5', priceBase: '45000', priceCompetence: '2026-08' },
-      ]),
-      id: 10,
-      referenceFloor: 1,
+      ...filled,
+      id: '10',
+      referenceFloor: 2,
+      floors: filled.floors.map((item) =>
+        item.number === 2
+          ? {
+              ...item,
+              garageFloorNumbers: [-1, 0],
+              units: item.units.map((unit) => ({
+                ...unit,
+                garageFloorNumber: -1,
+                assignedGarageCodes: ['S1-01'],
+              })),
+            }
+          : item,
+      ),
     }
 
     expect(structurePayload([tower])).toEqual({
       towers: [
         {
-          id: 10,
+          id: '10',
           name: 'Torre A',
-          reference_floor: 1,
+          reference_floor: 2,
           floors: [
-            { number: -1, kind: 'garage', unit_type: null },
-            { number: 1, kind: 'hall', unit_type: null },
-            { number: 2, kind: 'residential', unit_type: 'apartment' },
+            { number: -1, kind: 'garage', unit_type: null, garage_floor_numbers: [] },
+            { number: 0, kind: 'hall', unit_type: null, garage_floor_numbers: [] },
+            { number: 2, kind: 'residential', unit_type: 'apartment', garage_floor_numbers: [-1, 0] },
           ],
         },
       ],
@@ -466,8 +615,8 @@ describe('floor-stack', () => {
     expect(unitGridPayload([tower])).toEqual({
       towers: [
         {
-          id: 10,
-          reference_floor: 1,
+          id: '10',
+          reference_floor: 2,
           floors: [
             {
               number: -1,
@@ -477,6 +626,10 @@ describe('floor-stack', () => {
               units: [
                 {
                   code: 'S1-01',
+                  role: 'garage',
+                  no_garage: false,
+                  garage_floor_number: null,
+                  assigned_garage_codes: [],
                   private_area_m2: 12.5,
                   bedrooms: null,
                   bathrooms: null,
@@ -495,7 +648,7 @@ describe('floor-stack', () => {
               ],
             },
             {
-              number: 1,
+              number: 0,
               kind: 'hall',
               unit_type: null,
               customized: false,
@@ -509,6 +662,10 @@ describe('floor-stack', () => {
               units: [
                 {
                   code: '201',
+                  role: 'habitable',
+                  no_garage: false,
+                  garage_floor_number: -1,
+                  assigned_garage_codes: ['S1-01'],
                   private_area_m2: 38,
                   bedrooms: 0,
                   bathrooms: 1,
@@ -551,7 +708,7 @@ describe('floor-stack', () => {
       'flat',
       'apartment',
     ])
-    expect(floorUnitTypeOptions('hall', 1, tower.floors)).toEqual([])
+    expect(floorUnitTypeOptions('hall', 0, tower.floors)).toEqual([])
     expect(floorUnitTypeOptions('garage', -1, tower.floors)).toEqual([])
     expect(floorUnitTypeOptions('commercial', 0, tower.floors)).toEqual(['store'])
 

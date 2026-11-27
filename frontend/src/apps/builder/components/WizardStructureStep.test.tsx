@@ -58,11 +58,11 @@ function renderStep(
   const actions = wizardActions(overrides)
   const value: BuildingWizardContextValue = {
     state: {
-      form: { ...emptyIdentityForm, name: 'Aurora' },
+      form: { ...emptyIdentityForm, name: 'Aurora', category: 'mixed' },
       stackTowers: towers,
       skeleton: { ...DEFAULT_SKELETON, towerCount: 1 },
       selectedTowerIndex: 0,
-      selectedFloor: 1,
+      selectedFloor: 0,
       mirror: { ...DEFAULT_MIRROR },
       description: '',
       defaults: emptyBuildingDefaults(),
@@ -162,13 +162,16 @@ describe('WizardStructureStep', () => {
     expect(screen.getByRole('heading', { name: 'Mapa de pavimentos' })).toBeInTheDocument()
     expect(screen.queryByText('Pavimento selecionado')).not.toBeInTheDocument()
     expect(screen.queryByText('Selecione uma unidade no pavimento.')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Finalidade do pavimento 1' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Finalidade do pavimento 0' })).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Finalidade' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Hall' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('group', { name: 'Finalidade' })).toHaveTextContent('Hall')
+    expect(screen.queryByRole('button', { name: 'Hall' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Garagem' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Clonar pavimento' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remover pavimento' })).not.toBeInTheDocument()
-    expect(screen.getAllByText('1 pavimento (térreo)').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Térreo').length).toBeGreaterThan(0)
+    expect(screen.getByText('O hall ainda não tem unidades.')).toBeInTheDocument()
+    expect(screen.queryByText('Hall não tem unidades privadas.')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /2º pavimento/ }))
 
@@ -279,7 +282,7 @@ describe('WizardStructureStep', () => {
     expect(open).toHaveTextContent('R$ 320.000,00')
     expect(open).toHaveTextContent('38,00 m²')
     expect(open).not.toHaveTextContent('Vendido')
-    expect(document.getElementById('floor-units-1')?.parentElement).toHaveAttribute('aria-hidden', 'true')
+    expect(document.getElementById('floor-units-0')?.parentElement).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('converts the INCC quantity to reais on the unit card', async () => {
@@ -330,9 +333,9 @@ describe('WizardStructureStep', () => {
 
     expect(document.getElementById('floor-units-2')?.parentElement).toHaveAttribute('aria-hidden', 'true')
 
-    await user.click(screen.getByRole('button', { name: /1 pavimento \(térreo\)/ }))
+    await user.click(screen.getByRole('button', { name: /Térreo/ }))
 
-    expect(document.getElementById('floor-units-1')?.parentElement).not.toHaveAttribute('aria-hidden')
+    expect(document.getElementById('floor-units-0')?.parentElement).not.toHaveAttribute('aria-hidden')
     expect(document.getElementById('floor-units-2')?.parentElement).toHaveAttribute('aria-hidden', 'true')
   })
 
@@ -389,7 +392,7 @@ describe('WizardStructureStep', () => {
 
     renderStep({}, towers, { selectedFloor: 2 })
 
-    expect(screen.getByRole('button', { name: /1 pavimento \(térreo\)/ }).closest('[data-floor-tone]')).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Térreo/ }).closest('[data-floor-tone]')).toHaveAttribute(
       'data-floor-tone',
       'hall',
     )
@@ -398,8 +401,8 @@ describe('WizardStructureStep', () => {
       'residential',
     )
     expect(screen.getByText('2 pavimento')).toBeInTheDocument()
-    expect(screen.getByText('1 pavimento')).toBeInTheDocument()
-    expect(screen.getByText('Subsolo 1')).toBeInTheDocument()
+    expect(screen.getAllByText('Térreo').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Subsolo 1').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: /3º pavimento/ }).closest('[data-floor-tone]')).toHaveAttribute(
       'data-floor-tone',
       'commercial',
@@ -593,9 +596,6 @@ describe('WizardStructureStep', () => {
       }),
     )
     expect(actions.setSelectedFloor).toHaveBeenCalledWith(2)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ações do pavimento 1' }))
-    expect(await screen.findByRole('menuitem', { name: 'Adicionar unidade' })).toHaveAttribute('aria-disabled', 'true')
   })
 
   it('confirms before removing a unit or a floor', async () => {
@@ -642,7 +642,7 @@ describe('WizardStructureStep', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Garagem' }))
 
     expect(screen.getByRole('button', { name: /Subsolo 1/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /1 pavimento \(térreo\)/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Térreo/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /2º pavimento/ })).not.toBeInTheDocument()
   })
 
@@ -659,5 +659,147 @@ describe('WizardStructureStep', () => {
 
     await user.click(screen.getByRole('button', { name: 'Criar prédio manual' }))
     expect(actions.startEntranceHall).toHaveBeenCalled()
+  })
+
+  it('shows the hall at floor 0 and hides its remove control', async () => {
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 0,
+      unitsPerFloor: 1,
+    })
+
+    renderStep({}, towers, { selectedFloor: 0 })
+
+    expect(towers[0]?.floors.map((floor) => [floor.number, floor.kind])).toEqual([
+      [0, 'hall'],
+      [2, 'residential'],
+    ])
+    expect(screen.getByRole('button', { name: /Térreo/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /1 pavimento \(térreo\)/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações do pavimento 0' }))
+
+    expect(screen.queryByRole('menuitem', { name: 'Remover pavimento' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Adicionar loja' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Adicionar vaga' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Adicionar unidade' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações do pavimento 2' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Remover pavimento' })).toBeInTheDocument()
+  })
+
+  it('does not offer commercial purpose on a residential floor', () => {
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 0,
+      unitsPerFloor: 1,
+    })
+
+    renderStep({}, towers, {
+      selectedFloor: 2,
+      form: { ...emptyIdentityForm, name: 'Aurora', category: 'residential' },
+    })
+
+    const purpose = within(screen.getByRole('group', { name: 'Finalidade' }))
+
+    expect(purpose.getByRole('button', { name: 'Residencial' })).toBeInTheDocument()
+    expect(purpose.getByRole('button', { name: 'Garagem' })).toBeInTheDocument()
+    expect(purpose.queryByRole('button', { name: 'Comercial' })).not.toBeInTheDocument()
+  })
+
+  it('does not offer residential purpose on a commercial floor', () => {
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 0,
+      unitsPerFloor: 1,
+    })
+
+    renderStep({}, towers, {
+      selectedFloor: 2,
+      form: { ...emptyIdentityForm, name: 'Aurora', category: 'commercial' },
+    })
+
+    const purpose = within(screen.getByRole('group', { name: 'Finalidade' }))
+
+    expect(purpose.getByRole('button', { name: 'Comercial' })).toBeInTheDocument()
+    expect(purpose.getByRole('button', { name: 'Garagem' })).toBeInTheDocument()
+    expect(purpose.queryByRole('button', { name: 'Residencial' })).not.toBeInTheDocument()
+  })
+
+  it.each(['commercial', 'mixed'] as const)('adds shop 101 and spot V01 on a %s hall', async (category) => {
+    const user = userEvent.setup()
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 0,
+      unitsPerFloor: 1,
+    })
+    const form = { ...emptyIdentityForm, name: 'Aurora', category }
+    const { actions } = renderStep({}, towers, { selectedFloor: 0, form })
+
+    expect(screen.getByText('O hall ainda não tem unidades.')).toBeInTheDocument()
+    expect(screen.queryByText('Hall não tem unidades privadas.')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações do pavimento 0' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar loja' }))
+
+    const withShop = actions.updateSelectedTower.mock.calls.at(-1)?.[0]
+
+    expect(withShop.floors.find((item: { number: number }) => item.number === 0).units).toEqual([
+      expect.objectContaining({ code: '101', role: 'habitable' }),
+    ])
+
+    cleanup()
+    const { actions: nextActions } = renderStep({}, [withShop], { selectedFloor: 0, form })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações do pavimento 0' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar vaga' }))
+
+    const units = nextActions.updateSelectedTower.mock.calls.at(-1)?.[0].floors.find(
+      (item: { number: number }) => item.number === 0,
+    ).units
+
+    expect(units.map((unit: { code: string }) => unit.code)).toEqual(['101', 'V01'])
+    expect(units[1]).toEqual(expect.objectContaining({ role: 'garage' }))
+  })
+
+  it('adds only a spot on a residential hall', async () => {
+    const user = userEvent.setup()
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 0,
+      basementCount: 0,
+      unitsPerFloor: 1,
+    })
+    const { actions } = renderStep({}, towers, {
+      selectedFloor: 0,
+      form: { ...emptyIdentityForm, name: 'Aurora', category: 'residential' },
+    })
+
+    expect(screen.getByText('O hall ainda não tem unidades.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações do pavimento 0' }))
+
+    expect(screen.queryByRole('menuitem', { name: 'Adicionar loja' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Adicionar unidade' })).not.toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Adicionar vaga' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('menuitem', { name: 'Adicionar vaga' }))
+
+    const units = actions.updateSelectedTower.mock.calls.at(-1)?.[0].floors.find(
+      (item: { number: number }) => item.number === 0,
+    ).units
+
+    expect(units).toEqual([expect.objectContaining({ code: 'V01', role: 'garage' })])
+    expect(units.map((unit: { code: string }) => unit.code)).not.toContain('101')
   })
 })

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use App\Enums\FloorKind;
 use App\Enums\ReservationStatus;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Models\BuildingAccess;
 use App\Models\Reservation;
@@ -89,8 +89,15 @@ class ReservationSeeder extends Seeder
     {
         $garageQuery = Unit::query()
             ->where('building_id', $primary->building_id)
-            ->whereHas('floorRecord', fn ($query) => $query->where('kind', FloorKind::Garage->value))
+            ->where('role', UnitRole::Garage->value)
             ->where('status', UnitStatus::Available)
+            ->where(function ($query) use ($primary): void {
+                $query->whereDoesntHave('assignedAsGarage')
+                    ->orWhereHas(
+                        'assignedAsGarage',
+                        fn ($assignment) => $assignment->where('unit_id', $primary->id),
+                    );
+            })
             ->orderBy('code');
 
         if ($preferredCode !== null) {

@@ -6,15 +6,21 @@
  * @see REQ-WIZ-007
  * @see REQ-WZR-006
  * @see REQ-WZR-007
+ * @see REQ-PAV-002
+ * @see REQ-PAV-008
+ * @see REQ-PAV-009
  */
 use App\Enums\FloorKind;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Models\Amenity;
 use App\Models\Building;
 use App\Models\Floor;
+use App\Models\FloorGarageStock;
 use App\Models\Tenant;
 use App\Models\Tower;
 use App\Models\Unit;
+use App\Models\UnitGarageAssignment;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
@@ -25,8 +31,16 @@ function makeDraftTower(Tenant $tenant, Building $building, string $name, int $f
         'floors_count' => $floorsCount,
     ]);
 
-    for ($number = 1; $number <= $floorsCount; $number++) {
-        Floor::factory()->for($tower)->create(['number' => $number]);
+    Floor::factory()->for($tower)->create([
+        'number' => 0,
+        'kind' => FloorKind::Hall,
+    ]);
+
+    for ($offset = 0; $offset < $floorsCount; $offset++) {
+        Floor::factory()->for($tower)->create([
+            'number' => $offset + 2,
+            'kind' => FloorKind::Residential,
+        ]);
     }
 
     return $tower->fresh(['floors']) ?? $tower;
@@ -39,7 +53,7 @@ function makeDraftTowerFloors(Tenant $tenant, Building $building, string $name, 
 {
     $aboveGround = count(array_filter(
         $floors,
-        fn (array $floor): bool => $floor['number'] > 0,
+        fn (array $floor): bool => $floor['number'] >= 2,
     ));
 
     $tower = Tower::factory()->for($tenant)->for($building)->create([
@@ -64,6 +78,7 @@ it('generates units from typical floor plan per tower', function () {
     $building = Building::factory()->for($tenant)->create([
         'published' => false,
         'wizard_step' => 2,
+        'category' => 'mixed',
     ]);
     $towerA = makeDraftTower($tenant, $building, 'Torre A', 2);
     $towerB = makeDraftTower($tenant, $building, 'Torre B', 1);
@@ -76,14 +91,9 @@ it('generates units from typical floor plan per tower', function () {
                 'id' => $towerA->id,
                 'floors' => [
                     [
-                        'number' => 1,
-                        'kind' => 'residential',
-                        'units' => [
-                            ['code' => '101', 'area_m2' => 72.5],
-                            ['code' => '102', 'area_m2' => 85],
-                            ['code' => '103', 'area_m2' => 85],
-                            ['code' => '104', 'area_m2' => 90],
-                        ],
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
                     ],
                     [
                         'number' => 2,
@@ -94,16 +104,31 @@ it('generates units from typical floor plan per tower', function () {
                             ['code' => '203', 'area_m2' => 85],
                         ],
                     ],
+                    [
+                        'number' => 3,
+                        'kind' => 'residential',
+                        'units' => [
+                            ['code' => '301', 'area_m2' => 72.5],
+                            ['code' => '302', 'area_m2' => 85],
+                            ['code' => '303', 'area_m2' => 85],
+                            ['code' => '304', 'area_m2' => 90],
+                        ],
+                    ],
                 ],
             ],
             [
                 'id' => $towerB->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
                         'kind' => 'residential',
                         'units' => [
-                            ['code' => '101'],
+                            ['code' => '201'],
                         ],
                     ],
                 ],
@@ -116,11 +141,11 @@ it('generates units from typical floor plan per tower', function () {
         ->assertJsonCount(8, 'units')
         ->assertJsonPath('towers.0.floors.1.kind', 'commercial');
 
-    expect((float) Unit::query()->where('tower_id', $towerA->id)->where('code', '101')->value('area_m2'))->toBe(72.5)
-        ->and((float) Unit::query()->where('tower_id', $towerA->id)->where('code', '201')->value('area_m2'))->toBe(72.5)
+    expect((float) Unit::query()->where('tower_id', $towerA->id)->where('code', '201')->value('area_m2'))->toBe(72.5)
+        ->and((float) Unit::query()->where('tower_id', $towerA->id)->where('code', '301')->value('area_m2'))->toBe(72.5)
         ->and(Unit::query()->where('tower_id', $towerA->id)->count())->toBe(7)
-        ->and(Unit::query()->where('tower_id', $towerB->id)->pluck('code')->all())->toBe(['101'])
-        ->and(Unit::query()->where('code', '101')->where('tower_id', $towerA->id)->value('floor_id'))
+        ->and(Unit::query()->where('tower_id', $towerB->id)->pluck('code')->all())->toBe(['201'])
+        ->and(Unit::query()->where('code', '201')->where('tower_id', $towerA->id)->value('floor_id'))
         ->not->toBeNull();
 });
 
@@ -144,11 +169,16 @@ it('persists unit spec sheet and extra amenities without copying building amenit
                 'id' => $tower->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
                         'kind' => 'residential',
                         'units' => [
                             [
-                                'code' => '101',
+                                'code' => '201',
                                 'area_m2' => 78.5,
                                 'total_area_m2' => 92,
                                 'bedrooms' => 2,
@@ -172,7 +202,7 @@ it('persists unit spec sheet and extra amenities without copying building amenit
         ->assertJsonPath('units.0.ceiling_type', 'wood')
         ->assertJsonPath('units.0.extra_amenities.0.slug', 'closet');
 
-    $unit = Unit::query()->where('code', '101')->firstOrFail();
+    $unit = Unit::query()->where('code', '201')->firstOrFail();
 
     expect((float) $unit->private_area_m2)->toBe(78.5)
         ->and((float) $unit->price_base)->toBe(610000.0)
@@ -185,8 +215,7 @@ it('accepts a hall floor without units', function () {
     $building = Building::factory()->for($tenant)->create(['published' => false]);
     $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
         ['number' => 0, 'kind' => FloorKind::Hall->value],
-        ['number' => 1, 'kind' => FloorKind::Residential->value],
-        ['number' => 2, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
     ]);
 
     Sanctum::actingAs($user);
@@ -202,27 +231,22 @@ it('accepts a hall floor without units', function () {
                         'units' => [],
                     ],
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
                         'units' => [
-                            ['code' => '101'],
+                            ['code' => '201'],
                         ],
-                    ],
-                    [
-                        'number' => 2,
-                        'kind' => 'hall',
-                        'units' => [],
                     ],
                 ],
             ],
         ],
     ])
         ->assertOk()
-        ->assertJsonPath('towers.0.floors.2.kind', 'hall');
+        ->assertJsonPath('towers.0.floors.0.kind', 'hall');
 
-    expect(Floor::query()->where('tower_id', $tower->id)->where('number', 2)->first()?->kind)->toBe(FloorKind::Hall)
-        ->and(Unit::query()->where('tower_id', $tower->id)->where('floor', 2)->count())->toBe(0)
-        ->and(Unit::query()->where('tower_id', $tower->id)->pluck('code')->all())->toBe(['101']);
+    expect(Floor::query()->where('tower_id', $tower->id)->where('number', 0)->first()?->kind)->toBe(FloorKind::Hall)
+        ->and(Unit::query()->where('tower_id', $tower->id)->where('floor', 0)->count())->toBe(0)
+        ->and(Unit::query()->where('tower_id', $tower->id)->pluck('code')->all())->toBe(['201']);
 });
 
 it('rejects a floor with zero units', function () {
@@ -239,8 +263,13 @@ it('rejects a floor with zero units', function () {
                 'id' => $tower->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
                         'units' => [],
                     ],
                 ],
@@ -258,8 +287,8 @@ it('replaces the unit grid on a published building and keeps a sold unit', funct
     $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
     $sold = Unit::factory()->for($tenant)->for($building)->create([
         'tower_id' => $tower->id,
-        'floor' => 1,
-        'code' => '101',
+        'floor' => 2,
+        'code' => '201',
         'status' => UnitStatus::Sold,
     ]);
 
@@ -271,11 +300,16 @@ it('replaces the unit grid on a published building and keeps a sold unit', funct
                 'id' => $tower->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
                         'kind' => 'residential',
                         'units' => [
-                            ['code' => '101'],
-                            ['code' => '102', 'private_area_m2' => 70],
+                            ['code' => '201'],
+                            ['code' => '202', 'private_area_m2' => 70],
                         ],
                     ],
                 ],
@@ -285,7 +319,7 @@ it('replaces the unit grid on a published building and keeps a sold unit', funct
         ->assertJsonPath('units_summary.total', 2);
 
     expect($sold->fresh()->status)->toBe(UnitStatus::Sold)
-        ->and(Unit::query()->where('building_id', $building->id)->where('code', '102')->exists())->toBeTrue();
+        ->and(Unit::query()->where('building_id', $building->id)->where('code', '202')->exists())->toBeTrue();
 });
 
 it('rejects removing a sold unit from the grid', function () {
@@ -295,8 +329,8 @@ it('rejects removing a sold unit from the grid', function () {
     $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
     Unit::factory()->for($tenant)->for($building)->create([
         'tower_id' => $tower->id,
-        'floor' => 1,
-        'code' => '102',
+        'floor' => 2,
+        'code' => '202',
         'status' => UnitStatus::Sold,
     ]);
 
@@ -308,9 +342,14 @@ it('rejects removing a sold unit from the grid', function () {
                 'id' => $tower->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
                         'kind' => 'residential',
-                        'units' => [['code' => '101']],
+                        'units' => [['code' => '201']],
                     ],
                 ],
             ],
@@ -339,9 +378,9 @@ it('denies unit grid replace to non builder', function () {
                 'id' => 1,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
-                        'units' => [['code' => '101']],
+                        'units' => [['code' => '201']],
                     ],
                 ],
             ],
@@ -355,11 +394,12 @@ it('persists garage spots, ground-floor shops, customized floors and reference f
     $building = Building::factory()->for($tenant)->create([
         'published' => false,
         'wizard_step' => 2,
+        'category' => 'mixed',
     ]);
     $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
         ['number' => -1, 'kind' => FloorKind::Garage->value],
-        ['number' => 0, 'kind' => FloorKind::Commercial->value],
-        ['number' => 1, 'kind' => FloorKind::Residential->value],
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
     ]);
 
     Sanctum::actingAs($user);
@@ -368,7 +408,7 @@ it('persists garage spots, ground-floor shops, customized floors and reference f
         'towers' => [
             [
                 'id' => $tower->id,
-                'reference_floor' => 1,
+                'reference_floor' => 2,
                 'floors' => [
                     [
                         'number' => -1,
@@ -385,19 +425,19 @@ it('persists garage spots, ground-floor shops, customized floors and reference f
                     ],
                     [
                         'number' => 0,
-                        'kind' => 'commercial',
+                        'kind' => 'hall',
                         'customized' => false,
                         'units' => [
-                            ['code' => 'L01', 'private_area_m2' => 38, 'price_base' => 210000],
+                            ['code' => '101', 'private_area_m2' => 38, 'price_base' => 210000],
                         ],
                     ],
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
                         'customized' => true,
                         'units' => [
                             [
-                                'code' => '101',
+                                'code' => '201',
                                 'private_area_m2' => 50,
                                 'bedrooms' => 2,
                                 'bathrooms' => 1,
@@ -411,16 +451,16 @@ it('persists garage spots, ground-floor shops, customized floors and reference f
     ])
         ->assertOk()
         ->assertJsonPath('wizard_step', 3)
-        ->assertJsonPath('towers.0.reference_floor', 1)
+        ->assertJsonPath('towers.0.reference_floor', 2)
         ->assertJsonPath('towers.0.floors.0.number', -1)
         ->assertJsonPath('towers.0.floors.0.kind', 'garage')
         ->assertJsonPath('towers.0.floors.0.customized', false)
         ->assertJsonPath('towers.0.floors.1.number', 0)
-        ->assertJsonPath('towers.0.floors.1.kind', 'commercial')
+        ->assertJsonPath('towers.0.floors.1.kind', 'hall')
         ->assertJsonPath('towers.0.floors.2.customized', true);
 
     $spot = Unit::query()->where('tower_id', $tower->id)->where('code', 'S1-01')->first();
-    $shop = Unit::query()->where('tower_id', $tower->id)->where('code', 'L01')->first();
+    $shop = Unit::query()->where('tower_id', $tower->id)->where('code', '101')->first();
 
     expect($spot)->not->toBeNull()
         ->and((float) $spot->private_area_m2)->toBe(12.5)
@@ -428,18 +468,21 @@ it('persists garage spots, ground-floor shops, customized floors and reference f
         ->and($spot->floor)->toBe(-1)
         ->and($shop)->not->toBeNull()
         ->and($shop->floor)->toBe(0)
-        ->and($tower->fresh()->reference_floor)->toBe(1)
-        ->and(Floor::query()->where('tower_id', $tower->id)->where('number', 1)->value('customized'))->toBeTrue();
+        ->and($tower->fresh()->reference_floor)->toBe(2)
+        ->and(Floor::query()->where('tower_id', $tower->id)->where('number', 2)->value('customized'))->toBeTrue();
 });
 
 it('generates unit codes for ground basement and apartment floors when omitted', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
-    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $building = Building::factory()->for($tenant)->create([
+        'published' => false,
+        'category' => 'mixed',
+    ]);
     $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
         ['number' => -2, 'kind' => FloorKind::Garage->value],
-        ['number' => 0, 'kind' => FloorKind::Commercial->value],
-        ['number' => 1],
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
     ]);
 
     Sanctum::actingAs($user);
@@ -459,13 +502,13 @@ it('generates unit codes for ground basement and apartment floors when omitted',
                     ],
                     [
                         'number' => 0,
-                        'kind' => 'commercial',
+                        'kind' => 'hall',
                         'units' => [
                             ['private_area_m2' => 30],
                         ],
                     ],
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
                         'units' => [
                             ['private_area_m2' => 50],
@@ -478,7 +521,7 @@ it('generates unit codes for ground basement and apartment floors when omitted',
         ->assertOk();
 
     expect(Unit::query()->where('tower_id', $tower->id)->orderBy('code')->pluck('code')->all())
-        ->toBe(['101', 'L01', 'S2-01', 'S2-02']);
+        ->toBe(['101', '201', 'S2-01', 'S2-02']);
 });
 
 it('rejects unit codes that do not match the floor numbering rules', function () {
@@ -487,6 +530,7 @@ it('rejects unit codes that do not match the floor numbering rules', function ()
     $building = Building::factory()->for($tenant)->create(['published' => false]);
     $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
         ['number' => -1, 'kind' => FloorKind::Garage->value],
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
     ]);
 
     Sanctum::actingAs($user);
@@ -502,6 +546,11 @@ it('rejects unit codes that do not match the floor numbering rules', function ()
                         'units' => [
                             ['code' => '101', 'private_area_m2' => 12],
                         ],
+                    ],
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
                     ],
                 ],
             ],
@@ -526,12 +575,381 @@ it('isolates unit grid replace between tenants', function () {
                 'id' => $tower->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
-                        'units' => [['code' => '101']],
+                        'units' => [['code' => '201']],
                     ],
                 ],
             ],
         ],
     ])->assertNotFound();
+});
+
+it('rejects floor number 1', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 1,
+                        'kind' => 'residential',
+                        'units' => [['code' => '101']],
+                    ],
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [['code' => '201']],
+                    ],
+                ],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['towers.0.floors.0.number']);
+});
+
+it('rejects a habitable unit on a residential hall', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'published' => false,
+        'category' => 'residential',
+    ]);
+    $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [
+                            ['code' => '101', 'role' => 'habitable'],
+                        ],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            ['code' => '201'],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['towers.0.floors.0.units.0.role']);
+});
+
+it('persists a shop and a garage spot on a commercial hall', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'published' => false,
+        'category' => 'commercial',
+    ]);
+    $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [
+                            ['code' => '101', 'role' => 'habitable'],
+                            ['code' => 'V01', 'role' => 'garage'],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    $shop = Unit::query()->where('tower_id', $tower->id)->where('code', '101')->firstOrFail();
+    $spot = Unit::query()->where('tower_id', $tower->id)->where('code', 'V01')->firstOrFail();
+
+    expect($shop->role)->toBe(UnitRole::Habitable)
+        ->and($spot->role)->toBe(UnitRole::Garage)
+        ->and($shop->floor)->toBe(0)
+        ->and($spot->floor)->toBe(0);
+});
+
+it('rejects unit codes L01 and 001', function (string $code) {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            ['code' => $code],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['towers.0.floors.1.units.0.code']);
+})->with([
+    'L01',
+    '001',
+]);
+
+it('stores a new unit without garage fields as unassigned', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            ['code' => '201'],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    $unit = Unit::query()->where('tower_id', $tower->id)->where('code', '201')->firstOrFail();
+
+    expect($unit->no_garage)->toBeFalse()
+        ->and(UnitGarageAssignment::query()->where('unit_id', $unit->id)->count())->toBe(0);
+});
+
+it('links an assigned garage code that belongs to the floor stock', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
+        ['number' => -1, 'kind' => FloorKind::Garage->value],
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
+    ]);
+    $basement = $tower->floors->firstWhere('number', -1);
+    $second = $tower->floors->firstWhere('number', 2);
+
+    FloorGarageStock::factory()->create([
+        'tenant_id' => $tenant->id,
+        'floor_id' => $second->id,
+        'garage_floor_id' => $basement->id,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => -1,
+                        'kind' => 'garage',
+                        'units' => [
+                            ['code' => 'S1-01'],
+                        ],
+                    ],
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            [
+                                'code' => '201',
+                                'assigned_garage_codes' => ['S1-01'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    $unit = Unit::query()->where('tower_id', $tower->id)->where('code', '201')->firstOrFail();
+    $garage = Unit::query()->where('tower_id', $tower->id)->where('code', 'S1-01')->firstOrFail();
+    $assignment = UnitGarageAssignment::query()->where('unit_id', $unit->id)->first();
+
+    expect($assignment)->not->toBeNull()
+        ->and($assignment->garage_unit_id)->toBe($garage->id);
+});
+
+it('rejects an assigned garage code outside the floor stock', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
+        ['number' => -1, 'kind' => FloorKind::Garage->value],
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => -1,
+                        'kind' => 'garage',
+                        'units' => [
+                            ['code' => 'S1-01'],
+                        ],
+                    ],
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            [
+                                'code' => '201',
+                                'assigned_garage_codes' => ['S1-01'],
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['garage_unit_ids']);
+});
+
+it('clears the garage restriction and assignments when the unit has no garage', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['published' => false]);
+    $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
+        ['number' => -1, 'kind' => FloorKind::Garage->value],
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
+    ]);
+    $basement = $tower->floors->firstWhere('number', -1);
+    $second = $tower->floors->firstWhere('number', 2);
+    $habitable = Unit::factory()->for($tenant)->for($building)->create([
+        'tower_id' => $tower->id,
+        'floor_id' => $second->id,
+        'floor' => 2,
+        'code' => '201',
+        'role' => UnitRole::Habitable,
+        'no_garage' => false,
+        'garage_floor_id' => $basement->id,
+    ]);
+    $garage = Unit::factory()->for($tenant)->for($building)->create([
+        'tower_id' => $tower->id,
+        'floor_id' => $basement->id,
+        'floor' => -1,
+        'code' => 'S1-01',
+        'role' => UnitRole::Garage,
+    ]);
+    UnitGarageAssignment::factory()->create([
+        'tenant_id' => $tenant->id,
+        'unit_id' => $habitable->id,
+        'garage_unit_id' => $garage->id,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => -1,
+                        'kind' => 'garage',
+                        'units' => [
+                            ['code' => 'S1-01'],
+                        ],
+                    ],
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            [
+                                'code' => '201',
+                                'no_garage' => true,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])->assertOk();
+
+    $fresh = Unit::query()->find($habitable->id);
+
+    expect($fresh)->not->toBeNull()
+        ->and($fresh->no_garage)->toBeTrue()
+        ->and($fresh->garage_floor_id)->toBeNull()
+        ->and(UnitGarageAssignment::query()->where('unit_id', $habitable->id)->exists())->toBeFalse()
+        ->and(Unit::query()->whereKey($garage->id)->exists())->toBeTrue();
 });

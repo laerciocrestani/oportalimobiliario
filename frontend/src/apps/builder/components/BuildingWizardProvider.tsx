@@ -54,7 +54,7 @@ type ProviderProps = {
 function preferredFloorNumber(towers: StackTower[]): number | null {
   const floors = towers[0]?.floors ?? []
 
-  return floors.find((floor) => floor.number === 1)?.number ?? floors[0]?.number ?? null
+  return floors.find((floor) => floor.kind === 'hall')?.number ?? floors[0]?.number ?? null
 }
 
 function identityPayload(form: BuildingIdentityForm) {

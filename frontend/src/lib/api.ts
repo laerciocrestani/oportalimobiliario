@@ -193,7 +193,12 @@ export type BuildingStructurePayload = {
     name: string
     floors_count?: number
     reference_floor?: number | null
-    floors?: Array<{ number: number; kind: FloorKind; unit_type?: FloorUnitType | null }>
+    floors?: Array<{
+      number: number
+      kind: FloorKind
+      unit_type?: FloorUnitType | null
+      garage_floor_numbers?: number[]
+    }>
   }>
 }
 
@@ -208,6 +213,10 @@ export type BuildingUnitGridPayload = {
       customized?: boolean
       units: Array<{
         code: string
+        role?: 'habitable' | 'garage'
+        no_garage?: boolean
+        garage_floor_number?: number | null
+        assigned_garage_codes?: string[]
         area_m2?: number | null
         private_area_m2?: number | null
         total_area_m2?: number | null
@@ -308,6 +317,11 @@ export type Unit = {
   opening_type?: string | null
   flooring_type?: string | null
   status: string
+  is_garage?: boolean
+  no_garage?: boolean
+  garage_floor_id?: string | null
+  garage_stock_floor_ids?: string[]
+  assigned_garage_units?: Array<{ id: string; code: string }>
   tower_id?: string
   tower?: Pick<Tower, 'id' | 'name'>
   building?: Building

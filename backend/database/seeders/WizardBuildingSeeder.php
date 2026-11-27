@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\BuildingCategory;
 use App\Enums\CeilingType;
 use App\Enums\FlooringType;
 use App\Enums\FloorKind;
@@ -9,6 +10,7 @@ use App\Enums\OpeningType;
 use App\Enums\PropertyPosition;
 use App\Enums\SolarPosition;
 use App\Enums\SunPeriod;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Models\Amenity;
 use App\Models\Building;
@@ -29,6 +31,7 @@ use Illuminate\Database\Seeder;
  * @see REQ-WZR-002
  * @see REQ-WZR-006
  * @see REQ-WZR-011
+ * @see REQ-PAV-014
  */
 class WizardBuildingSeeder extends Seeder
 {
@@ -103,7 +106,7 @@ class WizardBuildingSeeder extends Seeder
             ['code' => 'S1-01', 'private_area_m2' => 12.5, 'price' => 45000],
             ['code' => 'S1-02', 'private_area_m2' => 13.0, 'price' => 48000],
         ] as $spot) {
-            Unit::query()->firstOrCreate(
+            $spotUnit = Unit::query()->firstOrCreate(
                 ['tower_id' => $tower->id, 'code' => $spot['code']],
                 [
                     'tenant_id' => $building->tenant_id,
@@ -116,14 +119,20 @@ class WizardBuildingSeeder extends Seeder
                     'price_base' => $spot['price'],
                     'price_competence' => self::PRICE_COMPETENCE,
                     'status' => UnitStatus::Available,
+                    'role' => UnitRole::Garage,
                 ],
             );
+
+            if ($spotUnit->role !== UnitRole::Garage) {
+                $spotUnit->update(['role' => UnitRole::Garage]);
+            }
         }
     }
 
     private function seedDraft(Building $building): void
     {
         $building->update([
+            'category' => BuildingCategory::Mixed,
             'name' => self::NAME,
             'zip' => '01310100',
             'street' => 'Avenida Paulista',
@@ -137,7 +146,7 @@ class WizardBuildingSeeder extends Seeder
             'flooring_type' => FlooringType::Porcelain,
             'solar_position' => SolarPosition::North,
             'sun_period' => SunPeriod::Morning,
-            'description' => 'Lançamento demo gerado pelo wizard, com subsolo de garagem, lojas no térreo e andares clonados.',
+            'description' => 'Lançamento demo gerado pelo wizard, com subsolo de garagem, loja e vaga no hall e andares a partir do 2.',
             'seo_title' => 'Residencial Bosque — Lançamento SP',
             'seo_description' => 'Empreendimento demo do wizard com preço corrigido pelo INCC-M.',
             'wizard_step' => max((int) $building->wizard_step, 1),
@@ -154,13 +163,12 @@ class WizardBuildingSeeder extends Seeder
         $building = app(BuildingStructureService::class)->replace($building, [
             [
                 'name' => 'Torre A',
-                'reference_floor' => 1,
+                'reference_floor' => 2,
                 'floors' => [
                     ['number' => -1, 'kind' => 'garage'],
-                    ['number' => 0, 'kind' => 'commercial'],
-                    ['number' => 1, 'kind' => 'residential'],
-                    ['number' => 2, 'kind' => 'residential'],
-                    ['number' => 3, 'kind' => 'residential'],
+                    ['number' => 0, 'kind' => 'hall', 'garage_floor_numbers' => [-1]],
+                    ['number' => 2, 'kind' => 'residential', 'garage_floor_numbers' => [-1]],
+                    ['number' => 3, 'kind' => 'residential', 'garage_floor_numbers' => [-1]],
                 ],
             ],
         ]);
@@ -191,7 +199,7 @@ class WizardBuildingSeeder extends Seeder
 
         return [
             'id' => $tower->id,
-            'reference_floor' => 1,
+            'reference_floor' => 2,
             'floors' => [
                 [
                     'number' => -1,
@@ -204,27 +212,29 @@ class WizardBuildingSeeder extends Seeder
                 ],
                 [
                     'number' => 0,
-                    'kind' => 'commercial',
+                    'kind' => 'hall',
                     'customized' => false,
                     'units' => [
-                        $this->shop('L01', 38.0, 210000),
-                        $this->shop('L02', 42.0, 240000),
+                        [
+                            ...$this->shop('101', 38.0, 210000),
+                            'role' => UnitRole::Habitable->value,
+                            'assigned_garage_codes' => ['S1-01'],
+                        ],
+                        [
+                            ...$this->shop('102', 42.0, 240000),
+                            'role' => UnitRole::Habitable->value,
+                        ],
+                        [
+                            ...$this->garageSpot('V01', 12.0, 32000),
+                            'role' => UnitRole::Garage->value,
+                        ],
                     ],
-                ],
-                [
-                    'number' => 1,
-                    'kind' => 'residential',
-                    'customized' => false,
-                    'units' => $this->clonedApartments(1),
                 ],
                 [
                     'number' => 2,
                     'kind' => 'residential',
                     'customized' => false,
-                    'units' => $this->clonedApartments(2, [
-                        ['price_base' => 510000],
-                        ['price_base' => 525000],
-                    ]),
+                    'units' => $this->clonedApartments(2),
                 ],
                 [
                     'number' => 3,

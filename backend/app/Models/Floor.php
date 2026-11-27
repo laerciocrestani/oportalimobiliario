@@ -55,4 +55,14 @@ class Floor extends Model
     {
         return $this->hasMany(Unit::class);
     }
+
+    public function stockLinks(): HasMany
+    {
+        return $this->hasMany(FloorGarageStock::class, 'floor_id');
+    }
+
+    public function stockConsumers(): HasMany
+    {
+        return $this->hasMany(FloorGarageStock::class, 'garage_floor_id');
+    }
 }

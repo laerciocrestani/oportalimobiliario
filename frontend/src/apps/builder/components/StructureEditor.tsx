@@ -61,7 +61,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -508,7 +508,15 @@ function FloorUnitCounter({
   onChange: (delta: number) => void
 }) {
   if (kind === 'hall') {
-    return <p className="text-sm text-muted-foreground">Hall não tem unidades privadas.</p>
+    if (count === 0) {
+      return <p className="text-sm text-muted-foreground">O hall ainda não tem unidades.</p>
+    }
+
+    return (
+      <p className="text-sm text-muted-foreground">
+        {count === 1 ? '1 unidade no hall.' : `${count} unidades no hall.`}
+      </p>
+    )
   }
 
   const label = 'Unidades'
@@ -608,6 +616,324 @@ function FloorUnitRow({
 
 function parkingUnitFloor(floor: StackFloor, tower: StackTower | null): boolean {
   return floor.kind === 'garage' || (tower != null && isBelowEntranceHall(floor.number, tower.floors))
+}
+
+function floorConsumesGarageStock(floor: StackFloor): boolean {
+  return floor.kind === 'residential' || floor.kind === 'commercial' || floor.kind === 'hall'
+}
+
+function garageSourceFloors(tower: StackTower): StackFloor[] {
+  return floorsTopToBottom(tower.floors).filter(
+    (item) => item.kind === 'garage' || (item.number === 0 && item.kind === 'hall'),
+  )
+}
+
+function sortedFloorNumbers(numbers: number[]): number[] {
+  return [...new Set(numbers)].toSorted((left, right) => left - right)
+}
+
+function restrictedFloorNumber(garageFloorNumber: number | null, stock: number[]): number | null {
+  if (garageFloorNumber == null || !stock.includes(garageFloorNumber)) {
+    return null
+  }
+
+  return garageFloorNumber
+}
+
+function spotCodesInStock(tower: StackTower, stock: number[], restrict: number | null): Set<string> {
+  const numbers = new Set(restrict == null ? stock : stock.filter((number) => number === restrict))
+  const codes = new Set<string>()
+
+  for (const floor of tower.floors) {
+    if (!numbers.has(floor.number)) {
+      continue
+    }
+
+    for (const unit of floor.units) {
+      if (unit.role === 'garage' && unit.code.trim() !== '') {
+        codes.add(unit.code)
+      }
+    }
+  }
+
+  return codes
+}
+
+function reconcileHabitableGarage(unit: StackUnit, tower: StackTower, stock: number[]): StackUnit {
+  if (unit.role !== 'habitable') {
+    return unit
+  }
+
+  if (unit.noGarage) {
+    return { ...unit, assignedGarageCodes: [], garageFloorNumber: null }
+  }
+
+  const garageFloorNumber = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const allowed = spotCodesInStock(tower, stock, garageFloorNumber)
+
+  return {
+    ...unit,
+    garageFloorNumber,
+    assignedGarageCodes: unit.assignedGarageCodes.filter((code) => allowed.has(code)),
+  }
+}
+
+function towerWithGarageStock(tower: StackTower, floorNumber: number, stock: number[]): StackTower {
+  const garageFloorNumbers = sortedFloorNumbers(stock)
+
+  return {
+    ...tower,
+    floors: tower.floors.map((item) => {
+      if (item.number !== floorNumber) {
+        return item
+      }
+
+      return {
+        ...item,
+        garageFloorNumbers,
+        units: item.units.map((unit) => reconcileHabitableGarage(unit, tower, garageFloorNumbers)),
+      }
+    }),
+  }
+}
+
+function spotsForUnit(tower: StackTower, stock: number[], unit: StackUnit): StackUnit[] {
+  const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const allowed = spotCodesInStock(tower, stock, restrict)
+  const taken = new Set<string>()
+
+  for (const floor of tower.floors) {
+    for (const other of floor.units) {
+      if (other.key === unit.key || other.noGarage) {
+        continue
+      }
+
+      for (const code of other.assignedGarageCodes) {
+        taken.add(code)
+      }
+    }
+  }
+
+  const spots: StackUnit[] = []
+
+  for (const floor of garageSourceFloors(tower)) {
+    if (!stock.includes(floor.number) || (restrict != null && floor.number !== restrict)) {
+      continue
+    }
+
+    for (const spot of floor.units) {
+      if (spot.role !== 'garage' || !allowed.has(spot.code)) {
+        continue
+      }
+
+      if (taken.has(spot.code) && !unit.assignedGarageCodes.includes(spot.code)) {
+        continue
+      }
+
+      spots.push(spot)
+    }
+  }
+
+  return spots
+}
+
+function GarageStockPicker() {
+  const { actions, meta } = useStructureEditor()
+  const floor = meta.selectedFloor
+  const tower = meta.selectedTower
+
+  if (!floor || !tower || !floorConsumesGarageStock(floor)) {
+    return null
+  }
+
+  const selectedFloor = floor
+  const selectedTower = tower
+  const sources = garageSourceFloors(selectedTower)
+  const selected = sources.filter((item) => selectedFloor.garageFloorNumbers.includes(item.number))
+
+  function toggle(number: number, checked: boolean) {
+    const next = checked
+      ? [...selectedFloor.garageFloorNumbers, number]
+      : selectedFloor.garageFloorNumbers.filter((item) => item !== number)
+
+    actions.updateTower(towerWithGarageStock(selectedTower, selectedFloor.number, next))
+  }
+
+  return (
+    <FieldSet data-garage-floor-numbers={selectedFloor.garageFloorNumbers.join(',')}>
+      <FieldLegend variant="label">Estoque de garagem</FieldLegend>
+      {sources.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum pavimento de garagem nesta torre.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {sources.map((source) => {
+            const label = floorLabel(source.number)
+
+            return (
+              <label key={source.number} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={selectedFloor.garageFloorNumbers.includes(source.number)}
+                  onChange={(event) => toggle(source.number, event.target.checked)}
+                />
+                {label}
+              </label>
+            )
+          })}
+        </div>
+      )}
+      {selected.length > 0 ? (
+        <ul aria-label="Estoques escolhidos" className="flex flex-wrap gap-2">
+          {selected.map((source) => (
+            <li key={source.number}>
+              <Badge variant="secondary">{floorLabel(source.number)}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </FieldSet>
+  )
+}
+
+function GarageSpotChoices({
+  spots,
+  assigned,
+  onToggle,
+}: {
+  spots: StackUnit[]
+  assigned: string[]
+  onToggle: (code: string, checked: boolean) => void
+}) {
+  if (spots.length === 0) {
+    return <p className="text-sm text-muted-foreground">Nenhuma vaga neste estoque.</p>
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {spots.map((spot) => (
+        <label key={spot.key} className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-primary"
+            checked={assigned.includes(spot.code)}
+            onChange={(event) => onToggle(spot.code, event.target.checked)}
+          />
+          {spot.code}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+function HabitableGarageFields({ unit }: { unit: StackUnit }) {
+  const { actions, meta } = useStructureEditor()
+  const floor = meta.selectedFloor
+  const tower = meta.selectedTower
+
+  if (!floor || !tower || unit.role !== 'habitable') {
+    return null
+  }
+
+  const selectedFloor = floor
+  const selectedTower = tower
+  const stock = selectedFloor.garageFloorNumbers
+  const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const spots = spotsForUnit(selectedTower, stock, unit)
+  const sources = garageSourceFloors(selectedTower).filter((item) => stock.includes(item.number))
+
+  function setNoGarage(enabled: boolean) {
+    if (enabled) {
+      actions.updateUnit(unit.key, {
+        noGarage: true,
+        assignedGarageCodes: [],
+        garageFloorNumber: null,
+      })
+      return
+    }
+
+    actions.updateUnit(unit.key, { noGarage: false })
+  }
+
+  function toggleSpot(code: string, checked: boolean) {
+    const allowed = spotCodesInStock(selectedTower, stock, restrict)
+
+    if (checked && !allowed.has(code)) {
+      return
+    }
+
+    const assignedGarageCodes = checked
+      ? [...unit.assignedGarageCodes.filter((item) => item !== code), code]
+      : unit.assignedGarageCodes.filter((item) => item !== code)
+
+    actions.updateUnit(unit.key, { assignedGarageCodes })
+  }
+
+  function setRestrict(raw: string) {
+    const garageFloorNumber = raw === '' ? null : Number(raw)
+
+    if (garageFloorNumber != null && !stock.includes(garageFloorNumber)) {
+      return
+    }
+
+    const allowed = spotCodesInStock(selectedTower, stock, garageFloorNumber)
+
+    actions.updateUnit(unit.key, {
+      garageFloorNumber,
+      assignedGarageCodes: unit.assignedGarageCodes.filter((code) => allowed.has(code)),
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="size-4 accent-primary"
+          checked={unit.noGarage}
+          onChange={(event) => setNoGarage(event.target.checked)}
+        />
+        Sem vaga
+      </label>
+      <div className="flex flex-col gap-2">
+        <p className="text-sm font-medium">Vagas presas</p>
+        <ul
+          aria-label="Vagas presas"
+          data-assigned-codes={unit.noGarage ? '' : unit.assignedGarageCodes.join(',')}
+          className="flex flex-wrap gap-2"
+        >
+          {unit.noGarage
+            ? null
+            : unit.assignedGarageCodes.map((code) => (
+                <li key={code}>
+                  <Badge variant="secondary">{code}</Badge>
+                </li>
+              ))}
+        </ul>
+        {unit.noGarage ? null : (
+          <GarageSpotChoices spots={spots} assigned={unit.assignedGarageCodes} onToggle={toggleSpot} />
+        )}
+      </div>
+      {unit.noGarage ? null : (
+        <Field>
+          <FieldLabel htmlFor={`garage-restrict-${unit.key}`}>Restringir ao pavimento</FieldLabel>
+          <select
+            id={`garage-restrict-${unit.key}`}
+            className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none"
+            value={restrict == null ? '' : String(restrict)}
+            onChange={(event) => setRestrict(event.target.value)}
+          >
+            <option value="">Todo o estoque</option>
+            {sources.map((source) => (
+              <option key={source.number} value={source.number}>
+                {floorLabel(source.number)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+    </div>
+  )
 }
 
 function UnitTextField({
@@ -884,7 +1210,7 @@ function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
     )
   }
 
-  const parking = parkingUnitFloor(floor, meta.selectedTower)
+  const parking = unit.role === 'garage' || parkingUnitFloor(floor, meta.selectedTower)
 
   return (
     <Card size="sm" className="md:sticky md:top-4">
@@ -901,8 +1227,9 @@ function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
           />
         </InputGroup>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
         {parking ? <ParkingUnitFields key={unit.key} unit={unit} /> : <LivingUnitFields key={unit.key} unit={unit} />}
+        {unit.role === 'habitable' ? <HabitableGarageFields unit={unit} /> : null}
       </CardContent>
     </Card>
   )
@@ -1048,6 +1375,7 @@ function StructureEditorFloorWorkspace({
               onChange={changeCount}
             />
           ) : null}
+          <GarageStockPicker />
           {showUnitTable && floor && floor.units.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -1238,6 +1566,7 @@ export const StructureEditor = {
   Skeleton: StructureEditorSkeleton,
   TowerTabs: StructureEditorTowerTabs,
   FloorWorkspace: StructureEditorFloorWorkspace,
+  GarageStock: GarageStockPicker,
   SelectedUnit: StructureEditorSelectedUnit,
   MirrorPanel: StructureEditorMirrorPanel,
   UnitEditor: StructureEditorUnitEditor,

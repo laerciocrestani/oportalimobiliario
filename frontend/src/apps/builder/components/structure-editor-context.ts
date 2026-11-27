@@ -1,6 +1,6 @@
 import { createContext, use } from 'react'
 import type { InccQuote } from '@/apps/builder/lib/incc-price'
-import type { MirrorDraft, SkeletonInput, StackFloor, StackTower, StackUnit } from '@/apps/builder/lib/floor-stack'
+import type { MirrorDraft, SkeletonInput, StackCategory, StackFloor, StackTower, StackUnit } from '@/apps/builder/lib/floor-stack'
 
 export type StructureEditorState = {
   towers: StackTower[]
@@ -27,6 +27,7 @@ export type StructureEditorMeta = {
   priceMode?: 'incc' | 'fixed'
   inccIndices?: readonly InccQuote[]
   singleTower?: boolean
+  category?: StackCategory
 }
 
 export type StructureEditorContextValue = {

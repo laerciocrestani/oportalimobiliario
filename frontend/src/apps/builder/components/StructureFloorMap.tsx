@@ -23,7 +23,7 @@ import {
   WarehouseIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { addFloor, duplicateFloor, duplicateFloorInsertNumber, duplicateUnit, floorKindLabel, floorLabel, floorPurposeOptions, floorStackLabel, floorUnitTypeLabel, floorUnitTypeOptions, floorsTopToBottom, isBelowEntranceHall, removeFloor, removeUnit, resizeFloorUnits, setFloorPurpose, setFloorUnitType, unitCharacteristics, type StackFloor, type StackUnit } from '@/apps/builder/lib/floor-stack'
+import { addFloor, appendFloorUnit, duplicateFloor, duplicateFloorInsertNumber, duplicateUnit, floorKindLabel, floorLabel, floorPurposeOptions, floorStackLabel, floorUnitTypeLabel, floorUnitTypeOptions, floorsTopToBottom, isBelowEntranceHall, removeFloor, removeUnit, resizeFloorUnits, setFloorPurpose, setFloorUnitType, unitCharacteristics, type StackCategory, type StackFloor, type StackTower, type StackUnit, type UnitRole } from '@/apps/builder/lib/floor-stack'
 import { inccToBrl } from '@/apps/builder/lib/incc-price'
 import { formatGroupedInteger } from '@/apps/builder/lib/unit-input-mask'
 import { useStructureEditor } from '@/apps/builder/components/structure-editor-context'
@@ -110,6 +110,16 @@ const PURPOSE_ICONS: Record<'hall' | 'residential' | 'commercial' | 'garage', Lu
   residential: Building2Icon,
   commercial: StoreIcon,
   garage: WarehouseIcon,
+}
+
+function hallAddEntries(category: StackCategory): Array<{ role: UnitRole; label: string }> {
+  const spot = { role: 'garage' as const, label: 'Adicionar vaga' }
+
+  if (category === 'residential') {
+    return [spot]
+  }
+
+  return [{ role: 'habitable' as const, label: 'Adicionar loja' }, spot]
 }
 
 const TYPE_ICONS: Record<FloorUnitType, LucideIcon> = {
@@ -288,7 +298,7 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
   const towerFloors = tower?.floors ?? []
   const belowHall = isBelowEntranceHall(floor.number, towerFloors)
   const kind = belowHall ? 'garage' : floor.kind
-  const purposes = floorPurposeOptions(floor.number, towerFloors)
+  const purposes = floorPurposeOptions(floor.number, towerFloors, meta.category ?? 'mixed')
   const types = floorUnitTypeOptions(kind, floor.number, towerFloors)
   const typeLabel = belowHall || floor.unitType == null ? null : floorUnitTypeLabel(floor.unitType)
   const KindIcon = floorIcon(kind)
@@ -387,6 +397,7 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
             </ToggleGroup>
           </FieldSet>
         ) : null}
+        <StructureEditor.GarageStock />
       </CardContent>
     </Card>
   )
@@ -469,7 +480,7 @@ function FloorRow({
           <div id={unitsId} className="flex flex-wrap gap-2 p-2" onClick={onShowDetails}>
             {floor.units.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                {floor.kind === 'hall' ? 'Hall não tem unidades privadas.' : 'Nenhuma unidade neste pavimento.'}
+                {floor.kind === 'hall' ? 'O hall ainda não tem unidades.' : 'Nenhuma unidade neste pavimento.'}
               </p>
             ) : (
               floor.units.map((unit) => (
@@ -580,16 +591,14 @@ function FloorActionsMenu({
 }) {
   const { actions, meta } = useStructureEditor()
   const tower = meta.selectedTower
+  const category = meta.category ?? 'mixed'
   const onlyFloor = (tower?.floors.length ?? 0) <= 1
   const hall = floor.kind === 'hall'
+  const lockedGround = floor.number === 0
+  const hallEntries = hall ? hallAddEntries(category) : []
   const [confirming, setConfirming] = useState(false)
 
-  function addUnit() {
-    if (!tower || hall) {
-      return
-    }
-
-    const next = resizeFloorUnits(tower, floor.number, floor.units.length + 1)
+  function focusCreated(next: StackTower) {
     actions.updateTower(next)
     onExpand()
     const created = next.floors.find((item) => item.number === floor.number)?.units.at(-1)
@@ -597,6 +606,22 @@ function FloorActionsMenu({
     if (created) {
       onSelectUnit(created.key)
     }
+  }
+
+  function addUnit() {
+    if (!tower || hall) {
+      return
+    }
+
+    focusCreated(resizeFloorUnits(tower, floor.number, floor.units.length + 1))
+  }
+
+  function addRole(role: UnitRole) {
+    if (!tower || !hall) {
+      return
+    }
+
+    focusCreated(appendFloorUnit(tower, floor.number, role))
   }
 
   function duplicate(direction: 'above' | 'below') {
@@ -609,7 +634,7 @@ function FloorActionsMenu({
   }
 
   function remove() {
-    if (!tower || onlyFloor) {
+    if (!tower || onlyFloor || lockedGround) {
       return
     }
 
@@ -642,10 +667,19 @@ function FloorActionsMenu({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuGroup>
-                <DropdownMenuItem disabled={hall} onClick={addUnit}>
-                  <PlusIcon />
-                  Adicionar unidade
-                </DropdownMenuItem>
+                {hall
+                  ? hallEntries.map((entry) => (
+                      <DropdownMenuItem key={entry.role} onClick={() => addRole(entry.role)}>
+                        {entry.role === 'garage' ? <WarehouseIcon /> : <StoreIcon />}
+                        {entry.label}
+                      </DropdownMenuItem>
+                    ))
+                  : (
+                    <DropdownMenuItem onClick={addUnit}>
+                      <PlusIcon />
+                      Adicionar unidade
+                    </DropdownMenuItem>
+                  )}
                 <DropdownMenuItem onClick={() => duplicate('above')}>
                   <ArrowUpIcon />
                   Duplicar pavimento acima
@@ -654,11 +688,15 @@ function FloorActionsMenu({
                   <ArrowDownIcon />
                   Duplicar pavimento abaixo
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" disabled={onlyFloor} onClick={() => setConfirming(true)}>
-                  <Trash2Icon />
-                  Remover pavimento
-                </DropdownMenuItem>
+                {lockedGround ? null : (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" disabled={onlyFloor} onClick={() => setConfirming(true)}>
+                      <Trash2Icon />
+                      Remover pavimento
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>,
@@ -666,10 +704,19 @@ function FloorActionsMenu({
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56">
         <ContextMenuGroup>
-          <ContextMenuItem disabled={hall} onClick={addUnit}>
-            <PlusIcon />
-            Adicionar unidade
-          </ContextMenuItem>
+          {hall
+            ? hallEntries.map((entry) => (
+                <ContextMenuItem key={entry.role} onClick={() => addRole(entry.role)}>
+                  {entry.role === 'garage' ? <WarehouseIcon /> : <StoreIcon />}
+                  {entry.label}
+                </ContextMenuItem>
+              ))
+            : (
+              <ContextMenuItem onClick={addUnit}>
+                <PlusIcon />
+                Adicionar unidade
+              </ContextMenuItem>
+            )}
           <ContextMenuItem onClick={() => duplicate('above')}>
             <ArrowUpIcon />
             Duplicar pavimento acima
@@ -678,11 +725,15 @@ function FloorActionsMenu({
             <ArrowDownIcon />
             Duplicar pavimento abaixo
           </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" disabled={onlyFloor} onClick={() => setConfirming(true)}>
-            <Trash2Icon />
-            Remover pavimento
-          </ContextMenuItem>
+          {lockedGround ? null : (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem variant="destructive" disabled={onlyFloor} onClick={() => setConfirming(true)}>
+                <Trash2Icon />
+                Remover pavimento
+              </ContextMenuItem>
+            </>
+          )}
         </ContextMenuGroup>
       </ContextMenuContent>
     </ContextMenu>
@@ -714,7 +765,7 @@ function UnitActionsMenu({
 }) {
   const { actions, meta } = useStructureEditor()
   const tower = meta.selectedTower
-  const onlyUnit = floor.units.length <= 1
+  const onlyUnit = floor.kind !== 'hall' && floor.units.length <= 1
   const [confirming, setConfirming] = useState(false)
   const noun = 'unidade'
 

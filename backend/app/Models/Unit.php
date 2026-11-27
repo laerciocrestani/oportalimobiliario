@@ -4,11 +4,11 @@ namespace App\Models;
 
 use App\Enums\CeilingType;
 use App\Enums\FlooringType;
-use App\Enums\FloorKind;
 use App\Enums\OpeningType;
 use App\Enums\PropertyPosition;
 use App\Enums\SolarPosition;
 use App\Enums\SunPeriod;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Tenancy\Concerns\BelongsToTenant;
 use Database\Factories\UnitFactory;
@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'building_id',
     'tower_id',
     'floor_id',
+    'role',
+    'no_garage',
+    'garage_floor_id',
     'code',
     'floor',
     'area_m2',
@@ -55,11 +58,15 @@ class Unit extends Model
 
     protected $attributes = [
         'status' => 'available',
+        'role' => 'habitable',
+        'no_garage' => false,
     ];
 
     protected function casts(): array
     {
         return [
+            'role' => UnitRole::class,
+            'no_garage' => 'boolean',
             'status' => UnitStatus::class,
             'area_m2' => 'decimal:2',
             'private_area_m2' => 'decimal:2',
@@ -102,11 +109,28 @@ class Unit extends Model
         return $this->belongsTo(Floor::class, 'floor_id');
     }
 
+    public function garageFloor(): BelongsTo
+    {
+        return $this->belongsTo(Floor::class, 'garage_floor_id');
+    }
+
+    public function garageAssignments(): HasMany
+    {
+        return $this->hasMany(UnitGarageAssignment::class, 'unit_id');
+    }
+
+    public function assignedAsGarage(): HasOne
+    {
+        return $this->hasOne(UnitGarageAssignment::class, 'garage_unit_id');
+    }
+
     public function isGarage(): bool
     {
-        $this->loadMissing('floorRecord');
+        if (! array_key_exists('role', $this->getAttributes())) {
+            return false;
+        }
 
-        return $this->floorRecord?->kind === FloorKind::Garage;
+        return $this->role === UnitRole::Garage;
     }
 
     public function hasPrice(): bool

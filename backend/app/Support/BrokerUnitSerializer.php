@@ -3,13 +3,17 @@
 namespace App\Support;
 
 use App\Enums\ReservationStatus;
+use App\Models\FloorGarageStock;
 use App\Models\Unit;
+use App\Models\UnitGarageAssignment;
 use App\Services\ReservationGarageService;
 
 /**
  * @see REQ-WIZ-009
  * @see REQ-WIZ-011
  * @see REQ-WIZ-016
+ * @see REQ-PAV-010
+ * @see REQ-PAV-011
  */
 class BrokerUnitSerializer
 {
@@ -20,13 +24,38 @@ class BrokerUnitSerializer
     {
         AmenityPresentation::decorateUnit($unit, $unit->building);
 
+        $unit->loadMissing(['floorRecord.stockLinks', 'garageAssignments.garageUnit']);
+
+        $stockFloorIds = [];
+
+        if ($unit->floorRecord !== null) {
+            $stockFloorIds = $unit->floorRecord->stockLinks
+                ->map(fn (FloorGarageStock $stock): string => (string) $stock->garage_floor_id)
+                ->sort()
+                ->values()
+                ->all();
+            $unit->floorRecord->unsetRelation('stockLinks');
+        }
+
         $payload = $unit->toArray();
         $reservation = $unit->relationLoaded('reservation') ? $unit->reservation : null;
 
-        unset($payload['reservation']);
+        unset($payload['reservation'], $payload['garage_assignments']);
 
-        $unit->loadMissing('floorRecord');
         $payload['floor_kind'] = $unit->floorRecord?->kind?->value;
+        $payload['is_garage'] = $unit->isGarage();
+        $payload['no_garage'] = (bool) $unit->no_garage;
+        $payload['garage_floor_id'] = $unit->garage_floor_id;
+        $payload['garage_stock_floor_ids'] = $stockFloorIds;
+        $payload['assigned_garage_units'] = $unit->garageAssignments
+            ->map(fn (UnitGarageAssignment $assignment): array => [
+                'id' => (string) $assignment->garage_unit_id,
+                'code' => $assignment->garageUnit?->code,
+            ])
+            ->filter(fn (array $spot): bool => is_string($spot['code']) && $spot['code'] !== '')
+            ->sortBy('code')
+            ->values()
+            ->all();
 
         if ($reservation === null) {
             return $payload;

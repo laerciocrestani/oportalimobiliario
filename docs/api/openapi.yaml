@@ -620,7 +620,7 @@ paths:
                   items:
                     type: object
                     required: [name]
-                    description: Provide `floors` (preferred) or `floors_count`. `floors_count` generates residential floors 1..N.
+                    description: Provide `floors` (preferred) or `floors_count`. `floors_count` generates a hall at 0 and residential floors 2..floors_count+1.
                     properties:
                       name:
                         type: string
@@ -633,7 +633,7 @@ paths:
                         type: integer
                         minimum: 1
                         maximum: 80
-                        description: Above-ground floor count. Ignored when `floors` is sent; derived from floors with number > 0.
+                        description: Count of floors with number >= 2. Ignored when `floors` is sent; derived from those floors.
                       floors:
                         type: array
                         minItems: 1
@@ -646,13 +646,17 @@ paths:
                               type: integer
                               minimum: -20
                               maximum: 80
-                              description: 1 = térreo; negative = basement garage. A floor above the hall may also be garage.
+                              description: 0 = hall. Number 1 is rejected. Negative floors are basement garages. A floor numbered 2 or above may be garage.
                             kind:
                               $ref: '#/components/schemas/FloorKind'
                             unit_type:
                               oneOf:
                                 - $ref: '#/components/schemas/FloorUnitType'
                                 - type: 'null'
+                            garage_floor_numbers:
+                              type: array
+                              items:
+                                type: integer
       responses:
         '200':
           description: Building with replaced towers and floors
@@ -713,7 +717,7 @@ paths:
                               type: integer
                               minimum: -20
                               maximum: 80
-                              description: 1 = térreo; negative = basement garage. A floor above the hall may also be garage.
+                              description: 0 = hall; negative = basement garage. Floor number 1 is rejected. A floor from 2 up may also be garage.
                             kind:
                               $ref: '#/components/schemas/FloorKind'
                             unit_type:
@@ -731,7 +735,23 @@ paths:
                                 properties:
                                   code:
                                     type: [string, 'null']
-                                    description: Generated as 101 / L01 / S1-01 when omitted; must match that pattern when sent.
+                                    description: When omitted, assigned from the floor number, role and position (201, 101, V01, S1-01). A mismatch such as L01 or 001 is rejected.
+                                  role:
+                                    type: string
+                                    enum: [habitable, garage]
+                                    description: Optional. Garage floors are stored as garage; other floors default to habitable.
+                                  no_garage:
+                                    type: boolean
+                                    description: When true, clears the garage floor restriction and assigned spots. Omitted on update keeps the stored flag.
+                                  garage_floor_number:
+                                    type: integer
+                                    nullable: true
+                                    description: Floor number in the same tower. Must be one of this floor's garage stock sources.
+                                  assigned_garage_codes:
+                                    type: array
+                                    description: Full set of assigned garage codes in the same tower. An empty array clears the links. Omitted leaves existing links.
+                                    items:
+                                      type: string
                                   area_m2:
                                     type: number
                                     nullable: true
@@ -813,7 +833,7 @@ paths:
         '409':
           description: Building is published or wizard is completed
         '422':
-          description: Validation error (empty floor, missing tower/floor, duplicate or invalid codes 101/L01/S1-01)
+          description: Validation error (empty floor, missing tower/floor, invalid floor number, role, or unit code)
   /api/builder/buildings/{building}/generate-description:
     post:
       summary: Generate building description with the configured LLM (Gemini or OpenAI)
@@ -1107,6 +1127,54 @@ paths:
           description: Forbidden
         '404':
           description: Not found
+  /api/builder/units/{unit}/garage:
+    put:
+      summary: Replace assigned garage spots, the floor restriction, or the no-garage flag
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [no_garage, garage_unit_ids]
+              properties:
+                no_garage:
+                  type: boolean
+                  description: When true, clears the garage floor restriction and assigned spots.
+                garage_floor_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                  description: Restricts garage choice to this stock floor. Null clears the restriction.
+                garage_unit_ids:
+                  type: array
+                  description: Full set of assigned garage units. Omitting an available spot unlinks it.
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Updated habitable unit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unit'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '422':
+          description: Validation error
   /api/builder/buildings/{building}/media:
     get:
       summary: List building media
@@ -2760,13 +2828,18 @@ paths:
                 unit_id:
                   type: string
                   format: uuid
+                  description: Habitable unit, or an unassigned garage spot sold as the primary unit.
                 garage_unit_ids:
                   type: array
+                  description: >
+                    Extra free garage spots from the floor stock. Assigned spots are
+                    attached by the server even when omitted. Must be empty when
+                    unit_id is a garage spot.
                   items:
                     type: integer
       responses:
         '201':
-          description: Draft created. status is proposal_draft. draft_expires_at is set.
+          description: Draft created. status is proposal_draft. draft_expires_at is set. unit_id may be an unassigned garage spot.
         '401':
           description: Unauthenticated
         '403':
@@ -2790,16 +2863,29 @@ paths:
                 unit_id:
                   type: string
                   format: uuid
+                  description: >
+                    Habitable unit, or an unassigned garage spot sold as the primary unit.
+                    A garage spot linked to a habitable unit cannot be reserved alone.
                 garage_unit_ids:
                   type: array
-                  description: Optional garage spot unit IDs from the same building (0..N).
+                  description: >
+                    Extra free garage spots from the consumer floor stock. The server
+                    also attaches spots already assigned to the unit, even when those
+                    ids are omitted. Must be empty when unit_id is a garage spot.
+                    Rejected when the unit is marked without a garage, when the floor
+                    has no stock, or when a spot is outside the allowed stock, assigned
+                    to another unit, or not available.
                   items:
                     type: integer
       responses:
         '201':
-          description: Pre-hold created (includes garage_units)
+          description: >
+            Pre-hold created (includes garage_units). unit_id may be a habitable
+            unit or an unassigned garage spot.
         '422':
-          description: Unit or garage spot not available / invalid
+          description: >
+            Unit or garage spot not available, outside the floor stock, assigned
+            to another unit, linked garage used as primary, or no_garage with spots.
   /api/broker/reservations/{reservation}/confirm:
     patch:
       summary: Submit proposal (legacy alias of POST /proposal)
@@ -2906,6 +2992,9 @@ paths:
                 unit_id:
                   type: string
                   format: uuid
+                  description: >
+                    Habitable unit, or an unassigned garage spot sold as the primary unit.
+                    A garage spot linked to a habitable unit cannot be reserved alone.
                 client_id:
                   type: integer
                 observations:
@@ -2914,12 +3003,20 @@ paths:
                   nullable: true
                 garage_unit_ids:
                   type: array
-                  description: Optional garage spot unit IDs from the same building (0..N).
+                  description: >
+                    Extra free garage spots from the consumer floor stock. The server
+                    also attaches spots already assigned to the unit, even when those
+                    ids are omitted. Must be empty when unit_id is a garage spot.
+                    Rejected when the unit is marked without a garage, when the floor
+                    has no stock, or when a spot is outside the allowed stock, assigned
+                    to another unit, or not available.
                   items:
                     type: integer
       responses:
         '201':
-          description: Created (includes garage_units)
+          description: >
+            Created (includes garage_units). unit_id may be a habitable unit or an
+            unassigned garage spot.
   /api/broker/reservations/pending-replies-count:
     get:
       summary: Count reservations awaiting broker reply
@@ -4018,7 +4115,35 @@ components:
           allOf:
             - $ref: '#/components/schemas/FloorKind'
           nullable: true
-          description: Kind of the floor this unit belongs to (garage spots have floor_kind=garage).
+          description: Kind of the floor this unit belongs to. A garage spot is `is_garage`, including a hall spot.
+        is_garage:
+          type: boolean
+          description: True when the unit role is garage. A linked garage cannot be reserved alone.
+        no_garage:
+          type: boolean
+          description: When true, the reservation rejects garage_unit_ids.
+        garage_floor_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Restricts extra spots to this stock source floor.
+        garage_stock_floor_ids:
+          type: array
+          description: Source floor ids linked to this unit's floor in floor_garage_stocks. The broker may add free spots from these floors.
+          items:
+            type: string
+            format: uuid
+        assigned_garage_units:
+          type: array
+          description: Garage spots already linked to this habitable unit.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              code:
+                type: string
         area_m2:
           type: string
           nullable: true

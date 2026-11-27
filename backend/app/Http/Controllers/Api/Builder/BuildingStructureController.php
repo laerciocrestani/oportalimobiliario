@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Building;
 use App\Services\BuildingStructureService;
 use App\Services\UserActivityCatalog;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,20 @@ class BuildingStructureController extends Controller
             'towers.*.floors.*.number' => ['required', 'integer', 'min:-20', 'max:80'],
             'towers.*.floors.*.kind' => ['required', Rule::enum(FloorKind::class)],
             'towers.*.floors.*.unit_type' => ['nullable', Rule::enum(FloorUnitType::class)],
+            'towers.*.floors.*.garage_floor_numbers' => [
+                'sometimes',
+                'array',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (! is_array($value)) {
+                        return;
+                    }
+
+                    if (count($value) !== count(array_unique($value))) {
+                        $fail('Os pavimentos de origem da garagem devem ser distintos.');
+                    }
+                },
+            ],
+            'towers.*.floors.*.garage_floor_numbers.*' => ['integer'],
         ]);
 
         $building = $structure->replace($building, $data['towers']);

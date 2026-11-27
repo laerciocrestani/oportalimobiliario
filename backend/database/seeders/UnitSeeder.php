@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\FloorKind;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Models\Building;
 use App\Models\Floor;
@@ -21,22 +22,22 @@ class UnitSeeder extends Seeder
     {
         return [
             'Residencial Aurora' => [
-                ['code' => '101', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 72.5, 'price' => 450000, 'status' => UnitStatus::Available],
-                ['code' => '102', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 68.0, 'price' => 430000, 'status' => UnitStatus::PreReserved],
+                ['code' => '101', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 72.5, 'price' => 450000, 'status' => UnitStatus::Available],
+                ['code' => '102', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 68.0, 'price' => 430000, 'status' => UnitStatus::PreReserved],
                 ['code' => '201', 'tower' => 'Torre única', 'floor' => 2, 'area_m2' => 72.5, 'price' => 470000, 'status' => UnitStatus::Available],
                 ['code' => '202', 'tower' => 'Torre única', 'floor' => 2, 'area_m2' => 85.0, 'price' => 520000, 'status' => UnitStatus::Sold],
                 ['code' => '301', 'tower' => 'Torre única', 'floor' => 3, 'area_m2' => 72.5, 'price' => 490000, 'status' => UnitStatus::Unavailable],
             ],
             'Edifício Horizonte' => [
-                ['code' => 'A-01', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 55.0, 'price' => 380000, 'status' => UnitStatus::Available],
-                ['code' => 'A-02', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 55.0, 'price' => 385000, 'status' => UnitStatus::Available],
+                ['code' => 'A-01', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 55.0, 'price' => 380000, 'status' => UnitStatus::Available],
+                ['code' => 'A-02', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 55.0, 'price' => 385000, 'status' => UnitStatus::Available],
                 ['code' => 'B-01', 'tower' => 'Torre única', 'floor' => 2, 'area_m2' => 62.0, 'price' => 410000, 'status' => UnitStatus::PreReserved],
             ],
             'Residencial Parque das Flores' => [
                 ['code' => 'G-01', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 95.0, 'price' => 620000, 'status' => UnitStatus::Available],
                 ['code' => 'G-02', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 98.0, 'price' => 640000, 'status' => UnitStatus::Reserved],
-                ['code' => '101', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 70.0, 'price' => 480000, 'status' => UnitStatus::Available],
-                ['code' => '102', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 74.0, 'price' => 495000, 'status' => UnitStatus::Sold],
+                ['code' => '101', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 70.0, 'price' => 480000, 'status' => UnitStatus::Available],
+                ['code' => '102', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 74.0, 'price' => 495000, 'status' => UnitStatus::Sold],
             ],
             'Torre Vista Mar' => [
                 ['code' => '1201', 'tower' => 'Torre A', 'floor' => 12, 'area_m2' => 110.0, 'price' => 980000, 'status' => UnitStatus::Available],
@@ -66,8 +67,8 @@ class UnitSeeder extends Seeder
                 ['code' => '1201', 'tower' => 'Torre única', 'floor' => 12, 'area_m2' => 63.0, 'price' => 420000, 'status' => UnitStatus::PreReserved],
             ],
             'Residencial Beta Norte' => [
-                ['code' => '101', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 66.0, 'price' => 360000, 'status' => UnitStatus::Available],
-                ['code' => '102', 'tower' => 'Torre única', 'floor' => 1, 'area_m2' => 66.0, 'price' => 365000, 'status' => UnitStatus::Reserved],
+                ['code' => '101', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 66.0, 'price' => 360000, 'status' => UnitStatus::Available],
+                ['code' => '102', 'tower' => 'Torre única', 'floor' => 0, 'area_m2' => 66.0, 'price' => 365000, 'status' => UnitStatus::Reserved],
                 ['code' => '201', 'tower' => 'Torre única', 'floor' => 2, 'area_m2' => 70.0, 'price' => 385000, 'status' => UnitStatus::Available],
             ],
             'Residencial Beta Sul' => [
@@ -97,7 +98,8 @@ class UnitSeeder extends Seeder
                 continue;
             }
 
-            $seededTowerIds = [];
+            $seededTowers = [];
+            $halls = [];
 
             foreach ($units as $unit) {
                 $tower = Tower::query()
@@ -109,12 +111,19 @@ class UnitSeeder extends Seeder
                     continue;
                 }
 
+                if (! isset($halls[$tower->id])) {
+                    $halls[$tower->id] = $this->seedHall($building, $tower);
+                    $seededTowers[$tower->id] = $tower;
+                }
+
                 Unit::query()->updateOrCreate(
                     ['tower_id' => $tower->id, 'code' => $unit['code']],
                     [
                         'tenant_id' => $building->tenant_id,
                         'building_id' => $building->id,
+                        'floor_id' => $unit['floor'] === 0 ? $halls[$tower->id]->id : null,
                         'floor' => $unit['floor'],
+                        'role' => UnitRole::Habitable,
                         'area_m2' => $unit['area_m2'],
                         'price' => $unit['price'],
                         'price_base' => $unit['price'],
@@ -122,14 +131,30 @@ class UnitSeeder extends Seeder
                         'status' => $unit['status'],
                     ],
                 );
-
-                $seededTowerIds[$tower->id] = $tower;
             }
 
-            foreach ($seededTowerIds as $tower) {
+            foreach ($seededTowers as $tower) {
                 $this->seedGarageSpots($building, $tower);
             }
         }
+    }
+
+    private function seedHall(Building $building, Tower $tower): Floor
+    {
+        $floor = Floor::query()->firstOrCreate(
+            ['tower_id' => $tower->id, 'number' => 0],
+            [
+                'tenant_id' => $building->tenant_id,
+                'kind' => FloorKind::Hall,
+                'customized' => false,
+            ],
+        );
+
+        if ($floor->kind !== FloorKind::Hall) {
+            $floor->update(['kind' => FloorKind::Hall]);
+        }
+
+        return $floor;
     }
 
     private function seedGarageSpots(Building $building, Tower $tower): void
@@ -161,6 +186,7 @@ class UnitSeeder extends Seeder
                     'price_base' => $spot['price'],
                     'price_competence' => self::GARAGE_PRICE_COMPETENCE,
                     'status' => UnitStatus::Available,
+                    'role' => UnitRole::Garage,
                 ],
             );
         }

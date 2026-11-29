@@ -657,6 +657,9 @@ paths:
                               type: array
                               items:
                                 type: integer
+                            not_sellable:
+                              type: boolean
+                              description: When true, the floor and every unit on it stay out of commercialization. Omitted on update keeps the stored flag.
       responses:
         '200':
           description: Building with replaced towers and floors
@@ -727,6 +730,9 @@ paths:
                             customized:
                               type: boolean
                               description: When true, recloning the mirror floor must not overwrite this floor.
+                            not_sellable:
+                              type: boolean
+                              description: When true, every unit on this floor stays out of commercialization, including garage spots. Omitted on update keeps the stored flag.
                             units:
                               type: array
                               description: At least one unit, except for a hall floor, which may be an empty list.
@@ -743,6 +749,9 @@ paths:
                                   no_garage:
                                     type: boolean
                                     description: When true, clears the garage floor restriction and assigned spots. Omitted on update keeps the stored flag.
+                                  not_sellable:
+                                    type: boolean
+                                    description: When true, this unit or garage spot stays out of commercialization even if the floor is sellable. A non-sellable floor excludes the unit regardless of this flag.
                                   garage_floor_number:
                                     type: integer
                                     nullable: true
@@ -4122,6 +4131,9 @@ components:
         no_garage:
           type: boolean
           description: When true, the reservation rejects garage_unit_ids.
+        not_sellable:
+          type: boolean
+          description: When true, the unit or garage spot stays out of commercialization. A non-sellable floor excludes it as well.
         garage_floor_id:
           type: string
           format: uuid
@@ -4596,6 +4608,9 @@ components:
             - type: 'null'
         customized:
           type: boolean
+        not_sellable:
+          type: boolean
+          description: When true, every unit on this floor stays out of commercialization.
     Tower:
       type: object
       properties:

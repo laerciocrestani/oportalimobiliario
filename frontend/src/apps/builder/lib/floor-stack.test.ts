@@ -29,7 +29,12 @@ import {
   unitGridPayload,
   duplicateFloor,
   duplicateUnit,
+  floorCharacteristics,
+  pasteFloorCharacteristics,
+  setFloorNotSellable,
+  setUnitNotSellable,
   unitCharacteristics,
+  unitIsNotSellable,
   type StackTower,
   type StackUnit,
 } from '@/apps/builder/lib/floor-stack'
@@ -250,6 +255,25 @@ describe('floor-stack', () => {
     ])
     expect(floor(duplicated, 2).units[1].key).not.toBe(source.key)
 
+    const withSpots = withUnits(tower, 2, [
+      { garageFloorNumber: -1, assignedGarageCodes: ['S1-01'], areaM2: '41.41', bedrooms: '2' },
+    ])
+    const copy = duplicateUnit(withSpots, 2, floor(withSpots, 2).units[0].key).floors
+      .find((item) => item.number === 2)
+      ?.units[1]
+
+    expect(copy).toMatchObject({
+      code: '202',
+      areaM2: '41.41',
+      bedrooms: '2',
+      garageFloorNumber: null,
+      assignedGarageCodes: [],
+    })
+    expect(floor(withSpots, 2).units[0]).toMatchObject({
+      garageFloorNumber: -1,
+      assignedGarageCodes: ['S1-01'],
+    })
+
     const above = duplicateFloor(tower, 2, 'above')
 
     expect(above.floors.map((item) => item.number)).toEqual([-1, 0, 2, 3, 4])
@@ -318,6 +342,77 @@ describe('floor-stack', () => {
     expect(copied).not.toHaveProperty('key')
     expect(copied).not.toHaveProperty('code')
     expect(copied).not.toHaveProperty('status')
+  })
+
+  it('pastes a floor purpose and its units onto another floor with new codes', () => {
+    const [skeleton] = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 2,
+      basementCount: 1,
+      unitsPerFloor: 1,
+    })
+    const sourceTower = withUnits(skeleton, 2, [{ areaM2: '41.41', bedrooms: '2', status: 'sold' }])
+    const source = floor(sourceTower, 2)
+    source.kind = 'commercial'
+    source.unitType = 'store'
+    source.garageFloorNumbers = [-1]
+    const copied = floorCharacteristics(source)
+    const pasted = pasteFloorCharacteristics(sourceTower, 3, copied)
+    const target = floor(pasted, 3)
+
+    expect(copied.units[0]).not.toHaveProperty('key')
+    expect(copied.units[0]).not.toHaveProperty('code')
+    expect(copied.units[0]).not.toHaveProperty('status')
+    expect(target).toMatchObject({
+      kind: 'commercial',
+      unitType: 'store',
+      garageFloorNumbers: [-1],
+      customized: true,
+      notSellable: false,
+    })
+    expect(target.units[0]).toMatchObject({ code: '301', areaM2: '41.41', bedrooms: '2' })
+    expect(target.units[0]).not.toHaveProperty('status')
+    expect(target.units[0].key).not.toBe(source.units[0].key)
+    expect(floor(pasted, 2).units[0]).toMatchObject({ code: '201', areaM2: '41.41', status: 'sold' })
+    expect(floor(pasteFloorCharacteristics(sourceTower, -1, copied), -1).kind).toBe('garage')
+    expect(floor(pasteFloorCharacteristics(sourceTower, -1, copied), -1).units[0].code).toBe('S1-01')
+  })
+
+  it('keeps a non-sellable floor out of sale and copies that flag onto its units', () => {
+    const [skeleton] = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 2,
+      basementCount: 1,
+      unitsPerFloor: 2,
+    })
+    const markedFloor = setFloorNotSellable(skeleton, 2, true)
+    const floorTwo = floor(markedFloor, 2)
+    const spot = floor(skeleton, -1).units[0]
+
+    expect(floorTwo.notSellable).toBe(true)
+    expect(floorTwo.units.every((unit) => unitIsNotSellable(floorTwo, unit))).toBe(true)
+
+    const withSpot = setUnitNotSellable(skeleton, -1, spot.key, true)
+    const basement = floor(withSpot, -1)
+
+    expect(basement.notSellable).not.toBe(true)
+    expect(unitIsNotSellable(basement, basement.units[0])).toBe(true)
+
+    const habitable = floor(skeleton, 2)
+    const withUnit = setUnitNotSellable(skeleton, 2, habitable.units[0].key, true)
+    const partial = floor(withUnit, 2)
+
+    expect(unitIsNotSellable(partial, partial.units[0])).toBe(true)
+    expect(unitIsNotSellable(partial, partial.units[1])).toBe(false)
+    expect(setUnitNotSellable(markedFloor, 2, floorTwo.units[0].key, false)).toBe(markedFloor)
+
+    const restored = setFloorNotSellable(markedFloor, 2, false)
+    const sellableAgain = floor(restored, 2)
+
+    expect(sellableAgain.notSellable).toBe(false)
+    expect(sellableAgain.units.every((unit) => unitIsNotSellable(sellableAgain, unit))).toBe(false)
   })
 
   it('keeps the hall comparison and offers purpose by category above floor 1', () => {
@@ -605,9 +700,9 @@ describe('floor-stack', () => {
           name: 'Torre A',
           reference_floor: 2,
           floors: [
-            { number: -1, kind: 'garage', unit_type: null, garage_floor_numbers: [] },
-            { number: 0, kind: 'hall', unit_type: null, garage_floor_numbers: [] },
-            { number: 2, kind: 'residential', unit_type: 'apartment', garage_floor_numbers: [-1, 0] },
+            { number: -1, kind: 'garage', unit_type: null, not_sellable: false, garage_floor_numbers: [] },
+            { number: 0, kind: 'hall', unit_type: null, not_sellable: false, garage_floor_numbers: [] },
+            { number: 2, kind: 'residential', unit_type: 'apartment', not_sellable: false, garage_floor_numbers: [-1, 0] },
           ],
         },
       ],
@@ -623,11 +718,13 @@ describe('floor-stack', () => {
               kind: 'garage',
               unit_type: null,
               customized: false,
+              not_sellable: false,
               units: [
                 {
                   code: 'S1-01',
                   role: 'garage',
                   no_garage: false,
+                  not_sellable: false,
                   garage_floor_number: null,
                   assigned_garage_codes: [],
                   private_area_m2: 12.5,
@@ -652,6 +749,7 @@ describe('floor-stack', () => {
               kind: 'hall',
               unit_type: null,
               customized: false,
+              not_sellable: false,
               units: [],
             },
             {
@@ -659,11 +757,13 @@ describe('floor-stack', () => {
               kind: 'residential',
               unit_type: 'apartment',
               customized: false,
+              not_sellable: false,
               units: [
                 {
                   code: '201',
                   role: 'habitable',
                   no_garage: false,
+                  not_sellable: false,
                   garage_floor_number: -1,
                   assigned_garage_codes: ['S1-01'],
                   private_area_m2: 38,

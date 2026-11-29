@@ -173,6 +173,7 @@ export type Floor = {
   kind: FloorKind
   unit_type?: FloorUnitType | null
   customized?: boolean
+  not_sellable?: boolean
 }
 
 export type Tower = {
@@ -198,6 +199,7 @@ export type BuildingStructurePayload = {
       kind: FloorKind
       unit_type?: FloorUnitType | null
       garage_floor_numbers?: number[]
+      not_sellable?: boolean
     }>
   }>
 }
@@ -211,10 +213,12 @@ export type BuildingUnitGridPayload = {
       kind: FloorKind
       unit_type?: FloorUnitType | null
       customized?: boolean
+      not_sellable?: boolean
       units: Array<{
         code: string
         role?: 'habitable' | 'garage'
         no_garage?: boolean
+        not_sellable?: boolean
         garage_floor_number?: number | null
         assigned_garage_codes?: string[]
         area_m2?: number | null
@@ -319,6 +323,7 @@ export type Unit = {
   status: string
   is_garage?: boolean
   no_garage?: boolean
+  not_sellable?: boolean
   garage_floor_id?: string | null
   garage_stock_floor_ids?: string[]
   assigned_garage_units?: Array<{ id: string; code: string }>

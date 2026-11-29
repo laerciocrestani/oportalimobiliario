@@ -74,6 +74,10 @@ class ReservationGarageService
             abort(422, 'Unidade não encontrada.');
         }
 
+        if (! $primary->isForSale()) {
+            abort(422, 'Esta unidade não entra na comercialização.');
+        }
+
         if ($primary->isGarage()) {
             $this->assertStandaloneGarage($primary, $requestedIds);
 
@@ -115,6 +119,7 @@ class ReservationGarageService
             ->where('building_id', $primary->building_id)
             ->where('role', UnitRole::Garage)
             ->where('status', UnitStatus::Available)
+            ->forSale()
             ->whereIn('floor_id', $sourceIds)
             ->whereNotIn('id', UnitGarageAssignment::query()
                 ->withoutGlobalScope('tenant')
@@ -232,6 +237,10 @@ class ReservationGarageService
 
             if ($garage->status !== UnitStatus::Available) {
                 abort(422, 'Esta unidade acaba de ser pré-reservada por outro corretor.');
+            }
+
+            if (! $garage->isForSale()) {
+                abort(422, 'Esta vaga não entra na comercialização.');
             }
 
             if (in_array($id, $reservedIds, true)) {

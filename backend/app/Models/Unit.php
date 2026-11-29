@@ -13,6 +13,7 @@ use App\Enums\UnitStatus;
 use App\Tenancy\Concerns\BelongsToTenant;
 use Database\Factories\UnitFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -50,6 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'price_competence',
     'frozen_price_brl',
     'status',
+    'not_sellable',
 ])]
 class Unit extends Model
 {
@@ -60,6 +62,7 @@ class Unit extends Model
         'status' => 'available',
         'role' => 'habitable',
         'no_garage' => false,
+        'not_sellable' => false,
     ];
 
     protected function casts(): array
@@ -67,6 +70,7 @@ class Unit extends Model
         return [
             'role' => UnitRole::class,
             'no_garage' => 'boolean',
+            'not_sellable' => 'boolean',
             'status' => UnitStatus::class,
             'area_m2' => 'decimal:2',
             'private_area_m2' => 'decimal:2',
@@ -122,6 +126,40 @@ class Unit extends Model
     public function assignedAsGarage(): HasOne
     {
         return $this->hasOne(UnitGarageAssignment::class, 'garage_unit_id');
+    }
+
+    /**
+     * Unidade ou vaga que pode entrar em reserva, listagem e catálogo.
+     *
+     * O pavimento não vendável exclui todas as unidades dele, mesmo quando a unidade não tem a marca própria.
+     *
+     * @param  Builder<Unit>  $query
+     * @return Builder<Unit>
+     */
+    public function scopeForSale(Builder $query): Builder
+    {
+        $table = $query->getModel()->getTable();
+
+        return $query
+            ->where("{$table}.not_sellable", false)
+            ->whereDoesntHave('floorRecord', fn (Builder $floor) => $floor->where('not_sellable', true));
+    }
+
+    public function isForSale(): bool
+    {
+        if ($this->not_sellable) {
+            return false;
+        }
+
+        if ($this->floor_id === null) {
+            return true;
+        }
+
+        if ($this->relationLoaded('floorRecord')) {
+            return ! ($this->floorRecord?->not_sellable ?? false);
+        }
+
+        return ! $this->floorRecord()->where('not_sellable', true)->exists();
     }
 
     public function isGarage(): bool

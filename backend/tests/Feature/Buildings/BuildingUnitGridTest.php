@@ -953,3 +953,64 @@ it('clears the garage restriction and assignments when the unit has no garage', 
         ->and(UnitGarageAssignment::query()->where('unit_id', $habitable->id)->exists())->toBeFalse()
         ->and(Unit::query()->whereKey($garage->id)->exists())->toBeTrue();
 });
+
+it('persists a non-sellable floor and a non-sellable unit', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'published' => false,
+        'wizard_step' => 2,
+        'category' => 'residential',
+    ]);
+    $tower = makeDraftTowerFloors($tenant, $building, 'Torre A', [
+        ['number' => 0, 'kind' => FloorKind::Hall->value],
+        ['number' => 2, 'kind' => FloorKind::Residential->value],
+        ['number' => 3, 'kind' => FloorKind::Residential->value],
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'not_sellable' => false,
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'not_sellable' => true,
+                        'units' => [
+                            ['code' => '201', 'not_sellable' => false],
+                        ],
+                    ],
+                    [
+                        'number' => 3,
+                        'kind' => 'residential',
+                        'not_sellable' => false,
+                        'units' => [
+                            ['code' => '301', 'not_sellable' => true],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])->assertOk()
+        ->assertJsonPath('towers.0.floors.1.not_sellable', true)
+        ->assertJsonPath('towers.0.floors.2.not_sellable', false);
+
+    $unitOnBlockedFloor = Unit::query()->where('tower_id', $tower->id)->where('code', '201')->first();
+    $blockedUnit = Unit::query()->where('tower_id', $tower->id)->where('code', '301')->first();
+
+    expect($unitOnBlockedFloor)->not->toBeNull()
+        ->and($unitOnBlockedFloor->not_sellable)->toBeFalse()
+        ->and($unitOnBlockedFloor->isForSale())->toBeFalse()
+        ->and($blockedUnit)->not->toBeNull()
+        ->and($blockedUnit->not_sellable)->toBeTrue()
+        ->and($blockedUnit->isForSale())->toBeFalse();
+});

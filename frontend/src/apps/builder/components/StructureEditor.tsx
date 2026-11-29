@@ -32,6 +32,7 @@ import {
   resizeFloorUnits,
   floorUnitTypeLabel,
   type SkeletonInput,
+  type StackCategory,
   type StackFloor,
   type StackTower,
   type StackUnit,
@@ -57,6 +58,7 @@ import {
 } from '@/apps/builder/lib/unit-spec'
 import { canonicalDecimal, canonicalGroupedInteger, formatDecimalMask, formatGroupedInteger, maskInteger } from '@/apps/builder/lib/unit-input-mask'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -618,8 +620,12 @@ function parkingUnitFloor(floor: StackFloor, tower: StackTower | null): boolean 
   return floor.kind === 'garage' || (tower != null && isBelowEntranceHall(floor.number, tower.floors))
 }
 
-function floorConsumesGarageStock(floor: StackFloor): boolean {
-  return floor.kind === 'residential' || floor.kind === 'commercial' || floor.kind === 'hall'
+function floorConsumesGarageStock(floor: StackFloor, category?: StackCategory): boolean {
+  if (floor.kind === 'residential' || floor.kind === 'commercial') {
+    return true
+  }
+
+  return floor.kind === 'hall' && (category === 'commercial' || category === 'mixed')
 }
 
 function garageSourceFloors(tower: StackTower): StackFloor[] {
@@ -742,14 +748,13 @@ function GarageStockPicker() {
   const floor = meta.selectedFloor
   const tower = meta.selectedTower
 
-  if (!floor || !tower || !floorConsumesGarageStock(floor)) {
+  if (!floor || !tower || !floorConsumesGarageStock(floor, meta.category)) {
     return null
   }
 
   const selectedFloor = floor
   const selectedTower = tower
   const sources = garageSourceFloors(selectedTower)
-  const selected = sources.filter((item) => selectedFloor.garageFloorNumbers.includes(item.number))
 
   function toggle(number: number, checked: boolean) {
     const next = checked
@@ -761,67 +766,112 @@ function GarageStockPicker() {
 
   return (
     <FieldSet data-garage-floor-numbers={selectedFloor.garageFloorNumbers.join(',')}>
-      <FieldLegend variant="label">Estoque de garagem</FieldLegend>
+      <FieldLegend variant="label">Vagas de garagem</FieldLegend>
       {sources.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum pavimento de garagem nesta torre.</p>
       ) : (
-        <div className="flex flex-col gap-2">
-          {sources.map((source) => {
-            const label = floorLabel(source.number)
-
-            return (
-              <label key={source.number} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={selectedFloor.garageFloorNumbers.includes(source.number)}
-                  onChange={(event) => toggle(source.number, event.target.checked)}
-                />
-                {label}
-              </label>
-            )
-          })}
+        <div className="flex flex-col gap-3">
+          {sources.map((source) => (
+            <Field key={source.number} orientation="horizontal">
+              <FieldLabel htmlFor={`garage-stock-${selectedFloor.number}-${source.number}`}>
+                {floorLabel(source.number)}
+              </FieldLabel>
+              <Switch
+                id={`garage-stock-${selectedFloor.number}-${source.number}`}
+                checked={selectedFloor.garageFloorNumbers.includes(source.number)}
+                onCheckedChange={(checked) => toggle(source.number, checked)}
+              />
+            </Field>
+          ))}
         </div>
       )}
-      {selected.length > 0 ? (
-        <ul aria-label="Estoques escolhidos" className="flex flex-wrap gap-2">
-          {selected.map((source) => (
-            <li key={source.number}>
-              <Badge variant="secondary">{floorLabel(source.number)}</Badge>
-            </li>
-          ))}
-        </ul>
-      ) : null}
     </FieldSet>
   )
 }
 
-function GarageSpotChoices({
+function garageSpotGroups(
+  tower: StackTower,
+  stock: number[],
+  unit: StackUnit,
+): Array<{ number: number; spots: StackUnit[] }> {
+  const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const available = new Set(spotsForUnit(tower, stock, unit).map((spot) => spot.key))
+  const groups: Array<{ number: number; spots: StackUnit[] }> = []
+
+  for (const floor of garageSourceFloors(tower)) {
+    if (!stock.includes(floor.number) || (restrict != null && floor.number !== restrict)) {
+      continue
+    }
+
+    groups.push({
+      number: floor.number,
+      spots: floor.units.filter((spot) => available.has(spot.key)),
+    })
+  }
+
+  return groups
+}
+
+function GarageFloorSpots({
+  floorNumber,
   spots,
   assigned,
   onToggle,
 }: {
+  floorNumber: number
   spots: StackUnit[]
   assigned: string[]
   onToggle: (code: string, checked: boolean) => void
 }) {
-  if (spots.length === 0) {
-    return <p className="text-sm text-muted-foreground">Nenhuma vaga neste estoque.</p>
-  }
+  const [open, setOpen] = useState(false)
+  const label = floorLabel(floorNumber)
+  const panelId = `garage-spots-${floorNumber}`
 
   return (
-    <div className="flex flex-col gap-2">
-      {spots.map((spot) => (
-        <label key={spot.key} className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={assigned.includes(spot.code)}
-            onChange={(event) => onToggle(spot.code, event.target.checked)}
-          />
-          {spot.code}
-        </label>
-      ))}
+    <div className="overflow-hidden rounded-lg border border-border">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={`Vagas de ${label}`}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {label}
+        <ChevronDownIcon
+          aria-hidden
+          className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+        />
+      </button>
+      {open ? (
+        <div id={panelId} className="flex flex-wrap gap-2 px-3 pb-3">
+          {spots.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma vaga disponível neste pavimento.</p>
+          ) : (
+            spots.map((spot) => {
+              const checked = assigned.includes(spot.code)
+
+              return (
+                <button
+                  key={spot.key}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={checked}
+                  className={cn(
+                    'rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums',
+                    checked
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border bg-card text-foreground hover:bg-muted',
+                  )}
+                  onClick={() => onToggle(spot.code, !checked)}
+                >
+                  {spot.code}
+                </button>
+              )
+            })
+          )}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -839,7 +889,7 @@ function HabitableGarageFields({ unit }: { unit: StackUnit }) {
   const selectedTower = tower
   const stock = selectedFloor.garageFloorNumbers
   const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
-  const spots = spotsForUnit(selectedTower, stock, unit)
+  const groups = garageSpotGroups(selectedTower, stock, unit)
   const sources = garageSourceFloors(selectedTower).filter((item) => stock.includes(item.number))
 
   function setNoGarage(enabled: boolean) {
@@ -886,34 +936,14 @@ function HabitableGarageFields({ unit }: { unit: StackUnit }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
+      <Field orientation="horizontal">
+        <FieldLabel htmlFor={`no-garage-${unit.key}`}>Sem unidade de garagem</FieldLabel>
+        <Switch
+          id={`no-garage-${unit.key}`}
           checked={unit.noGarage}
-          onChange={(event) => setNoGarage(event.target.checked)}
+          onCheckedChange={(checked) => setNoGarage(checked)}
         />
-        Sem vaga
-      </label>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-medium">Vagas presas</p>
-        <ul
-          aria-label="Vagas presas"
-          data-assigned-codes={unit.noGarage ? '' : unit.assignedGarageCodes.join(',')}
-          className="flex flex-wrap gap-2"
-        >
-          {unit.noGarage
-            ? null
-            : unit.assignedGarageCodes.map((code) => (
-                <li key={code}>
-                  <Badge variant="secondary">{code}</Badge>
-                </li>
-              ))}
-        </ul>
-        {unit.noGarage ? null : (
-          <GarageSpotChoices spots={spots} assigned={unit.assignedGarageCodes} onToggle={toggleSpot} />
-        )}
-      </div>
+      </Field>
       {unit.noGarage ? null : (
         <Field>
           <FieldLabel htmlFor={`garage-restrict-${unit.key}`}>Restringir ao pavimento</FieldLabel>
@@ -923,7 +953,7 @@ function HabitableGarageFields({ unit }: { unit: StackUnit }) {
             value={restrict == null ? '' : String(restrict)}
             onChange={(event) => setRestrict(event.target.value)}
           >
-            <option value="">Todo o estoque</option>
+            <option value="">Todas as vagas de garagem</option>
             {sources.map((source) => (
               <option key={source.number} value={source.number}>
                 {floorLabel(source.number)}
@@ -931,6 +961,25 @@ function HabitableGarageFields({ unit }: { unit: StackUnit }) {
             ))}
           </select>
         </Field>
+      )}
+      {unit.noGarage ? null : (
+        <div
+          className="flex flex-col gap-2"
+          role="group"
+          aria-label="Anexar vagas de garagem"
+          data-assigned-codes={unit.assignedGarageCodes.join(',')}
+        >
+          <p className="text-sm font-medium">Anexar vagas de garagem</p>
+          {groups.map((group) => (
+            <GarageFloorSpots
+              key={group.number}
+              floorNumber={group.number}
+              spots={group.spots}
+              assigned={unit.assignedGarageCodes}
+              onToggle={toggleSpot}
+            />
+          ))}
+        </div>
       )}
     </div>
   )

@@ -38,6 +38,7 @@ class BuildingStructureController extends Controller
             'towers.*.floors.*.number' => ['required', 'integer', 'min:-20', 'max:80'],
             'towers.*.floors.*.kind' => ['required', Rule::enum(FloorKind::class)],
             'towers.*.floors.*.unit_type' => ['nullable', Rule::enum(FloorUnitType::class)],
+            'towers.*.floors.*.not_sellable' => ['sometimes', 'boolean'],
             'towers.*.floors.*.garage_floor_numbers' => [
                 'sometimes',
                 'array',

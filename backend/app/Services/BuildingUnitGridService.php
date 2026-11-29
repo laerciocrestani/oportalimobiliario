@@ -92,6 +92,10 @@ class BuildingUnitGridService
                             : ($unitType === null || $unitType === '' ? null : FloorUnitType::from((string) $unitType)->value);
                     }
 
+                    if (array_key_exists('not_sellable', $floorData)) {
+                        $attributes['not_sellable'] = (bool) $floorData['not_sellable'];
+                    }
+
                     $floor->update($attributes);
 
                     foreach ($floorData['units'] as $unitIndex => $unitData) {
@@ -197,6 +201,7 @@ class BuildingUnitGridService
             'ceiling_type' => $this->blankToNull($unitData['ceiling_type'] ?? null),
             'opening_type' => $this->blankToNull($unitData['opening_type'] ?? null),
             'flooring_type' => $this->blankToNull($unitData['flooring_type'] ?? null),
+            ...(array_key_exists('not_sellable', $unitData) ? ['not_sellable' => (bool) $unitData['not_sellable']] : []),
         ];
     }
 

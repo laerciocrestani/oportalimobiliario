@@ -294,8 +294,7 @@ class BuildingStructureService
     private function floorAttributes(array $floorData): array
     {
         $unitType = $floorData['unit_type'] ?? null;
-
-        return [
+        $attributes = [
             'number' => (int) $floorData['number'],
             'kind' => $floorData['kind'] instanceof FloorKind
                 ? $floorData['kind']
@@ -304,6 +303,12 @@ class BuildingStructureService
                 ? $unitType->value
                 : ($unitType === null || $unitType === '' ? null : FloorUnitType::from((string) $unitType)->value),
         ];
+
+        if (array_key_exists('not_sellable', $floorData)) {
+            $attributes['not_sellable'] = (bool) $floorData['not_sellable'];
+        }
+
+        return $attributes;
     }
 
     /**
@@ -347,6 +352,7 @@ class BuildingStructureService
                 $current->update([
                     'kind' => $attributes['kind'],
                     'unit_type' => $attributes['unit_type'],
+                    ...(array_key_exists('not_sellable', $attributes) ? ['not_sellable' => $attributes['not_sellable']] : []),
                 ]);
 
                 continue;

@@ -48,6 +48,7 @@ export type StackUnit = {
   openingType: string
   flooringType: string
   status?: string
+  notSellable?: boolean
 }
 
 export type StackFloor = {
@@ -55,6 +56,7 @@ export type StackFloor = {
   kind: FloorKind
   unitType?: FloorUnitType | null
   customized: boolean
+  notSellable?: boolean
   garageFloorNumbers: number[]
   units: StackUnit[]
 }
@@ -280,7 +282,8 @@ export function duplicateUnit(tower: StackTower, floorNumber: number, unitKey: s
               ...source,
               key: draftKey(`u-${floor.number}-${position}`),
               code: unitCode(floor.number, position, source.role),
-              assignedGarageCodes: [...source.assignedGarageCodes],
+              garageFloorNumber: null,
+              assignedGarageCodes: [],
             },
           ],
         }
@@ -457,6 +460,52 @@ export function cloneMirror(tower: StackTower, referenceNumber: number, range: C
   }
 }
 
+export function unitIsNotSellable(floor: StackFloor, unit: StackUnit): boolean {
+  return floor.notSellable === true || unit.notSellable === true
+}
+
+export function setFloorNotSellable(tower: StackTower, floorNumber: number, notSellable: boolean): StackTower {
+  if (!tower.floors.some((floor) => floor.number === floorNumber)) {
+    return tower
+  }
+
+  return markException(
+    {
+      ...tower,
+      floors: tower.floors.map((floor) => (floor.number === floorNumber ? { ...floor, notSellable } : floor)),
+    },
+    floorNumber,
+  )
+}
+
+export function setUnitNotSellable(
+  tower: StackTower,
+  floorNumber: number,
+  unitKey: string,
+  notSellable: boolean,
+): StackTower {
+  const floor = tower.floors.find((item) => item.number === floorNumber)
+
+  if (!floor || floor.notSellable === true || !floor.units.some((unit) => unit.key === unitKey)) {
+    return tower
+  }
+
+  return markException(
+    {
+      ...tower,
+      floors: tower.floors.map((item) =>
+        item.number === floorNumber
+          ? {
+              ...item,
+              units: item.units.map((unit) => (unit.key === unitKey ? { ...unit, notSellable } : unit)),
+            }
+          : item,
+      ),
+    },
+    floorNumber,
+  )
+}
+
 export function markException(tower: StackTower, floorNumber: number): StackTower {
   return {
     ...tower,
@@ -523,6 +572,80 @@ export function unitCharacteristics<T extends StackUnit>(unit: T): Omit<T, (type
   }
 
   return structuredClone(copy)
+}
+
+export type FloorClipboard = {
+  kind: FloorKind
+  unitType: FloorUnitType | null
+  notSellable: boolean
+  garageFloorNumbers: number[]
+  units: Array<Omit<StackUnit, 'key' | 'code' | 'status'>>
+}
+
+export function floorCharacteristics(floor: StackFloor): FloorClipboard {
+  return {
+    kind: floor.kind,
+    unitType: floor.unitType ?? null,
+    notSellable: floor.notSellable === true,
+    garageFloorNumbers: [...floor.garageFloorNumbers],
+    units: floor.units.map((unit) => unitCharacteristics(unit)),
+  }
+}
+
+export function pasteFloorCharacteristics(
+  tower: StackTower,
+  floorNumber: number,
+  source: FloorClipboard,
+): StackTower {
+  if (!tower.floors.some((floor) => floor.number === floorNumber)) {
+    return tower
+  }
+
+  const allowed = floorPurposeOptions(floorNumber, tower.floors)
+  const current = tower.floors.find((floor) => floor.number === floorNumber)
+  const kind = current != null && allowed.includes(source.kind) ? source.kind : (current?.kind ?? source.kind)
+
+  return markException(
+    {
+      ...tower,
+      floors: tower.floors.map((floor) => {
+        if (floor.number !== floorNumber) {
+          return floor
+        }
+
+        return {
+          ...floor,
+          kind,
+          unitType: pastedFloorUnitType(kind, source.unitType),
+          notSellable: source.notSellable === true,
+          garageFloorNumbers: [...source.garageFloorNumbers],
+          units: source.units.map((unit, index) => ({
+            ...unit,
+            key: draftKey(`u-${floor.number}-${index + 1}`),
+            code: unitCode(floor.number, index + 1, unit.role),
+            assignedGarageCodes: [...unit.assignedGarageCodes],
+          })),
+        }
+      }),
+    },
+    floorNumber,
+  )
+}
+
+function pastedFloorUnitType(kind: FloorKind, unitType: FloorUnitType | null): FloorUnitType | null {
+  if (kind === 'commercial') {
+    return 'store'
+  }
+
+  if (kind !== 'residential') {
+    return null
+  }
+
+  if (unitType != null && unitType !== 'store') {
+    return unitType
+  }
+
+  return 'apartment'
 }
 
 export function floorLabel(number: number): string {
@@ -820,6 +943,7 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             kind: meta.kind,
             unitType: 'unit_type' in meta ? (meta.unit_type ?? null) : null,
             customized: meta.customized ?? false,
+            notSellable: 'not_sellable' in meta ? meta.not_sellable === true : false,
             garageFloorNumbers: [],
             units:
               existing.length > 0
@@ -856,6 +980,7 @@ function unitFromApi(unit: Unit, floorNumber: number, index: number, role: UnitR
     openingType: unit.opening_type ?? '',
     flooringType: unit.flooring_type ?? '',
     status: unit.status,
+    notSellable: unit.not_sellable === true,
   }
 }
 
@@ -959,6 +1084,7 @@ export function structurePayload(towers: StackTower[]): BuildingStructurePayload
           number: item.number,
           kind: item.kind,
           unit_type: payloadUnitType(item),
+          not_sellable: item.notSellable === true,
           garage_floor_numbers: [...item.garageFloorNumbers],
         })),
       }
@@ -984,10 +1110,12 @@ export function unitGridPayload(towers: StackTower[]): BuildingUnitGridPayload {
             kind: item.kind,
             unit_type: payloadUnitType(item),
             customized: item.customized,
+            not_sellable: item.notSellable === true,
             units: item.units.map((unit) => ({
               code: unit.code.trim(),
               role: unit.role,
               no_garage: unit.noGarage,
+              not_sellable: unit.notSellable === true,
               garage_floor_number: unit.garageFloorNumber,
               assigned_garage_codes: [...unit.assignedGarageCodes],
               private_area_m2: parseNumber(unit.areaM2),
@@ -1106,6 +1234,7 @@ function cloneFloorAt(source: StackFloor, number: number): StackFloor {
     kind: source.kind,
     unitType: source.unitType ?? null,
     customized: true,
+    notSellable: source.notSellable === true,
     garageFloorNumbers: [...source.garageFloorNumbers],
     units: copyUnitsToFloor(source.units, number),
   }

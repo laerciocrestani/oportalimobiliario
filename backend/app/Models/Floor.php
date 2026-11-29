@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'kind',
     'unit_type',
     'customized',
+    'not_sellable',
 ])]
 class Floor extends Model
 {
@@ -29,6 +30,7 @@ class Floor extends Model
     protected $attributes = [
         'kind' => 'residential',
         'customized' => false,
+        'not_sellable' => false,
     ];
 
     protected function casts(): array
@@ -38,6 +40,7 @@ class Floor extends Model
             'kind' => FloorKind::class,
             'unit_type' => FloorUnitType::class,
             'customized' => 'boolean',
+            'not_sellable' => 'boolean',
         ];
     }
 

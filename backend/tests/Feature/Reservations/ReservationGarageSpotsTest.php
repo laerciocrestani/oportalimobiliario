@@ -172,6 +172,66 @@ it('creates pre-hold without garage spots', function () {
         ->assertJsonPath('garage_units', []);
 });
 
+it('rejects a pre-hold when the unit or its floor is not sellable', function (array $unitAttributes, bool $blockFloor) {
+    $tenant = Tenant::factory()->create();
+    $broker = User::factory()->broker()->create();
+    $building = Building::factory()->for($tenant)->create();
+    $unit = Unit::factory()->for($tenant)->for($building)->create([
+        'status' => UnitStatus::Available,
+        ...$unitAttributes,
+    ]);
+
+    if ($blockFloor) {
+        $floor = Floor::factory()->create([
+            'tower_id' => $unit->tower_id,
+            'number' => 4,
+            'kind' => FloorKind::Residential,
+            'not_sellable' => true,
+        ]);
+        $unit->forceFill([
+            'floor_id' => $floor->id,
+            'floor' => 4,
+        ])->save();
+    }
+
+    BuildingAccess::factory()->create([
+        'tenant_id' => $tenant->id,
+        'broker_id' => $broker->id,
+        'building_id' => $building->id,
+    ]);
+    linkBrokerToTenant($broker, $tenant);
+
+    Sanctum::actingAs($broker);
+
+    $this->postJson('/api/broker/reservations/pre-hold', ['unit_id' => $unit->id])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Esta unidade não entra na comercialização.');
+})->with([
+    'unit' => [['not_sellable' => true], false],
+    'floor' => [[], true],
+]);
+
+it('rejects a garage spot that is not sellable', function () {
+    $tenant = Tenant::factory()->create();
+    $broker = User::factory()->broker()->create();
+    $building = Building::factory()->for($tenant)->create();
+    $garage = garageSpotFor($building, $tenant);
+    $garage->update(['not_sellable' => true]);
+
+    BuildingAccess::factory()->create([
+        'tenant_id' => $tenant->id,
+        'broker_id' => $broker->id,
+        'building_id' => $building->id,
+    ]);
+    linkBrokerToTenant($broker, $tenant);
+
+    Sanctum::actingAs($broker);
+
+    $this->postJson('/api/broker/reservations/pre-hold', ['unit_id' => $garage->id])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Esta unidade não entra na comercialização.');
+});
+
 it('accepts an unassigned garage spot as the primary unit', function () {
     $tenant = Tenant::factory()->create();
     $broker = User::factory()->broker()->create();

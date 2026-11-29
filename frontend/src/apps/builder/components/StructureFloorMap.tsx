@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  BanIcon,
   BedIcon,
   Building2Icon,
+  CarIcon,
   CheckIcon,
   ClipboardCopyIcon,
   ClipboardPasteIcon,
@@ -11,8 +13,11 @@ import {
   CrownIcon,
   DoorOpenIcon,
   EllipsisVerticalIcon,
+  EyeIcon,
+  EyeOffIcon,
   Flower2Icon,
   GalleryVerticalIcon,
+  HomeIcon,
   HotelIcon,
   LampIcon,
   LayersIcon,
@@ -23,7 +28,7 @@ import {
   WarehouseIcon,
   type LucideIcon,
 } from 'lucide-react'
-import { addFloor, appendFloorUnit, duplicateFloor, duplicateFloorInsertNumber, duplicateUnit, floorKindLabel, floorLabel, floorPurposeOptions, floorStackLabel, floorUnitTypeLabel, floorUnitTypeOptions, floorsTopToBottom, isBelowEntranceHall, removeFloor, removeUnit, resizeFloorUnits, setFloorPurpose, setFloorUnitType, unitCharacteristics, type StackCategory, type StackFloor, type StackTower, type StackUnit, type UnitRole } from '@/apps/builder/lib/floor-stack'
+import { addFloor, appendFloorUnit, duplicateFloor, duplicateFloorInsertNumber, duplicateUnit, floorCharacteristics, floorKindLabel, floorLabel, floorPurposeOptions, floorStackLabel, floorUnitTypeLabel, floorUnitTypeOptions, floorsTopToBottom, isBelowEntranceHall, pasteFloorCharacteristics, removeFloor, removeUnit, resizeFloorUnits, setFloorNotSellable, setFloorPurpose, setFloorUnitType, setUnitNotSellable, unitCharacteristics, unitIsNotSellable, type FloorClipboard, type StackCategory, type StackFloor, type StackTower, type StackUnit, type UnitRole } from '@/apps/builder/lib/floor-stack'
 import { inccToBrl } from '@/apps/builder/lib/incc-price'
 import { formatGroupedInteger } from '@/apps/builder/lib/unit-input-mask'
 import { useStructureEditor } from '@/apps/builder/components/structure-editor-context'
@@ -34,7 +39,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -53,6 +58,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { FloorKind, FloorUnitType } from '@/lib/api'
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
 type FloorFilter = 'all' | FloorKind
@@ -69,6 +75,43 @@ function unitNoun(count: number): string {
   return count === 1 ? 'unidade' : 'unidades'
 }
 
+function floorUnitCountLabel(floor: StackFloor): string {
+  const total = floor.units.length
+  const sellable = floor.units.reduce((count, unit) => count + (unitIsNotSellable(floor, unit) ? 0 : 1), 0)
+  const noun = unitNoun(total)
+
+  if (sellable === total) {
+    return `${total} ${noun}`
+  }
+
+  return `${total}/${sellable} ${noun}`
+}
+
+function attachedGarageLabel(numbers: readonly number[]): string | null {
+  if (numbers.length === 0) {
+    return null
+  }
+
+  return [...numbers]
+    .toSorted((left, right) => left - right)
+    .map((number) => floorLabel(number))
+    .join(', ')
+}
+
+function unitGarageNote(unit: StackUnit): string | null {
+  const parts: string[] = []
+
+  if (unit.garageFloorNumber != null) {
+    parts.push(`Restrita a ${floorLabel(unit.garageFloorNumber)}`)
+  }
+
+  if (unit.assignedGarageCodes.length > 0) {
+    parts.push(`Anexar vagas de garagem: ${unit.assignedGarageCodes.join(', ')}`)
+  }
+
+  return parts.length === 0 ? null : parts.join(' · ')
+}
+
 const FLOOR_ROW_TONE = {
   hall: 'bg-amber-100 dark:bg-amber-950/40',
   residential: 'bg-[#e4efe0] dark:bg-[#1c2b1e]',
@@ -76,6 +119,11 @@ const FLOOR_ROW_TONE = {
   garage: 'bg-sky-100 dark:bg-sky-950/40',
   basement: 'bg-violet-100 dark:bg-violet-950/40',
 } as const
+
+const UNIT_ROW_SELECTED =
+  'bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] hover:bg-[oklch(from_var(--primary)_0.9_calc(c*0.45)_h)] data-[state=selected]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] dark:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] dark:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.45)_h)] dark:data-[state=selected]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)]'
+
+const NOT_SELLABLE_SURFACE = 'bg-muted text-muted-foreground'
 
 function floorBadgeLabel(number: number, belowHall: boolean): string {
   if (belowHall && number >= 0) {
@@ -90,7 +138,7 @@ function floorBadgeLabel(number: number, belowHall: boolean): string {
     return 'Térreo'
   }
 
-  return `${number} pavimento`
+  return `${number}º pavimento`
 }
 
 function floorRowTone(floor: StackFloor, belowHall: boolean): keyof typeof FLOOR_ROW_TONE {
@@ -112,14 +160,14 @@ const PURPOSE_ICONS: Record<'hall' | 'residential' | 'commercial' | 'garage', Lu
   garage: WarehouseIcon,
 }
 
-function hallAddEntries(category: StackCategory): Array<{ role: UnitRole; label: string }> {
-  const spot = { role: 'garage' as const, label: 'Adicionar vaga' }
+function hallAddEntries(category: StackCategory): Array<{ role: UnitRole; label: string; icon: LucideIcon }> {
+  const spot = { role: 'garage' as const, label: 'Adicionar garagem', icon: CarIcon }
 
   if (category === 'residential') {
     return [spot]
   }
 
-  return [{ role: 'habitable' as const, label: 'Adicionar loja' }, spot]
+  return [{ role: 'habitable' as const, label: 'Adicionar loja', icon: StoreIcon }, spot]
 }
 
 const TYPE_ICONS: Record<FloorUnitType, LucideIcon> = {
@@ -136,6 +184,18 @@ const TYPE_ICONS: Record<FloorUnitType, LucideIcon> = {
 
 function floorIcon(kind: FloorKind): LucideIcon {
   return PURPOSE_ICONS[kind]
+}
+
+function shownUnitType(floor: StackFloor, belowHall: boolean): FloorUnitType | null {
+  if (belowHall || floor.kind === 'garage' || floor.kind === 'hall' || floor.unitType == null) {
+    return null
+  }
+
+  if (floor.kind === 'commercial') {
+    return floor.unitType === 'store' ? 'store' : null
+  }
+
+  return floor.unitType
 }
 
 function formatMoney(value: string): string {
@@ -166,15 +226,84 @@ export function StructureFloorMap() {
   const floor = meta.selectedFloor
   const [filter, setFilter] = useState<FloorFilter>('all')
   const [selectedUnitKey, setSelectedUnitKey] = useState<string | null>(null)
-  const [openFloor, setOpenFloor] = useState<number | null>(floor?.number ?? null)
+  const [openFloors, setOpenFloors] = useState<ReadonlySet<number>>(() =>
+    new Set(floor?.number == null ? [] : [floor.number]),
+  )
   const [copiedCharacteristics, setCopiedCharacteristics] = useState<Partial<StackUnit> | null>(null)
+  const [copiedFloor, setCopiedFloor] = useState<FloorClipboard | null>(null)
   const floors = tower ? floorsTopToBottom(tower.floors) : []
   const visibleFloors = filter === 'all' ? floors : floors.filter((item) => displayedKind(item, floors) === filter)
   const selectedUnit = floor?.units.find((unit) => unit.key === selectedUnitKey) ?? null
+  const allVisibleOpen = visibleFloors.length > 0 && visibleFloors.every((item) => openFloors.has(item.number))
 
   useEffect(() => {
-    setOpenFloor(floor?.number ?? null)
+    const number = floor?.number
+
+    if (number == null) {
+      return
+    }
+
+    setOpenFloors((current) => {
+      if (current.has(number)) {
+        return current
+      }
+
+      const next = new Set(current)
+      next.add(number)
+
+      return next
+    })
   }, [floor?.number])
+
+  function toggleFloor(number: number) {
+    const willOpen = !openFloors.has(number)
+    setSelectedUnitKey(null)
+    setOpenFloors((current) => {
+      const next = new Set(current)
+
+      if (next.has(number)) {
+        next.delete(number)
+      } else {
+        next.add(number)
+      }
+
+      return next
+    })
+
+    if (willOpen) {
+      actions.selectFloor(number)
+    }
+  }
+
+  function expandFloor(number: number) {
+    setOpenFloors((current) => {
+      if (current.has(number)) {
+        return current
+      }
+
+      const next = new Set(current)
+      next.add(number)
+
+      return next
+    })
+    actions.selectFloor(number)
+  }
+
+  function setVisibleFloorsOpen(open: boolean) {
+    setOpenFloors((current) => {
+      const next = new Set(current)
+
+      for (const item of visibleFloors) {
+        if (open) {
+          next.add(item.number)
+        } else {
+          next.delete(item.number)
+        }
+      }
+
+      return next
+    })
+  }
 
   function insertFloor(where: 'above' | 'basement') {
     if (!tower) {
@@ -186,7 +315,7 @@ export function StructureFloorMap() {
     const created = next.floors.find((item) => !tower.floors.some((current) => current.number === item.number))
 
     if (created) {
-      actions.selectFloor(created.number)
+      expandFloor(created.number)
     }
   }
 
@@ -209,6 +338,18 @@ export function StructureFloorMap() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-56">
                     <DropdownMenuGroup>
+                      {allVisibleOpen ? (
+                        <DropdownMenuItem onClick={() => setVisibleFloorsOpen(false)}>
+                          <EyeOffIcon />
+                          Esconder unidades
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem onClick={() => setVisibleFloorsOpen(true)}>
+                          <EyeIcon />
+                          Mostrar unidades
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={() => insertFloor('above')}>
                         <ArrowUpIcon />
                         Adicionar pavimento
@@ -250,30 +391,19 @@ export function StructureFloorMap() {
                   belowHall={isBelowEntranceHall(item.number, floors)}
                   stackLabel={floorStackLabel(item.number, floors)}
                   selected={floor?.number === item.number}
-                  expanded={openFloor === item.number}
-                  selectedUnitKey={selectedUnit?.key ?? null}
-                  onSelect={() => {
-                    setSelectedUnitKey(null)
-
-                    if (openFloor === item.number) {
-                      setOpenFloor(null)
-                      return
-                    }
-
-                    setOpenFloor(item.number)
-                    actions.selectFloor(item.number)
-                  }}
+                  expanded={openFloors.has(item.number)}
+                  selectedUnitKey={selectedUnitKey}
+                  onSelect={() => toggleFloor(item.number)}
                   onShowDetails={() => {
                     setSelectedUnitKey(null)
                     actions.selectFloor(item.number)
                   }}
                   onSelectUnit={setSelectedUnitKey}
-                  onExpand={() => {
-                    setOpenFloor(item.number)
-                    actions.selectFloor(item.number)
-                  }}
+                  onExpand={() => expandFloor(item.number)}
                   copiedCharacteristics={copiedCharacteristics}
                   onCopyCharacteristics={(source) => setCopiedCharacteristics(unitCharacteristics(source))}
+                  copiedFloor={copiedFloor}
+                  onCopyFloor={() => setCopiedFloor(floorCharacteristics(item))}
                 />
               ))
             )}
@@ -292,6 +422,62 @@ export function StructureFloorMap() {
   )
 }
 
+function FloorChoiceSelect({
+  label,
+  value,
+  options,
+  iconFor,
+  labelFor,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: readonly string[]
+  iconFor: (option: string) => LucideIcon
+  labelFor: (option: string) => string
+  onChange: (option: string) => void
+}) {
+  const selected = options.includes(value)
+  const SelectedIcon = selected ? iconFor(value) : null
+
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">{label}</FieldLegend>
+      <Select
+        value={selected ? value : null}
+        onValueChange={(next) => {
+          if (next == null || next === value) {
+            return
+          }
+
+          onChange(next)
+        }}
+      >
+        <SelectTrigger className="w-full" aria-label={label}>
+          <SelectValue>
+            {SelectedIcon ? <SelectedIcon /> : null}
+            {selected ? labelFor(value) : 'Selecione'}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {options.map((option) => {
+              const Icon = iconFor(option)
+
+              return (
+                <SelectItem key={option} value={option}>
+                  <Icon />
+                  {labelFor(option)}
+                </SelectItem>
+              )
+            })}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </FieldSet>
+  )
+}
+
 function FloorDetails({ floor }: { floor: StackFloor }) {
   const { actions, meta } = useStructureEditor()
   const tower = meta.selectedTower
@@ -300,8 +486,9 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
   const kind = belowHall ? 'garage' : floor.kind
   const purposes = floorPurposeOptions(floor.number, towerFloors, meta.category ?? 'mixed')
   const types = floorUnitTypeOptions(kind, floor.number, towerFloors)
-  const typeLabel = belowHall || floor.unitType == null ? null : floorUnitTypeLabel(floor.unitType)
-  const KindIcon = floorIcon(kind)
+  const unitType = shownUnitType(floor, belowHall)
+  const typeLabel = unitType == null ? null : floorUnitTypeLabel(unitType)
+  const KindIcon = unitType == null ? floorIcon(kind) : TYPE_ICONS[unitType]
 
   function choosePurpose(kind: 'hall' | 'residential' | 'commercial' | 'garage') {
     if (!tower || kind === floor.kind) {
@@ -322,42 +509,26 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
   return (
     <Card size="sm" className="md:sticky md:top-4">
       <CardHeader>
-        <CardTitle>{floorStackLabel(floor.number, towerFloors)}</CardTitle>
-        <CardDescription>
-          {floor.units.length} {unitNoun(floor.units.length)}
-          {typeLabel ? ` · ${typeLabel}` : ''}
-        </CardDescription>
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          {floorStackLabel(floor.number, towerFloors)}
+          {typeLabel ? <Badge variant="outline">{typeLabel}</Badge> : null}
+        </CardTitle>
+        <CardDescription>{floorUnitCountLabel(floor)}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {purposes.length > 0 ? (
-          <FieldSet>
-            <FieldLegend variant="label">Finalidade</FieldLegend>
-            <ToggleGroup
-              multiple={false}
-              value={[floor.kind]}
-              onValueChange={(value) => {
-                const kind = value[0]
-
-                if (kind === 'hall' || kind === 'residential' || kind === 'commercial' || kind === 'garage') {
-                  choosePurpose(kind)
-                }
-              }}
-              variant="outline"
-              orientation="vertical"
-              className="w-full"
-            >
-              {purposes.map((kind) => {
-                const Icon = PURPOSE_ICONS[kind]
-
-                return (
-                  <ToggleGroupItem key={kind} value={kind} className="w-full justify-start">
-                    <Icon data-icon="inline-start" />
-                    {floorKindLabel(kind)}
-                  </ToggleGroupItem>
-                )
-              })}
-            </ToggleGroup>
-          </FieldSet>
+          <FloorChoiceSelect
+            label="Finalidade"
+            value={floor.kind}
+            options={purposes}
+            iconFor={(option) => PURPOSE_ICONS[option as keyof typeof PURPOSE_ICONS]}
+            labelFor={(option) => floorKindLabel(option as FloorKind)}
+            onChange={(option) => {
+              if (option === 'hall' || option === 'residential' || option === 'commercial' || option === 'garage') {
+                choosePurpose(option)
+              }
+            }}
+          />
         ) : (
           <FieldSet>
             <FieldLegend variant="label">Finalidade</FieldLegend>
@@ -368,34 +539,18 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
           </FieldSet>
         )}
         {types.length > 0 ? (
-          <FieldSet>
-            <FieldLegend variant="label">Tipo</FieldLegend>
-            <ToggleGroup
-              multiple={false}
-              value={floor.unitType ? [floor.unitType] : []}
-              onValueChange={(value) => {
-                const unitType = value[0]
-
-                if (unitType && unitType in TYPE_ICONS) {
-                  chooseType(unitType as FloorUnitType)
-                }
-              }}
-              variant="outline"
-              orientation="vertical"
-              className="w-full"
-            >
-              {types.map((unitType) => {
-                const Icon = TYPE_ICONS[unitType]
-
-                return (
-                  <ToggleGroupItem key={unitType} value={unitType} className="w-full justify-start">
-                    <Icon data-icon="inline-start" />
-                    {floorUnitTypeLabel(unitType)}
-                  </ToggleGroupItem>
-                )
-              })}
-            </ToggleGroup>
-          </FieldSet>
+          <FloorChoiceSelect
+            label="Tipo"
+            value={floor.unitType ?? ''}
+            options={types}
+            iconFor={(option) => TYPE_ICONS[option as FloorUnitType]}
+            labelFor={(option) => floorUnitTypeLabel(option as FloorUnitType)}
+            onChange={(option) => {
+              if (option in TYPE_ICONS) {
+                chooseType(option as FloorUnitType)
+              }
+            }}
+          />
         ) : null}
         <StructureEditor.GarageStock />
       </CardContent>
@@ -416,6 +571,8 @@ function FloorRow({
   onExpand,
   copiedCharacteristics,
   onCopyCharacteristics,
+  copiedFloor,
+  onCopyFloor,
 }: {
   floor: StackFloor
   belowHall: boolean
@@ -429,21 +586,34 @@ function FloorRow({
   onExpand: () => void
   copiedCharacteristics: Partial<StackUnit> | null
   onCopyCharacteristics: (unit: StackUnit) => void
+  copiedFloor: FloorClipboard | null
+  onCopyFloor: () => void
 }) {
-  const Icon = floorIcon(belowHall ? 'garage' : floor.kind)
+  const unitType = shownUnitType(floor, belowHall)
+  const Icon = unitType == null ? floorIcon(belowHall ? 'garage' : floor.kind) : TYPE_ICONS[unitType]
   const unitsId = `floor-units-${floor.number}`
   const tone = floorRowTone(floor, belowHall)
+  const blocked = floor.notSellable === true
+  const garages = attachedGarageLabel(floor.garageFloorNumbers)
 
   return (
     <div
       data-floor-tone={tone}
+      data-not-sellable={blocked ? 'true' : undefined}
       className={cn(
         'flex w-full flex-col rounded-lg',
-        FLOOR_ROW_TONE[tone],
-        selected && 'ring-1 ring-foreground/15 ring-inset',
+        blocked ? NOT_SELLABLE_SURFACE : FLOOR_ROW_TONE[tone],
+        selected && 'ring-2 ring-primary',
       )}
     >
-      <FloorActionsMenu floor={floor} selected={selected} onSelectUnit={onSelectUnit} onExpand={onExpand}>
+      <FloorActionsMenu
+        floor={floor}
+        selected={selected}
+        onSelectUnit={onSelectUnit}
+        onExpand={onExpand}
+        copiedFloor={copiedFloor}
+        onCopyFloor={onCopyFloor}
+      >
         {(menu) => (
       <>
       <div className="relative">
@@ -457,15 +627,20 @@ function FloorRow({
           className="absolute inset-0 rounded-lg"
         />
         <div className="pointer-events-none relative flex w-full items-center gap-3 px-2 py-3">
-          <span className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background/80 text-primary">
               <Icon className="size-4" />
             </span>
             <Badge>{floorBadgeLabel(floor.number, belowHall)}</Badge>
             {belowHall ? <Badge variant="outline">Garagem</Badge> : null}
-            <Badge variant="secondary">
-              {floor.units.length} {unitNoun(floor.units.length)}
-            </Badge>
+            {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
+            <Badge variant="secondary">{floorUnitCountLabel(floor)}</Badge>
+            {garages == null ? null : (
+              <Badge variant="outline" aria-label={`Garagens: ${garages}`}>
+                <CarIcon aria-hidden />
+                {garages}
+              </Badge>
+            )}
           </span>
           <span className="pointer-events-auto relative z-10">{menu}</span>
         </div>
@@ -477,24 +652,40 @@ function FloorRow({
         )}
       >
         <div className="overflow-hidden" inert={expanded ? undefined : true} aria-hidden={expanded ? undefined : true}>
-          <div id={unitsId} className="flex flex-wrap gap-2 p-2" onClick={onShowDetails}>
+          <div
+            id={unitsId}
+            className="px-2 pt-2 pb-2"
+            onClick={(event) => {
+              if (event.target instanceof Element && event.target.closest('[data-unit-row]')) {
+                return
+              }
+
+              onShowDetails()
+            }}
+          >
             {floor.units.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {floor.kind === 'hall' ? 'O hall ainda não tem unidades.' : 'Nenhuma unidade neste pavimento.'}
               </p>
             ) : (
-              floor.units.map((unit) => (
-                <UnitMiniCard
-                  key={unit.key}
-                  floor={floor}
-                  unit={unit}
-                  selected={selectedUnitKey === unit.key}
-                  copiedCharacteristics={copiedCharacteristics}
-                  onSelect={() => onSelectUnit(unit.key)}
-                  onSelectUnit={onSelectUnit}
-                  onCopyCharacteristics={() => onCopyCharacteristics(unit)}
-                />
-              ))
+              <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <Table className="text-xs">
+                  <TableBody>
+                    {floor.units.toReversed().map((unit) => (
+                      <UnitTableRow
+                        key={unit.key}
+                        floor={floor}
+                        unit={unit}
+                        selected={selectedUnitKey === unit.key}
+                        copiedCharacteristics={copiedCharacteristics}
+                        onSelect={() => onSelectUnit(unit.key)}
+                        onSelectUnit={onSelectUnit}
+                        onCopyCharacteristics={() => onCopyCharacteristics(unit)}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             )}
           </div>
         </div>
@@ -514,13 +705,13 @@ function UnitCardPrice({ unit }: { unit: StackUnit }) {
   const shown = incc ? (reais == null ? '—' : formatMoney(reais.toFixed(2))) : formatMoney(unit.priceBase)
 
   if (!incc || quantity === '') {
-    return <span className="text-sm tabular-nums whitespace-nowrap">{shown}</span>
+    return <span className="text-xs tabular-nums whitespace-nowrap">{shown}</span>
   }
 
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<span title={`${quantity} INCC`} className="text-sm tabular-nums whitespace-nowrap" />}
+        render={<span title={`${quantity} INCC`} className="text-xs tabular-nums whitespace-nowrap" />}
       >
         {shown}
       </TooltipTrigger>
@@ -529,7 +720,7 @@ function UnitCardPrice({ unit }: { unit: StackUnit }) {
   )
 }
 
-function UnitMiniCard({
+function UnitTableRow({
   floor,
   unit,
   selected,
@@ -546,6 +737,16 @@ function UnitMiniCard({
   onSelectUnit: (unitKey: string) => void
   onCopyCharacteristics: () => void
 }) {
+  const { actions } = useStructureEditor()
+  const blocked = unitIsNotSellable(floor, unit)
+  const garageNote = unitGarageNote(unit)
+
+  function selectThisUnit(event: MouseEvent) {
+    event.stopPropagation()
+    actions.selectFloor(floor.number)
+    onSelect()
+  }
+
   return (
     <UnitActionsMenu
       floor={floor}
@@ -553,24 +754,47 @@ function UnitMiniCard({
       copiedCharacteristics={copiedCharacteristics}
       onSelectUnit={onSelectUnit}
       onCopyCharacteristics={onCopyCharacteristics}
+      triggerClassName=""
+      render={
+        <TableRow
+          data-unit-row=""
+          data-not-sellable={blocked ? 'true' : undefined}
+          data-state={selected ? 'selected' : undefined}
+          className={cn(
+            'text-xs',
+            selected && UNIT_ROW_SELECTED,
+            !selected && blocked && cn(NOT_SELLABLE_SURFACE, 'hover:bg-muted'),
+            !selected && !blocked && 'bg-card',
+          )}
+          onClick={selectThisUnit}
+        />
+      }
     >
       {(menu) => (
-    <div className="relative w-fit shrink-0" onClick={(event) => event.stopPropagation()}>
-      <button
-        type="button"
-        aria-pressed={selected}
-        onClick={onSelect}
-        className={cn(
-          'flex min-w-16 flex-col items-start gap-1 rounded-xl bg-card py-3 pr-8 pl-3 text-left ring-1 ring-foreground/10',
-          selected && 'ring-2 ring-primary',
-        )}
-      >
-        <span className="text-sm font-medium tabular-nums">{unit.code}</span>
-        <UnitCardPrice unit={unit} />
-        <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{formatArea(unit.areaM2)}</span>
-      </button>
-      <div className="absolute top-1 right-1">{menu}</div>
-    </div>
+        <>
+          <TableCell className="px-2 py-1 whitespace-normal" onClick={selectThisUnit}>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex items-center gap-1.5">
+                <button type="button" aria-pressed={selected} className="font-medium tabular-nums" onClick={selectThisUnit}>
+                  {unit.code}
+                </button>
+                {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
+              </span>
+              {garageNote == null ? null : (
+                <span className="text-[0.6875rem] leading-tight text-muted-foreground">{garageNote}</span>
+              )}
+            </span>
+          </TableCell>
+          <TableCell className="px-2 py-1" onClick={selectThisUnit}>
+            <UnitCardPrice unit={unit} />
+          </TableCell>
+          <TableCell className="px-2 py-1 text-muted-foreground tabular-nums" onClick={selectThisUnit}>
+            {formatArea(unit.areaM2)}
+          </TableCell>
+          <TableCell className="px-1 py-0.5 text-right" onClick={selectThisUnit}>
+            {menu}
+          </TableCell>
+        </>
       )}
     </UnitActionsMenu>
   )
@@ -581,12 +805,16 @@ function FloorActionsMenu({
   selected,
   onSelectUnit,
   onExpand,
+  copiedFloor,
+  onCopyFloor,
   children,
 }: {
   floor: StackFloor
   selected: boolean
   onSelectUnit: (unitKey: string) => void
   onExpand: () => void
+  copiedFloor: FloorClipboard | null
+  onCopyFloor: () => void
   children: (menu: ReactNode) => ReactNode
 }) {
   const { actions, meta } = useStructureEditor()
@@ -595,7 +823,6 @@ function FloorActionsMenu({
   const onlyFloor = (tower?.floors.length ?? 0) <= 1
   const hall = floor.kind === 'hall'
   const lockedGround = floor.number === 0
-  const hallEntries = hall ? hallAddEntries(category) : []
   const [confirming, setConfirming] = useState(false)
 
   function focusCreated(next: StackTower) {
@@ -624,6 +851,23 @@ function FloorActionsMenu({
     focusCreated(appendFloorUnit(tower, floor.number, role))
   }
 
+  const garageFloor = floor.kind === 'garage' || (tower != null && isBelowEntranceHall(floor.number, tower.floors))
+  const addActions = hall
+    ? hallAddEntries(category).map((entry) => ({
+        key: entry.role,
+        label: entry.label,
+        icon: entry.icon,
+        run: () => addRole(entry.role),
+      }))
+    : [
+        {
+          key: 'unit',
+          label: garageFloor ? 'Adicionar garagem' : 'Adicionar unidade',
+          icon: garageFloor ? CarIcon : HomeIcon,
+          run: addUnit,
+        },
+      ]
+
   function duplicate(direction: 'above' | 'below') {
     if (!tower) {
       return
@@ -632,6 +876,25 @@ function FloorActionsMenu({
     actions.updateTower(duplicateFloor(tower, floor.number, direction))
     actions.selectFloor(duplicateFloorInsertNumber(floor.number, direction))
   }
+
+  function pasteFloor() {
+    if (!tower || copiedFloor == null) {
+      return
+    }
+
+    actions.updateTower(pasteFloorCharacteristics(tower, floor.number, copiedFloor))
+    onExpand()
+  }
+
+  function toggleSellable() {
+    if (!tower) {
+      return
+    }
+
+    actions.updateTower(setFloorNotSellable(tower, floor.number, floor.notSellable !== true))
+  }
+
+  const sellableLabel = floor.notSellable ? 'Marcar como vendável' : 'Marcar como não vendável'
 
   function remove() {
     if (!tower || onlyFloor || lockedGround) {
@@ -665,21 +928,18 @@ function FloorActionsMenu({
             >
               <EllipsisVerticalIcon />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuGroup>
-                {hall
-                  ? hallEntries.map((entry) => (
-                      <DropdownMenuItem key={entry.role} onClick={() => addRole(entry.role)}>
-                        {entry.role === 'garage' ? <WarehouseIcon /> : <StoreIcon />}
-                        {entry.label}
-                      </DropdownMenuItem>
-                    ))
-                  : (
-                    <DropdownMenuItem onClick={addUnit}>
-                      <PlusIcon />
-                      Adicionar unidade
+                {addActions.map((action) => {
+                  const Icon = action.icon
+
+                  return (
+                    <DropdownMenuItem key={action.key} onClick={action.run}>
+                      <Icon />
+                      {action.label}
                     </DropdownMenuItem>
-                  )}
+                  )
+                })}
                 <DropdownMenuItem onClick={() => duplicate('above')}>
                   <ArrowUpIcon />
                   Duplicar pavimento acima
@@ -687,6 +947,19 @@ function FloorActionsMenu({
                 <DropdownMenuItem onClick={() => duplicate('below')}>
                   <ArrowDownIcon />
                   Duplicar pavimento abaixo
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={onCopyFloor}>
+                  <ClipboardCopyIcon />
+                  Copiar características do pavimento
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={copiedFloor == null} onClick={pasteFloor}>
+                  <ClipboardPasteIcon />
+                  Colar características do pavimento
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={toggleSellable}>
+                  <BanIcon />
+                  {sellableLabel}
                 </DropdownMenuItem>
                 {lockedGround ? null : (
                   <>
@@ -702,21 +975,18 @@ function FloorActionsMenu({
           </DropdownMenu>,
         )}
       </ContextMenuTrigger>
-      <ContextMenuContent className="w-56">
+      <ContextMenuContent className="w-64">
         <ContextMenuGroup>
-          {hall
-            ? hallEntries.map((entry) => (
-                <ContextMenuItem key={entry.role} onClick={() => addRole(entry.role)}>
-                  {entry.role === 'garage' ? <WarehouseIcon /> : <StoreIcon />}
-                  {entry.label}
-                </ContextMenuItem>
-              ))
-            : (
-              <ContextMenuItem onClick={addUnit}>
-                <PlusIcon />
-                Adicionar unidade
+          {addActions.map((action) => {
+            const Icon = action.icon
+
+            return (
+              <ContextMenuItem key={action.key} onClick={action.run}>
+                <Icon />
+                {action.label}
               </ContextMenuItem>
-            )}
+            )
+          })}
           <ContextMenuItem onClick={() => duplicate('above')}>
             <ArrowUpIcon />
             Duplicar pavimento acima
@@ -724,6 +994,19 @@ function FloorActionsMenu({
           <ContextMenuItem onClick={() => duplicate('below')}>
             <ArrowDownIcon />
             Duplicar pavimento abaixo
+          </ContextMenuItem>
+          <ContextMenuItem onClick={onCopyFloor}>
+            <ClipboardCopyIcon />
+            Copiar características do pavimento
+          </ContextMenuItem>
+          <ContextMenuItem disabled={copiedFloor == null} onClick={pasteFloor}>
+            <ClipboardPasteIcon />
+            Colar características do pavimento
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onClick={toggleSellable}>
+            <BanIcon />
+            {sellableLabel}
           </ContextMenuItem>
           {lockedGround ? null : (
             <>
@@ -754,6 +1037,8 @@ function UnitActionsMenu({
   copiedCharacteristics,
   onSelectUnit,
   onCopyCharacteristics,
+  triggerClassName = 'block w-fit',
+  render,
   children,
 }: {
   floor: StackFloor
@@ -761,6 +1046,8 @@ function UnitActionsMenu({
   copiedCharacteristics: Partial<StackUnit> | null
   onSelectUnit: (unitKey: string) => void
   onCopyCharacteristics: () => void
+  triggerClassName?: string
+  render?: ReactElement
   children: (menu: ReactNode) => ReactNode
 }) {
   const { actions, meta } = useStructureEditor()
@@ -792,6 +1079,23 @@ function UnitActionsMenu({
     onSelectUnit(unit.key)
   }
 
+  const inherited = floor.notSellable === true
+
+  function toggleSellable() {
+    if (!tower || inherited) {
+      return
+    }
+
+    actions.updateTower(setUnitNotSellable(tower, floor.number, unit.key, unit.notSellable !== true))
+    onSelectUnit(unit.key)
+  }
+
+  const sellableLabel = inherited
+    ? 'Não vendável pelo pavimento'
+    : unit.notSellable
+      ? 'Marcar como vendável'
+      : 'Marcar como não vendável'
+
   function remove() {
     if (!tower || onlyUnit) {
       return
@@ -803,11 +1107,11 @@ function UnitActionsMenu({
   return (
     <>
     <ContextMenu>
-      <ContextMenuTrigger className="block w-fit">
+      <ContextMenuTrigger className={triggerClassName} render={render}>
         {children(
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Ações da unidade ${unit.code}`} />}
+              render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Ações da unidade ${unit.code}`} />}
             >
               <EllipsisVerticalIcon />
             </DropdownMenuTrigger>
@@ -824,6 +1128,11 @@ function UnitActionsMenu({
                 <DropdownMenuItem disabled={copiedCharacteristics == null} onClick={paste}>
                   <ClipboardPasteIcon />
                   Colar características
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem disabled={inherited} onClick={toggleSellable}>
+                  <BanIcon />
+                  {sellableLabel}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" disabled={onlyUnit} onClick={() => setConfirming(true)}>
@@ -848,6 +1157,11 @@ function UnitActionsMenu({
           <ContextMenuItem disabled={copiedCharacteristics == null} onClick={paste}>
             <ClipboardPasteIcon />
             Colar características
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem disabled={inherited} onClick={toggleSellable}>
+            <BanIcon />
+            {sellableLabel}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem variant="destructive" disabled={onlyUnit} onClick={() => setConfirming(true)}>

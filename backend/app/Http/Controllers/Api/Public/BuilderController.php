@@ -54,6 +54,7 @@ class BuilderController extends Controller
                 'buildings as buildings_count' => fn (Builder $query) => $query->where('published', true),
                 'units as available_units_count' => fn (Builder $query) => $query
                     ->where('status', UnitStatus::Available)
+                    ->forSale()
                     ->whereHas('building', fn (Builder $building) => $building->where('published', true)),
             ])
             ->with([

@@ -39,6 +39,7 @@ class BuildingController extends Controller
             'tenant.builderUsers',
             'units' => fn ($query) => $query
                 ->where('status', 'available')
+                ->forSale()
                 ->with(['amenities' => fn ($amenities) => $amenities->orderBy('name')]),
         ]);
         AmenityPresentation::decorateBuilding($building);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Builder;
 
 use App\Enums\BuildingCategory;
+use App\Enums\BuildingForm;
 use App\Enums\CeilingType;
 use App\Enums\FloorKind;
 use App\Enums\FlooringType;
@@ -17,6 +18,7 @@ use App\Models\Building;
 use App\Models\Tower;
 use App\Models\Unit;
 use App\Services\AmenityAssignmentService;
+use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
 use App\Support\AmenityPresentation;
 use App\Support\BuildingCoverImage;
@@ -38,6 +40,9 @@ use Illuminate\Validation\ValidationException;
  * @see REQ-WIZ-015
  * @see REQ-WZR-010
  * @see REQ-PAV-006
+ * @see REQ-FORMA-001
+ * @see REQ-FORMA-002
+ * @see REQ-FORMA-003
  */
 class BuildingController extends Controller
 {
@@ -59,6 +64,7 @@ class BuildingController extends Controller
         return [
             'name' => [$building === null ? 'required' : 'sometimes', 'string', 'max:255'],
             'category' => ['sometimes', Rule::enum(BuildingCategory::class)],
+            'form' => ['sometimes', Rule::enum(BuildingForm::class)],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slugUnique],
             'zip' => ['nullable', 'string', 'regex:/^\d{8}$/'],
             'street' => ['nullable', 'string', 'max:255'],
@@ -233,6 +239,16 @@ class BuildingController extends Controller
 
         if (array_key_exists('price_mode', $data) && $data['price_mode'] !== $building->price_mode->value) {
             $this->assertPriceModeCanChange($building);
+        }
+
+        if (array_key_exists('form', $data)) {
+            $target = $data['form'] instanceof BuildingForm
+                ? $data['form']
+                : BuildingForm::from((string) $data['form']);
+
+            if ($target !== $building->form) {
+                app(BuildingFormGuard::class)->assertCanChange($building);
+            }
         }
 
         if (array_key_exists('category', $data)) {

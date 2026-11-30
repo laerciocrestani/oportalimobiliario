@@ -332,6 +332,10 @@ paths:
               properties:
                 name:
                   type: string
+                form:
+                  type: string
+                  enum: [vertical, subdivision, house_and_lot]
+                  description: Omitted value is stored as vertical so the current building wizard keeps working.
                 slug:
                   type: string
                   nullable: true
@@ -514,6 +518,10 @@ paths:
               properties:
                 name:
                   type: string
+                form:
+                  type: string
+                  enum: [vertical, subdivision, house_and_lot]
+                  description: Changes only while the building has no tower and no block.
                 slug:
                   type: string
                   nullable: true
@@ -4543,6 +4551,9 @@ components:
         category:
           type: string
           enum: [residential, commercial, mixed]
+        form:
+          type: string
+          enum: [vertical, subdivision, house_and_lot]
         wizard_step:
           type: integer
           nullable: true

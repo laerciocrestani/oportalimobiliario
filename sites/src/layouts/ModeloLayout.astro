@@ -36,7 +36,7 @@ const jsonLd = seo.jsonLd ? (Array.isArray(seo.jsonLd) ? seo.jsonLd : [seo.jsonL
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href={fontHref} />
     <link rel="stylesheet" href="/css/modelo.css?v=14" />
-    {theme && <link rel="stylesheet" href="/css/modelo-themes.css?v=10" />}
+    {theme && <link rel="stylesheet" href="/css/modelo-themes.css?v=11" />}
     {jsonLd.map((entry) => <script type="application/ld+json" set:html={JSON.stringify(entry)} />)}
   </head>
   <body class:list={['modelo', theme && `theme-${theme}`]}>

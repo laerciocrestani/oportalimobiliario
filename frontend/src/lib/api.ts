@@ -248,10 +248,60 @@ export type CoverImage = {
   url: string
 }
 
+export type BuildingFormKind = 'vertical' | 'subdivision' | 'house_and_lot'
+
+export type BlockLayout = 'single' | 'double'
+
+export type SubdivisionLot = {
+  id: string
+  code: string
+  grid_column: number | null
+  sort_order: number
+  area_m2: string | null
+  frontage_m: string | null
+  depth_m: string | null
+  corner: boolean
+  price: string | null
+  status: string
+  locked: boolean
+}
+
+export type SubdivisionBlock = {
+  id: string
+  name: string
+  layout: BlockLayout
+  sort_order: number
+  lots: SubdivisionLot[]
+}
+
+export type SubdivisionStructure = {
+  building_id: string
+  blocks: SubdivisionBlock[]
+}
+
+export type SubdivisionStructurePayload = {
+  blocks: Array<{
+    id?: string
+    name: string
+    layout: BlockLayout
+    lots: Array<{
+      id?: string
+      code: string
+      area_m2: number | null
+      frontage_m: number | null
+      depth_m: number | null
+      corner: boolean
+      price: number | null
+      status: string
+    }>
+  }>
+}
+
 export type Building = {
   id: string
   slug: string
   name: string
+  form?: BuildingFormKind
   category?: 'residential' | 'commercial' | 'mixed'
   description: string | null
   zip?: string | null
@@ -1000,6 +1050,12 @@ export const builderApi = {
   updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[] }) =>
     apiFetch<Building>(`/builder/buildings/${id}`, {
       method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  getSubdivision: (id: string) => apiFetch<SubdivisionStructure>(`/builder/buildings/${id}/lots`),
+  replaceSubdivision: (id: string, data: SubdivisionStructurePayload) =>
+    apiFetch<SubdivisionStructure>(`/builder/buildings/${id}/lots`, {
+      method: 'PUT',
       body: JSON.stringify(data),
     }),
   replaceBuildingStructure: (id: string, data: BuildingStructurePayload) =>

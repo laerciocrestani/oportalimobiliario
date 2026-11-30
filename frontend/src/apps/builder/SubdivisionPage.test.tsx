@@ -1,0 +1,132 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { SubdivisionPage } from '@/apps/builder/SubdivisionPage'
+import * as api from '@/lib/api'
+import type { Building, SubdivisionStructure } from '@/lib/api'
+
+const building: Building = {
+  id: 'lot-1',
+  slug: 'loteamento-das-palmeiras',
+  name: 'Loteamento das Palmeiras',
+  form: 'subdivision',
+  category: 'residential',
+  description: null,
+  city: 'Campinas',
+  state: 'SP',
+  published: false,
+  seo_title: null,
+  seo_description: null,
+  price_mode: 'incc',
+}
+
+const structure: SubdivisionStructure = {
+  building_id: 'lot-1',
+  blocks: [
+    {
+      id: 'block-1',
+      name: 'Quadra A',
+      layout: 'single',
+      sort_order: 0,
+      lots: [
+        {
+          id: 'lot-item-1',
+          code: '1',
+          grid_column: 1,
+          sort_order: 0,
+          area_m2: '360.00',
+          frontage_m: '12.00',
+          depth_m: '30.00',
+          corner: false,
+          price: '250000.00',
+          status: 'available',
+          locked: true,
+        },
+      ],
+    },
+  ],
+}
+
+function renderSubdivision(path = '/buildings/new/subdivision') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/buildings/new/subdivision" element={<SubdivisionPage />} />
+        <Route path="/buildings/:buildingId/subdivision" element={<SubdivisionPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('SubdivisionPage', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.spyOn(api, 'fetchMe').mockResolvedValue({
+      id: 1,
+      name: 'Gestor',
+      email: 'gestor@test.com',
+      role: 'builder',
+      tenant_id: 1,
+      permissions: ['buildings.view', 'buildings.manage'],
+    })
+    vi.spyOn(api.builderApi, 'pendingActionsCount').mockResolvedValue({ count: 0, witness_scope: false })
+  })
+
+  it('creates a subdivision and copies lot characteristics into a new lot', async () => {
+    const user = userEvent.setup()
+    const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(building)
+    const replaceSubdivision = vi.spyOn(api.builderApi, 'replaceSubdivision').mockResolvedValue(structure)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue(structure)
+
+    renderSubdivision()
+
+    await user.type(screen.getByLabelText('Nome do empreendimento'), 'Loteamento das Palmeiras')
+    await user.clear(screen.getByLabelText('Quantidade de lotes'))
+    await user.type(screen.getByLabelText('Quantidade de lotes'), '2')
+    await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
+
+    const areas = screen.getAllByLabelText('Área (m²)')
+    expect(areas).toHaveLength(2)
+    await user.type(areas[0], '360')
+    await user.click(screen.getAllByRole('button', { name: 'Duplicar' })[0])
+
+    expect(screen.getAllByLabelText('Número do lote')).toHaveLength(3)
+    expect(screen.getAllByLabelText('Área (m²)')[2]).toHaveValue('360')
+
+    await user.click(screen.getByRole('button', { name: 'Salvar loteamento' }))
+
+    await waitFor(() => expect(createBuilding).toHaveBeenCalled())
+    expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Loteamento das Palmeiras',
+      form: 'subdivision',
+    }))
+    expect(replaceSubdivision).toHaveBeenCalledWith('lot-1', {
+      blocks: [
+        expect.objectContaining({
+          name: 'Quadra A',
+          layout: 'single',
+          lots: [
+            expect.objectContaining({ code: '1', area_m2: 360, status: 'available' }),
+            expect.objectContaining({ code: '2', area_m2: null, status: 'available' }),
+            expect.objectContaining({ code: '3', area_m2: 360, status: 'available' }),
+          ],
+        }),
+      ],
+    })
+    expect(replaceSubdivision.mock.calls[0][1].blocks[0].lots[2]).not.toHaveProperty('id')
+  })
+
+  it('keeps a locked lot read-only', async () => {
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue(structure)
+
+    renderSubdivision('/buildings/lot-1/subdivision')
+
+    expect(await screen.findByDisplayValue('360.00')).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remover lote' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Duplicar' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Remover quadra' })).toBeDisabled()
+  })
+})

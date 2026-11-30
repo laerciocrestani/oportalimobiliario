@@ -685,6 +685,111 @@ paths:
           description: Building is published or wizard is completed
         '422':
           description: Validation error (invalid garage/negative pairing, duplicate floor numbers, missing reference floor)
+  /api/builder/buildings/{building}/lots:
+    get:
+      summary: Read the subdivision blocks and lots
+      description: Only a building with form subdivision. Lots are units with plot data. locked is true when the lot is sold or has any reservation, including a cancelled one.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Blocks and lots in grid order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubdivisionStructure'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+    put:
+      summary: Replace subdivision blocks and lots
+      description: Only a building with form subdivision. Grid cells come from the array order. A single block uses column 1. A double block fills left to right, two columns, and the last row may have one lot. A lot that is sold or has any reservation cannot be edited, moved or removed, and its block cannot be removed or change layout. A house key is rejected.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [blocks]
+              properties:
+                blocks:
+                  type: array
+                  items:
+                    type: object
+                    required: [name, layout, lots]
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                        nullable: true
+                      name:
+                        type: string
+                      layout:
+                        type: string
+                        enum: [single, double]
+                      lots:
+                        type: array
+                        items:
+                          type: object
+                          required: [code]
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                              nullable: true
+                            code:
+                              type: string
+                            area_m2:
+                              type: number
+                              nullable: true
+                            frontage_m:
+                              type: number
+                              nullable: true
+                            depth_m:
+                              type: number
+                              nullable: true
+                            corner:
+                              type: boolean
+                            price:
+                              type: number
+                              nullable: true
+                            status:
+                              type: string
+                              enum: [available, pre_reserved, reserved, sold, unavailable]
+      responses:
+        '200':
+          description: Replaced blocks and lots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubdivisionStructure'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '422':
+          description: Validation error (wrong form, house key, locked lot, layout change, duplicate code)
   /api/builder/buildings/{building}/unit-grid:
     put:
       summary: Replace unit grid (draft wizard step 3)
@@ -4596,6 +4701,64 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Tower'
+    SubdivisionStructure:
+      type: object
+      required: [building_id, blocks]
+      properties:
+        building_id:
+          type: string
+          format: uuid
+        blocks:
+          type: array
+          items:
+            type: object
+            required: [id, name, layout, sort_order, lots]
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              layout:
+                type: string
+                enum: [single, double]
+              sort_order:
+                type: integer
+              lots:
+                type: array
+                items:
+                  type: object
+                  required: [id, code, grid_column, sort_order, corner, status, locked]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    code:
+                      type: string
+                    grid_column:
+                      type: integer
+                      nullable: true
+                    sort_order:
+                      type: integer
+                    area_m2:
+                      type: string
+                      nullable: true
+                    frontage_m:
+                      type: string
+                      nullable: true
+                    depth_m:
+                      type: string
+                      nullable: true
+                    corner:
+                      type: boolean
+                    price:
+                      type: string
+                      nullable: true
+                    status:
+                      type: string
+                      enum: [available, pre_reserved, reserved, sold, unavailable]
+                    locked:
+                      type: boolean
     FloorKind:
       type: string
       enum: [residential, commercial, garage, hall]

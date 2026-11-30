@@ -24,7 +24,7 @@ test('corretor envia a proposta e a construtora aceita', async ({ browser }) => 
   await brokerPage.getByRole('link', { name: 'Empreendimentos' }).click()
   await brokerPage.getByRole('button', { name: /Residencial E2E/ }).click()
   const units = brokerPage.getByRole('dialog', { name: 'Residencial E2E' })
-  await units.getByRole('button', { name: /1º andar/ }).click()
+  await units.getByRole('button', { name: /Térreo/ }).click()
   await units.getByRole('button', { name: 'Reservar' }).click()
 
   const proposal = brokerPage.getByRole('dialog', { name: 'Proposta' })

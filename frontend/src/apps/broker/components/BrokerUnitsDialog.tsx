@@ -45,11 +45,101 @@ type BrokerUnitsDialogProps = {
 }
 
 function isGarageUnit(unit: Unit): boolean {
-  return unit.floor_kind === 'garage'
+  return unit.is_garage === true
+}
+
+function garageOwnerCodes(units: Unit[]): Map<string, string> {
+  const owners = new Map<string, string>()
+
+  for (const unit of units) {
+    for (const spot of unit.assigned_garage_units ?? []) {
+      owners.set(String(spot.id), unit.code)
+    }
+  }
+
+  return owners
+}
+
+function garageLinkLabel(unit: Unit, owners: Map<string, string>): string | null {
+  if (!isGarageUnit(unit)) {
+    return null
+  }
+
+  const owner = owners.get(String(unit.id))
+
+  if (owner === undefined) {
+    return null
+  }
+
+  return owner ? `Vinculada à ${owner}` : 'Vinculada'
+}
+
+type PickerGarage = {
+  id: Unit['id']
+  code: string
+  price: string | null
+  privateArea: string | null
+  locked: boolean
+}
+
+function sameUnitId(left: Unit['id'], right: Unit['id']): boolean {
+  return String(left) === String(right)
+}
+
+function pickerGarages(primary: Unit, units: Unit[]): PickerGarage[] {
+  const owners = garageOwnerCodes(units)
+  const allowedFloors = new Set(
+    primary.garage_floor_id ? [primary.garage_floor_id] : (primary.garage_stock_floor_ids ?? []),
+  )
+  const unitsById = new Map(units.map((unit) => [String(unit.id), unit]))
+  const lockedIds = new Set<string>()
+
+  const locked = (primary.assigned_garage_units ?? []).map((spot) => {
+    lockedIds.add(String(spot.id))
+    const unit = unitsById.get(String(spot.id))
+
+    return {
+      id: unit?.id ?? spot.id,
+      code: unit?.code ?? spot.code,
+      price: unit?.price ?? null,
+      privateArea: unit?.private_area_m2 ?? null,
+      locked: true,
+    }
+  })
+
+  const free = units.flatMap((unit) => {
+    if (!isGarageUnit(unit) || unit.status !== 'available') {
+      return []
+    }
+
+    if (owners.has(String(unit.id)) || lockedIds.has(String(unit.id))) {
+      return []
+    }
+
+    if (unit.floor_id == null || !allowedFloors.has(unit.floor_id)) {
+      return []
+    }
+
+    return [
+      {
+        id: unit.id,
+        code: unit.code,
+        price: unit.price,
+        privateArea: unit.private_area_m2 ?? null,
+        locked: false,
+      },
+    ]
+  })
+
+  const byCode = (left: PickerGarage, right: PickerGarage) =>
+    left.code.localeCompare(right.code, 'pt-BR', { numeric: true })
+
+  return [...locked.toSorted(byCode), ...free.toSorted(byCode)]
 }
 
 function UnitRowActions({
   unit,
+  garageLinkLabel: linkedLabel,
   holdingUnitId,
   onPreReserve,
   onContinueReservation,
@@ -58,6 +148,7 @@ function UnitRowActions({
   cancelling,
 }: {
   unit: Unit
+  garageLinkLabel: string | null
   holdingUnitId: string | null
   onPreReserve: (unit: Unit) => void
   onContinueReservation: (unit: Unit) => void
@@ -65,12 +156,8 @@ function UnitRowActions({
   onOpenMessages: (unit: Unit) => void
   cancelling: boolean
 }) {
-  if (isGarageUnit(unit)) {
-    if (unit.status !== 'available') {
-      return null
-    }
-
-    return <p className="text-sm text-muted-foreground">Vaga disponível</p>
+  if (linkedLabel) {
+    return <p className="text-sm text-muted-foreground">{linkedLabel}</p>
   }
 
   const clientName = unit.reservation?.client?.name
@@ -203,6 +290,7 @@ function FloorMapRow({
   priceMode,
   holdingUnitId,
   cancellingUnitId,
+  garageOwners,
   onToggle,
   onPreReserve,
   onContinueReservation,
@@ -216,6 +304,7 @@ function FloorMapRow({
   priceMode?: 'incc' | 'fixed'
   holdingUnitId: string | null
   cancellingUnitId: string | null
+  garageOwners: Map<string, string>
   onToggle: () => void
   onPreReserve: (unit: Unit) => void
   onContinueReservation: (unit: Unit) => void
@@ -267,6 +356,7 @@ function FloorMapRow({
                 priceMode={priceMode}
                 holdingUnitId={holdingUnitId}
                 cancelling={cancellingUnitId === unit.id}
+                garageLinkLabel={garageLinkLabel(unit, garageOwners)}
                 onPreReserve={onPreReserve}
                 onContinueReservation={onContinueReservation}
                 onCancelReservation={onCancelReservation}
@@ -285,6 +375,7 @@ function UnitFloorCard({
   priceMode,
   holdingUnitId,
   cancelling,
+  garageLinkLabel,
   onPreReserve,
   onContinueReservation,
   onCancelReservation,
@@ -294,6 +385,7 @@ function UnitFloorCard({
   priceMode?: 'incc' | 'fixed'
   holdingUnitId: string | null
   cancelling: boolean
+  garageLinkLabel: string | null
   onPreReserve: (unit: Unit) => void
   onContinueReservation: (unit: Unit) => void
   onCancelReservation: (unit: Unit) => void
@@ -329,6 +421,7 @@ function UnitFloorCard({
         <UnitRowActions
           unit={unit}
           holdingUnitId={holdingUnitId}
+          garageLinkLabel={garageLinkLabel}
           onPreReserve={onPreReserve}
           onContinueReservation={onContinueReservation}
           onCancelReservation={onCancelReservation}
@@ -360,16 +453,17 @@ export function BrokerUnitsDialog({
   const [holdingUnitId, setHoldingUnitId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [garagePickerUnit, setGaragePickerUnit] = useState<Unit | null>(null)
-  const [selectedGarageIds, setSelectedGarageIds] = useState<number[]>([])
+  const [selectedGarageIds, setSelectedGarageIds] = useState<Unit['id'][]>([])
   const [openFloorKey, setOpenFloorKey] = useState<string | null>(null)
 
   const previousStatusRef = useRef(buildStatusSnapshot(building?.units ?? []))
   const toastShownForRef = useRef(new Set<number>())
   const pollingPausedRef = useRef(false)
 
-  const availableGarages = useMemo(
-    () => units.filter((unit) => isGarageUnit(unit) && unit.status === 'available'),
-    [units],
+  const garageOwners = useMemo(() => garageOwnerCodes(units), [units])
+  const pickerSpots = useMemo(
+    () => (garagePickerUnit ? pickerGarages(garagePickerUnit, units) : []),
+    [garagePickerUnit, units],
   )
 
   const floorRows = useMemo(() => groupUnitsByFloor(units), [units])
@@ -462,22 +556,23 @@ export function BrokerUnitsDialog({
   }
 
   function handlePreReserveClick(unit: Unit) {
-    if (isGarageUnit(unit)) {
-      return
-    }
-
     setError(null)
 
-    if (availableGarages.length > 0) {
-      setGaragePickerUnit(unit)
-      setSelectedGarageIds([])
+    if (unit.no_garage || isGarageUnit(unit)) {
+      void submitDraft(unit, [])
       return
     }
 
-    void submitDraft(unit, [])
+    if (pickerGarages(unit, units).length === 0) {
+      void submitDraft(unit, [])
+      return
+    }
+
+    setGaragePickerUnit(unit)
+    setSelectedGarageIds([])
   }
 
-  async function submitDraft(unit: Unit, garageUnitIds: number[]) {
+  async function submitDraft(unit: Unit, garageUnitIds: Unit['id'][]) {
     setHoldingUnitId(unit.id)
     setGaragePickerUnit(null)
 
@@ -552,9 +647,11 @@ export function BrokerUnitsDialog({
     }
   }
 
-  function toggleGarage(id: number) {
+  function toggleGarage(id: Unit['id']) {
     setSelectedGarageIds((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+      current.some((value) => sameUnitId(value, id))
+        ? current.filter((value) => !sameUnitId(value, id))
+        : [...current, id],
     )
   }
 
@@ -581,7 +678,7 @@ export function BrokerUnitsDialog({
             <DialogTitle>{building?.name ?? 'Unidades'}</DialogTitle>
             <DialogDescription>
               Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser
-              escolhidas. Vagas de garagem só entram na reserva da unidade.
+              escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.
             </DialogDescription>
           </DialogHeader>
 
@@ -604,6 +701,7 @@ export function BrokerUnitsDialog({
                   priceMode={building?.price_mode}
                   holdingUnitId={holdingUnitId}
                   cancellingUnitId={cancellingUnitId}
+                  garageOwners={garageOwners}
                   onToggle={() => setOpenFloorKey((current) => (current === row.key ? null : row.key))}
                   onPreReserve={handlePreReserveClick}
                   onContinueReservation={handleContinueReservation}
@@ -632,31 +730,44 @@ export function BrokerUnitsDialog({
             <DialogDescription>
               Opcional: escolha 0 ou mais vagas disponíveis para a unidade{' '}
               {garagePickerUnit?.code ?? ''}.
+              {pickerSpots.some((spot) => spot.locked)
+                ? ' Vagas vinculadas já entram na reserva.'
+                : ''}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
             <ul className="space-y-3">
-              {availableGarages.map((garage) => {
-                const checked = selectedGarageIds.includes(garage.id)
+              {pickerSpots.map((garage) => {
+                const checked = garage.locked || selectedGarageIds.some((id) => sameUnitId(id, garage.id))
 
                 return (
-                  <li key={garage.id} className="flex items-center gap-3">
+                  <li key={String(garage.id)} className="flex items-center gap-3">
                     <button
                       type="button"
                       role="checkbox"
                       aria-checked={checked}
-                      aria-label={`Selecionar vaga ${garage.code}`}
-                      className="flex size-4 shrink-0 items-center justify-center rounded border border-input text-xs data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground"
+                      aria-label={garage.locked ? `Vaga ${garage.code} incluída` : `Selecionar vaga ${garage.code}`}
+                      disabled={garage.locked}
+                      className="flex size-4 shrink-0 items-center justify-center rounded border border-input text-xs data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-70"
                       data-checked={checked ? 'true' : 'false'}
-                      onClick={() => toggleGarage(garage.id)}
+                      onClick={() => {
+                        if (!garage.locked) {
+                          toggleGarage(garage.id)
+                        }
+                      }}
                     >
                       {checked ? '✓' : null}
                     </button>
                     <div className="flex flex-col text-sm">
-                      <span className="font-medium">{garage.code}</span>
+                      <span className="font-medium">
+                        {garage.code}
+                        {garage.locked ? (
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">Incluída</span>
+                        ) : null}
+                      </span>
                       <span className="text-xs text-muted-foreground">
                         {formatListedPrice(garage.price)}
-                        {garage.private_area_m2 ? ` · ${garage.private_area_m2} m²` : ''}
+                        {garage.privateArea ? ` · ${garage.privateArea} m²` : ''}
                       </span>
                     </div>
                   </li>

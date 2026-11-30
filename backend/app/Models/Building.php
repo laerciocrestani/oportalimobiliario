@@ -114,8 +114,11 @@ class Building extends Model
     {
         $table = (new Unit)->getTable();
 
+        $floors = (new Floor)->getTable();
+
         return $this->hasOne(Unit::class)
             ->where("{$table}.status", UnitStatus::Available)
+            ->where("{$table}.not_sellable", false)
             ->whereNotNull("{$table}.price")
             ->whereRaw(
                 "{$table}.id = (
@@ -123,11 +126,18 @@ class Building extends Model
                     from {$table} as cheapest
                     where cheapest.building_id = {$table}.building_id
                       and cheapest.status = ?
+                      and cheapest.not_sellable = ?
                       and cheapest.price is not null
+                      and not exists (
+                          select 1
+                          from {$floors} as blocked_floor
+                          where blocked_floor.id = cheapest.floor_id
+                            and blocked_floor.not_sellable = ?
+                      )
                     order by cheapest.price asc, cheapest.id asc
                     limit 1
                 )",
-                [UnitStatus::Available->value],
+                [UnitStatus::Available->value, false, true],
             );
     }
 

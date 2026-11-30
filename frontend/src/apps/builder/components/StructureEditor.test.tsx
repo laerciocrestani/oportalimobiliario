@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { StructureEditor } from '@/apps/builder/components/StructureEditor'
@@ -20,7 +20,7 @@ function StructureEditorHarness({ initialTowers = [] }: { initialTowers?: StackT
   const [towers, setTowers] = useState<StackTower[]>(initialTowers)
   const [selectedTowerIndex, setSelectedTowerIndex] = useState(0)
   const [selectedFloorNumber, setSelectedFloorNumber] = useState<number | null>(
-    initialTowers[0]?.floors.find((floor) => floor.number === 1)?.number ??
+    initialTowers[0]?.floors.find((floor) => floor.kind === 'hall')?.number ??
       initialTowers[0]?.floors[0]?.number ??
       null,
   )
@@ -88,8 +88,26 @@ function StructureEditorHarness({ initialTowers = [] }: { initialTowers?: StackT
       <StructureEditor.TowerTabs />
       <StructureEditor.MirrorPanel />
       <StructureEditor.FloorWorkspace />
+      <StructureEditor.SelectedUnit unit={selectedFloor?.units[0] ?? null} />
     </StructureEditor.Provider>
   )
+}
+
+function clickSwitch(toggle: HTMLElement) {
+  const checkbox =
+    toggle.querySelector('input[type="checkbox"]') ?? toggle.parentElement?.querySelector('input[type="checkbox"]')
+
+  if (!(checkbox instanceof HTMLInputElement)) {
+    throw new Error('Switch sem input')
+  }
+
+  fireEvent.click(checkbox)
+}
+
+async function generateTower(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Esqueleto do prédio' }))
+  await user.click(screen.getByRole('button', { name: 'Gerar esqueleto' }))
+  await user.click(screen.getByRole('button', { name: /2º pavimento/ }))
 }
 
 describe('StructureEditor', () => {
@@ -110,7 +128,7 @@ describe('StructureEditor', () => {
     expect(screen.getByRole('button', { name: /4º pavimento/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /3º pavimento/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /2º pavimento/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /1 pavimento \(térreo\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Térreo/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Subsolo 1/ })).toBeInTheDocument()
     expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument()
     expect(screen.queryByRole('cell', { name: '202' })).not.toBeInTheDocument()
@@ -218,5 +236,128 @@ describe('StructureEditor', () => {
 
     expect(screen.getByRole('tab', { name: 'Torre B' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument()
+  })
+
+  it('lets a residential floor select a basement as garage stock', async () => {
+    const user = userEvent.setup()
+    render(<StructureEditorHarness />)
+    await generateTower(user)
+
+    const stock = screen.getByRole('group', { name: 'Vagas de garagem' })
+
+    expect(stock).toHaveAttribute('data-garage-floor-numbers', '')
+    expect(within(stock).getByRole('checkbox', { name: 'Térreo' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Estoques escolhidos' })).not.toBeInTheDocument()
+
+    await user.click(within(stock).getByRole('checkbox', { name: 'Subsolo 1' }))
+
+    expect(stock).toHaveAttribute('data-garage-floor-numbers', '-1')
+    expect(within(stock).getByRole('checkbox', { name: 'Subsolo 1' })).toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Térreo' }))
+
+    expect(screen.queryByRole('group', { name: 'Vagas de garagem' })).not.toBeInTheDocument()
+    expect(screen.getByText('O hall ainda não tem unidades.')).toBeInTheDocument()
+    expect(screen.queryByText('Hall não tem unidades privadas.')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Subsolo 1' }))
+
+    expect(screen.queryByRole('group', { name: 'Vagas de garagem' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Sem unidade de garagem' })).not.toBeInTheDocument()
+  })
+
+  it('clears assigned spots when the unit is marked sem vaga', async () => {
+    const user = userEvent.setup()
+    render(<StructureEditorHarness />)
+    await generateTower(user)
+
+    await user.click(within(screen.getByRole('group', { name: 'Vagas de garagem' })).getByRole('checkbox', { name: 'Subsolo 1' }))
+    const attached = screen.getByRole('group', { name: 'Anexar vagas de garagem' })
+    await user.click(within(attached).getByRole('button', { name: 'Vagas de Subsolo 1' }))
+    await user.click(within(attached).getByRole('checkbox', { name: 'S1-01' }))
+
+    expect(attached).toHaveAttribute('data-assigned-codes', 'S1-01')
+    expect(within(attached).getByRole('checkbox', { name: 'S1-01' })).toBeChecked()
+
+    clickSwitch(screen.getByRole('switch', { name: 'Sem unidade de garagem' }))
+
+    expect(screen.getByRole('switch', { name: 'Sem unidade de garagem' })).toBeChecked()
+    expect(screen.queryByRole('group', { name: 'Anexar vagas de garagem' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'S1-01' })).not.toBeInTheDocument()
+  })
+
+  it('attaches a spot code that belongs to the selected stock', async () => {
+    const user = userEvent.setup()
+    render(<StructureEditorHarness />)
+    await generateTower(user)
+
+    expect(screen.queryByRole('checkbox', { name: 'S1-01' })).not.toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('group', { name: 'Vagas de garagem' })).getByRole('checkbox', { name: 'Subsolo 1' }))
+    const attached = screen.getByRole('group', { name: 'Anexar vagas de garagem' })
+    expect(within(attached).queryByRole('checkbox', { name: 'S1-01' })).not.toBeInTheDocument()
+    await user.click(within(attached).getByRole('button', { name: 'Vagas de Subsolo 1' }))
+    await user.click(within(attached).getByRole('checkbox', { name: 'S1-01' }))
+
+    expect(within(attached).getByRole('checkbox', { name: 'S1-01' })).toBeChecked()
+    expect(attached).toHaveAttribute('data-assigned-codes', 'S1-01')
+  })
+
+  it('lists only stock floors in the restrict control', async () => {
+    const user = userEvent.setup()
+    render(<StructureEditorHarness />)
+    await generateTower(user)
+
+    const stock = screen.getByRole('group', { name: 'Vagas de garagem' })
+
+    expect(within(stock).getByRole('checkbox', { name: 'Térreo' })).toBeInTheDocument()
+    await user.click(within(stock).getByRole('checkbox', { name: 'Subsolo 1' }))
+
+    const restrict = screen.getByLabelText('Restringir ao pavimento')
+    const options = within(restrict).getAllByRole('option').map((option) => option.textContent)
+
+    expect(options).toEqual(['Todas as vagas de garagem', 'Subsolo 1'])
+    expect(within(restrict).queryByRole('option', { name: 'Térreo' })).not.toBeInTheDocument()
+    expect(within(restrict).queryByRole('option', { name: '3º pavimento' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a spot attached to another unit visible and disabled', async () => {
+    const user = userEvent.setup()
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 1,
+      basementCount: 1,
+      unitsPerFloor: 2,
+      spotsPerBasement: 2,
+    })
+    const residential = towers[0]?.floors.find((floor) => floor.number === 2)
+
+    if (!residential) {
+      throw new Error('Pavimento residencial ausente')
+    }
+
+    residential.garageFloorNumbers = [-1]
+    residential.units[1].assignedGarageCodes = ['S1-01']
+
+    render(<StructureEditorHarness initialTowers={towers} />)
+    await user.click(screen.getByRole('button', { name: '2º pavimento' }))
+
+    const attached = screen.getByRole('group', { name: 'Anexar vagas de garagem' })
+    await user.click(within(attached).getByRole('button', { name: 'Vagas de Subsolo 1' }))
+
+    const taken = within(attached).getByRole('checkbox', { name: /S1-01/ })
+    const free = within(attached).getByRole('checkbox', { name: 'S1-02' })
+
+    expect(taken).toHaveAttribute('aria-disabled', 'true')
+    expect(taken).toHaveAccessibleName('S1-01. 2º pavimento, unidade 202')
+    expect(free).toBeEnabled()
+
+    const trigger = taken.closest('[data-slot="tooltip-trigger"]')
+
+    expect(trigger).not.toBeNull()
+    await user.hover(trigger as HTMLElement)
+
+    expect(await screen.findByText('2º pavimento, unidade 202')).toBeInTheDocument()
   })
 })

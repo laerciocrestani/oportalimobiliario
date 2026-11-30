@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -102,18 +102,32 @@ describe('SubdivisionPage', () => {
       form: 'subdivision',
     }))
 
-    expect(await screen.findByRole('button', { name: 'Adicionar quadra simples' })).toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Quantidade de lotes'))
-    await user.type(screen.getByLabelText('Quantidade de lotes'), '2')
-    await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
+    await user.click(screen.getByRole('button', { name: 'Adicionar lote' }))
 
-    const areas = screen.getAllByLabelText('Área (m²)')
-    expect(areas).toHaveLength(2)
-    await user.type(areas[0], '360')
-    await user.click(screen.getAllByRole('button', { name: 'Duplicar' })[0])
+    await user.type(screen.getByLabelText('Área (m²)'), '360')
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    await user.click(screen.getByRole('button', { name: 'Lote 3' }))
 
-    expect(screen.getAllByLabelText('Número do lote')).toHaveLength(3)
-    expect(screen.getAllByLabelText('Área (m²)')[2]).toHaveValue('360')
+    expect(screen.getByLabelText('Número do lote')).toHaveValue('3')
+    expect(screen.getByLabelText('Área (m²)')).toHaveValue('360')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ações do lote 3' }))
+    expect(await screen.findByRole('menuitem', { name: 'Duplicar lote' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Copiar características do lote' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Colar características' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Marcar como não vendável' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Remover lote' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    const quadra = screen.getByRole('button', { name: 'Quadra A' })
+    expect(quadra).toHaveAttribute('aria-expanded', 'true')
+    await user.click(quadra)
+    expect(quadra).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('Nome da quadra')).toHaveValue('Quadra A')
+    await user.click(quadra)
+    expect(quadra).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 

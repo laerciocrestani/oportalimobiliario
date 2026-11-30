@@ -1,18 +1,189 @@
 import { useMemo, useState } from 'react'
-import { formatPrice } from '@/apps/builder/lib/format-price'
+import {
+  Building2Icon,
+  DoorOpenIcon,
+  StoreIcon,
+  WarehouseIcon,
+  type LucideIcon,
+} from 'lucide-react'
+import {
+  groupUnitsByFloor,
+  rowTitle,
+  type BrokerFloorRow,
+} from '@/apps/broker/lib/broker-floor-rows'
 import { unitStatusLabels, unitStatusLegend, type UnitStatus } from '@/apps/builder/lib/unit-status'
+import { Button } from '@/components/ui/button'
+import { FloorStockRow, floorStockBadgeLabel, floorStockTone, floorStockUnitCountLabel } from '@/components/FloorStockRow'
+import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import type { Tower, Unit, UnitsSummary } from '@/lib/api'
+import type { FloorKind, Tower, Unit, UnitsSummary } from '@/lib/api'
+import {
+  formatListedPrice,
+  formatPriceCompetence,
+} from '@/lib/unit-listing'
+import { cn } from '@/lib/utils'
 
 type UnitsTableProps = {
   units: Unit[]
   towers?: Tower[]
   unitsSummary?: UnitsSummary
+  priceMode?: 'incc' | 'fixed'
   onUnitSelect: (unit: Unit) => void
 }
 
-export function UnitsTable({ units, towers = [], unitsSummary, onUnitSelect }: UnitsTableProps) {
+const UNIT_CARD_TONE = {
+  open: 'bg-card ring-1 ring-foreground/10',
+  sold: 'border border-dashed border-slate-400 bg-slate-50 text-slate-700 dark:bg-slate-950/40 dark:text-slate-200',
+  reserved: 'border border-dashed border-orange-500 bg-orange-50 text-orange-950 dark:bg-orange-950/40 dark:text-orange-100',
+  pre_reserved: 'border border-dashed border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100',
+  unavailable: 'border border-dashed border-red-400 bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-100',
+  blocked: 'bg-muted text-muted-foreground ring-1 ring-foreground/10',
+} as const
+
+function unitIsBlocked(unit: Unit): boolean {
+  return unit.not_sellable === true || unit.floor_not_sellable === true
+}
+
+function floorIsNotSellable(units: Unit[]): boolean {
+  return units.length > 0 && units.every((unit) => unit.floor_not_sellable === true)
+}
+
+function floorIcon(kind: FloorKind | null, floor: number | null): LucideIcon {
+  if (kind === 'garage' || (floor != null && floor < 0)) {
+    return WarehouseIcon
+  }
+
+  if (kind === 'commercial') {
+    return StoreIcon
+  }
+
+  if (kind === 'hall') {
+    return DoorOpenIcon
+  }
+
+  return Building2Icon
+}
+
+function unitCardTone(unit: Unit): keyof typeof UNIT_CARD_TONE {
+  if (unitIsBlocked(unit)) {
+    return 'blocked'
+  }
+
+  if (unit.status === 'sold' || unit.status === 'reserved' || unit.status === 'pre_reserved' || unit.status === 'unavailable') {
+    return unit.status
+  }
+
+  return 'open'
+}
+
+function unitStatusStamp(unit: Unit): string | null {
+  if (unitIsBlocked(unit)) {
+    return 'Não vendável'
+  }
+
+  if (unit.status === 'available') {
+    return null
+  }
+
+  return unitStatusLabels[unit.status as UnitStatus] ?? unit.status
+}
+
+function BuilderUnitCard({
+  unit,
+  priceMode,
+  onSelect,
+}: {
+  unit: Unit
+  priceMode?: 'incc' | 'fixed'
+  onSelect: (unit: Unit) => void
+}) {
+  const tone = unitCardTone(unit)
+  const stamp = unitStatusStamp(unit)
+  const competence = formatPriceCompetence(unit.price_competence)
+
+  return (
+    <div
+      data-unit-status={unit.status}
+      className={cn('flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left', UNIT_CARD_TONE[tone])}
+    >
+      <span className="text-sm font-bold tabular-nums">{unit.code}</span>
+      {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
+      <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(unit.price)}</span>
+      <UnitCardSpecs
+        className="text-xs"
+        areaM2={unit.private_area_m2 || unit.area_m2}
+        bedrooms={unit.bedrooms}
+        bathrooms={unit.bathrooms}
+      />
+      {unit.price && competence && priceMode !== 'fixed' ? (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">INCC-M · {competence}</span>
+      ) : null}
+      {priceMode === 'fixed' && unit.price ? (
+        <span className="text-xs text-muted-foreground">Valor fixo</span>
+      ) : null}
+      <div className="mt-1 w-full">
+        <Button size="sm" className="w-full" type="button" onClick={() => onSelect(unit)}>
+          Abrir
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function FloorMapRow({
+  row,
+  title,
+  expanded,
+  priceMode,
+  onToggle,
+  onUnitSelect,
+}: {
+  row: BrokerFloorRow
+  title: string
+  expanded: boolean
+  priceMode?: 'incc' | 'fixed'
+  onToggle: () => void
+  onUnitSelect: (unit: Unit) => void
+}) {
+  const Icon = floorIcon(row.kind, row.floor)
+  const unitsId = `builder-floor-${row.key}`
+  const tone = floorStockTone(row.kind, row.floor)
+  const garage = row.kind === 'garage' || (row.floor != null && row.floor < 0)
+  const notSellable = floorIsNotSellable(row.units)
+  const sellable = row.units.filter((unit) => !unitIsBlocked(unit)).length
+  const badgeLabel = row.blockName
+    ? row.blockName
+    : floorStockBadgeLabel(row.floor, row.kind)
+
+  return (
+    <FloorStockRow
+      tone={tone}
+      notSellable={notSellable}
+      expanded={expanded}
+      unitsId={unitsId}
+      ariaLabel={title}
+      icon={Icon}
+      badgeLabel={badgeLabel}
+      showGarageBadge={garage}
+      unitCountLabel={floorStockUnitCountLabel(row.units.length, sellable, garage)}
+      onToggle={onToggle}
+    >
+      {row.units.map((unit) => (
+        <BuilderUnitCard key={unit.id} unit={unit} priceMode={priceMode} onSelect={onUnitSelect} />
+      ))}
+    </FloorStockRow>
+  )
+}
+
+export function UnitsTable({
+  units,
+  towers = [],
+  unitsSummary,
+  priceMode,
+  onUnitSelect,
+}: UnitsTableProps) {
   const [towerFilter, setTowerFilter] = useState<string>('all')
+  const [openFloorKey, setOpenFloorKey] = useState<string | null>(null)
 
   const sortedTowers = useMemo(
     () =>
@@ -34,8 +205,13 @@ export function UnitsTable({ units, towers = [], unitsSummary, onUnitSelect }: U
     return units.filter((unit) => String(unit.tower_id ?? unit.tower?.id) === towerFilter)
   }, [towerFilter, units])
 
+  const floorRows = useMemo(() => groupUnitsByFloor(filteredUnits), [filteredUnits])
+  const showTowerName = useMemo(() => {
+    const names = new Set(floorRows.flatMap((row) => (row.towerName ? [row.towerName] : [])))
+    return names.size > 1
+  }, [floorRows])
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       {unitsSummary ? (
         <div className="flex flex-wrap gap-3">
           <span className="text-xs text-muted-foreground">
@@ -58,7 +234,13 @@ export function UnitsTable({ units, towers = [], unitsSummary, onUnitSelect }: U
       ) : null}
 
       {sortedTowers.length > 1 ? (
-        <Tabs value={towerFilter} onValueChange={setTowerFilter}>
+        <Tabs
+          value={towerFilter}
+          onValueChange={(value) => {
+            setTowerFilter(value)
+            setOpenFloorKey(null)
+          }}
+        >
           <TabsList>
             <TabsTrigger value="all">Todas</TabsTrigger>
             {sortedTowers.map((tower) => (
@@ -70,42 +252,29 @@ export function UnitsTable({ units, towers = [], unitsSummary, onUnitSelect }: U
         </Tabs>
       ) : null}
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="border-b bg-muted/40 text-left">
-            <tr>
-              <th className="px-4 py-3 font-medium">Código</th>
-              <th className="px-4 py-3 font-medium">Torre</th>
-              <th className="px-4 py-3 font-medium">Andar</th>
-              <th className="px-4 py-3 font-medium">Área</th>
-              <th className="px-4 py-3 font-medium">Preço</th>
-              <th className="px-4 py-3 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredUnits.map((unit) => (
-              <tr
-                key={unit.id}
-                className="cursor-pointer border-b transition-colors last:border-b-0 hover:bg-muted/40"
-                onClick={() => onUnitSelect(unit)}
-              >
-                <td className="px-4 py-3 font-medium">{unit.code}</td>
-                <td className="px-4 py-3">{unit.tower?.name ?? '—'}</td>
-                <td className="px-4 py-3">{unit.floor ?? '—'}</td>
-                <td className="px-4 py-3">{unit.area_m2 ? `${unit.area_m2} m²` : '—'}</td>
-                <td className="px-4 py-3">{formatPrice(unit.price)}</td>
-                <td className="px-4 py-3">
-                  {unitStatusLabels[unit.status as UnitStatus] ?? unit.status}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="text-sm text-muted-foreground">Abra um pavimento para ver as unidades.</p>
 
-      {filteredUnits.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhuma unidade cadastrada.</p>
-      ) : null}
+      <div className="flex flex-col gap-2">
+        {floorRows.map((row) => {
+          const title = rowTitle(row, showTowerName)
+          const expanded = openFloorKey === row.key
+
+          return (
+            <FloorMapRow
+              key={row.key}
+              row={row}
+              title={title}
+              expanded={expanded}
+              priceMode={priceMode}
+              onToggle={() => setOpenFloorKey(expanded ? null : row.key)}
+              onUnitSelect={onUnitSelect}
+            />
+          )
+        })}
+        {floorRows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhuma unidade neste empreendimento.</p>
+        ) : null}
+      </div>
     </div>
   )
 }

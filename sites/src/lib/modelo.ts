@@ -66,6 +66,7 @@ export type ModeloUnit = {
   priceBase: number | null
   priceCompetence: string | null
   status: string
+  role: 'habitable' | 'garage' | string | null
   amenities: string[]
   frontageM: number | null
   houseCategory: string | null
@@ -609,12 +610,22 @@ export function normalizeUnit(raw: PublicUnit, index: number): ModeloUnit {
     priceBase: toNumber(raw.price_base),
     priceCompetence: raw.price_competence ?? null,
     status: raw.status ?? 'available',
+    role: raw.role ?? null,
     amenities: activeAmenityNames(raw.amenities),
     frontageM: toNumber(raw.plot?.frontage_m),
     houseCategory: house?.category ? HOUSE_CATEGORY_LABELS[house.category] ?? null : null,
     parkingSpaces: house?.parking_spaces ?? null,
     isLot: raw.block != null || raw.plot != null,
   }
+}
+
+/** Unidades de venda no portal: exclui vagas de garagem. */
+export function isSaleUnit(unit: Pick<ModeloUnit, 'role'> | Pick<PublicUnit, 'role'>): boolean {
+  return (unit.role ?? 'habitable') !== 'garage'
+}
+
+export function saleUnits<T extends Pick<ModeloUnit, 'role'> | Pick<PublicUnit, 'role'>>(units: T[]): T[] {
+  return units.filter(isSaleUnit)
 }
 
 export function areaColumnLabel(units: Pick<ModeloUnit, 'isLot'>[]): string {
@@ -735,8 +746,9 @@ export function buildingFacts(units: ModeloUnit[]): Fact[] {
   return facts.slice(0, 4)
 }
 
+/** Menor preço entre unidades residenciais/comerciais (exclui vagas de garagem). */
 export function lowestPrice(units: ModeloUnit[]): number | null {
-  const prices = units.flatMap((unit) => (unit.price == null ? [] : [unit.price]))
+  const prices = saleUnits(units).flatMap((unit) => (unit.price == null ? [] : [unit.price]))
 
   return prices.length > 0 ? Math.min(...prices) : null
 }

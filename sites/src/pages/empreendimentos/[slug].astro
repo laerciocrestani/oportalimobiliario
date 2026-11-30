@@ -4,6 +4,7 @@ import PublicHeader from '@/components/PublicHeader.astro'
 import PublicLayout from '@/layouts/PublicLayout.astro'
 import { PublicApiError, getBuildingBySlug } from '@/lib/api'
 import { formatAmenityNames, formatListedPrice, formatLocation, formatUnitSpecSummary } from '@/lib/format'
+import { isSaleUnit } from '@/lib/modelo'
 import { buildBuildingSeo, siteBaseUrl } from '@/lib/seo'
 
 const { slug } = Astro.params
@@ -24,6 +25,8 @@ try {
   }
   throw error
 }
+
+const saleUnits = (building.units ?? []).filter(isSaleUnit)
 ---
 
 <PublicLayout seo={seo}>
@@ -47,11 +50,11 @@ try {
     }
 
     {
-      building.units && building.units.length > 0 && (
+      saleUnits.length > 0 && (
         <section class="building-detail__units">
           <h2>Unidades disponíveis</h2>
           <ul class="building-detail__unit-list">
-            {building.units.map((unit) => {
+            {saleUnits.map((unit) => {
               const spec = formatUnitSpecSummary(unit)
               const amenities = formatAmenityNames(unit.amenities)
 

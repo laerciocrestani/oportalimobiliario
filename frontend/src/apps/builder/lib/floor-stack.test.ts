@@ -661,6 +661,76 @@ describe('floor-stack', () => {
     })
   })
 
+  it('keeps sem vaga, the predefined spot and the garage stock when a saved building is loaded and sent again', () => {
+    const [tower] = stacksFromBuilding({
+      towers: [
+        {
+          id: 'tower-1',
+          name: 'Torre A',
+          sort_order: 0,
+          floors: [
+            { id: 'floor-s1', tower_id: 'tower-1', number: -1, kind: 'garage' },
+            { id: 'floor-0', tower_id: 'tower-1', number: 0, kind: 'hall' },
+            {
+              id: 'floor-2',
+              tower_id: 'tower-1',
+              number: 2,
+              kind: 'residential',
+              garage_floor_numbers: [-1],
+            },
+          ],
+          units: [
+            {
+              id: 'unit-201',
+              code: '201',
+              floor: 2,
+              role: 'habitable',
+              no_garage: true,
+              garage_floor_id: 'floor-s1',
+              assigned_garage_units: [{ id: 'spot-1', code: 'S1-01' }],
+              tower_id: 'tower-1',
+              area_m2: '72.50',
+              price: '400000',
+              bedrooms: 2,
+              status: 'available',
+            },
+            {
+              id: 'spot-1',
+              code: 'S1-01',
+              floor: -1,
+              role: 'garage',
+              tower_id: 'tower-1',
+              area_m2: '12',
+              price: '30000',
+              status: 'available',
+            },
+          ],
+        },
+      ],
+      units: [],
+    } as unknown as Building)
+
+    const unit = tower.floors.find((item) => item.number === 2)?.units[0]
+    const floor = tower.floors.find((item) => item.number === 2)
+
+    expect(unit).toMatchObject({
+      code: '201',
+      noGarage: true,
+      garageFloorNumber: -1,
+      assignedGarageCodes: ['S1-01'],
+    })
+    expect(floor?.garageFloorNumbers).toEqual([-1])
+    expect(unitGridPayload([tower]).towers[0]?.floors.find((item) => item.number === 2)?.units[0]).toMatchObject({
+      code: '201',
+      no_garage: true,
+      garage_floor_number: -1,
+      assigned_garage_codes: ['S1-01'],
+      private_area_m2: 72.5,
+      bedrooms: 2,
+    })
+    expect(structurePayload([tower]).towers[0]?.floors.find((item) => item.number === 2)?.garage_floor_numbers).toEqual([-1])
+  })
+
   it('keeps garage spots on the residential hall so the grid can be saved', () => {
     const [tower] = stacksFromBuilding({
       category: 'residential',

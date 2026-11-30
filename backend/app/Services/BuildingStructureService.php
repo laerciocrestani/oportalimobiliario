@@ -46,6 +46,8 @@ class BuildingStructureService
      */
     public function replace(Building $building, array $towers): Building
     {
+        app(BuildingFormGuard::class)->assertVerticalStructure($building);
+
         $this->assertValidStructure($building, $towers);
 
         DB::transaction(function () use ($building, $towers): void {

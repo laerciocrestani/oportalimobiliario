@@ -15,7 +15,7 @@ O empreendimento deixa de nascer sempre como edifício. Na criação, a construt
 
 | Tema | Decisão |
 |------|---------|
-| Forma | Uma por empreendimento: `vertical`, `subdivision`, `house_and_lot`. |
+| Forma | Uma por empreendimento: `vertical`, `subdivision`, `house_and_lot`. Na fase 1, omitir a forma grava `vertical`, para o wizard atual seguir criando edifício. |
 | Rótulos | Edifício, Loteamento, Casas com terreno. Finalidade (residencial, comercial, misto) continua outro campo. |
 | Empreendimento já existente | `vertical`. |
 | Troca de forma | Só enquanto não existe torre nem lote. |

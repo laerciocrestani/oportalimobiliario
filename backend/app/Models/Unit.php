@@ -21,11 +21,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable([
     'tenant_id',
     'building_id',
     'tower_id',
+    'block_id',
+    'grid_column',
+    'sort_order',
     'floor_id',
     'role',
     'no_garage',
@@ -62,14 +66,31 @@ class Unit extends Model
         'status' => 'available',
         'role' => 'habitable',
         'no_garage' => false,
+        'sort_order' => 0,
         'not_sellable' => false,
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Unit $unit): void {
+            $hasTower = $unit->tower_id !== null;
+            $hasBlock = $unit->block_id !== null;
+
+            if ($hasTower === $hasBlock) {
+                throw ValidationException::withMessages([
+                    'block_id' => 'A unidade precisa de torre ou de quadra, nunca as duas.',
+                ]);
+            }
+        });
+    }
 
     protected function casts(): array
     {
         return [
             'role' => UnitRole::class,
             'no_garage' => 'boolean',
+            'grid_column' => 'integer',
+            'sort_order' => 'integer',
             'not_sellable' => 'boolean',
             'status' => UnitStatus::class,
             'area_m2' => 'decimal:2',
@@ -106,6 +127,21 @@ class Unit extends Model
     public function tower(): BelongsTo
     {
         return $this->belongsTo(Tower::class);
+    }
+
+    public function block(): BelongsTo
+    {
+        return $this->belongsTo(Block::class);
+    }
+
+    public function plot(): HasOne
+    {
+        return $this->hasOne(UnitPlot::class);
+    }
+
+    public function house(): HasOne
+    {
+        return $this->hasOne(UnitHouse::class);
     }
 
     public function floorRecord(): BelongsTo

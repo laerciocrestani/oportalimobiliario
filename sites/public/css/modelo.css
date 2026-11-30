@@ -8,7 +8,7 @@
   --accent-strong: oklch(0.47 0.157 37.304);
   --header-h: 3.5rem;
   --radius: 1rem;
-  --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", sans-serif;
+  --sans: Inter, "Segoe UI", "Helvetica Neue", sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -438,6 +438,26 @@ select {
 .modelo-button--quiet:hover {
   background: transparent;
   border-color: var(--ink);
+}
+
+.modelo-button--whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  color: #fff;
+  background: #25d366;
+}
+
+.modelo-button--whatsapp:hover {
+  color: #fff;
+  background: #1ebe57;
+}
+
+.modelo-button--whatsapp svg {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .modelo-button--quiet[aria-pressed='true'] {

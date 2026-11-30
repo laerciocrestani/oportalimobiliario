@@ -13,7 +13,7 @@ export function browserMediaUrl(path: string): string {
 
     if (url.hostname === 'backend') {
       url.hostname = 'api.localhost'
-      url.port = '8000'
+      url.port = '8011'
     }
 
     return url.toString()

@@ -121,10 +121,11 @@ describe('HouseAndLotPage', () => {
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    await user.click(screen.getByRole('button', { name: 'Lote 2' }))
 
-    expect(screen.getAllByLabelText('Categoria da casa')[1]).toHaveValue('semi_detached')
-    expect(screen.getAllByLabelText('Quartos')[1]).toHaveValue('3')
-    expect(screen.getAllByLabelText('Número do lote')[1]).toHaveValue('2')
+    expect(screen.getByLabelText('Categoria da casa')).toHaveValue('semi_detached')
+    expect(screen.getByLabelText('Quartos')).toHaveValue('3')
+    expect(screen.getByLabelText('Número do lote')).toHaveValue('2')
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 

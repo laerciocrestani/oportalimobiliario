@@ -107,13 +107,12 @@ describe('SubdivisionPage', () => {
     await user.type(screen.getByLabelText('Quantidade de lotes'), '2')
     await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
 
-    const areas = screen.getAllByLabelText('Área (m²)')
-    expect(areas).toHaveLength(2)
-    await user.type(areas[0], '360')
-    await user.click(screen.getAllByRole('button', { name: 'Duplicar' })[0])
+    await user.type(screen.getByLabelText('Área (m²)'), '360')
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    await user.click(screen.getByRole('button', { name: 'Lote 3' }))
 
-    expect(screen.getAllByLabelText('Número do lote')).toHaveLength(3)
-    expect(screen.getAllByLabelText('Área (m²)')[2]).toHaveValue('360')
+    expect(screen.getByLabelText('Número do lote')).toHaveValue('3')
+    expect(screen.getByLabelText('Área (m²)')).toHaveValue('360')
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 

@@ -149,7 +149,8 @@ describe('BrokerUnitsDialog', () => {
     const header = floor?.querySelector('.pointer-events-none')
     expect(header).toHaveTextContent('12º pavimento')
     expect(header).toHaveTextContent('3 unidades')
-    expect(header).not.toHaveTextContent(/R\$/)
+    expect(header).toHaveTextContent(/R\$\s*450\.000,00 até R\$\s*470\.000,00/)
+    expect(header).toHaveTextContent('72,00 m²')
     expect(screen.queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
 
     await openFloor(/12º andar/)

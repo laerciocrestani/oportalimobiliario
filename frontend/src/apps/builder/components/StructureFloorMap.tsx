@@ -98,18 +98,39 @@ function attachedGarageLabel(numbers: readonly number[]): string | null {
     .join(', ')
 }
 
-function unitGarageNote(unit: StackUnit): string | null {
-  const parts: string[] = []
+function countedSpec(value: string, singular: string, plural: string): string | null {
+  const normalized = value.trim()
+  const amount = Number(normalized)
 
-  if (unit.garageFloorNumber != null) {
-    parts.push(`Restrita a ${floorLabel(unit.garageFloorNumber)}`)
+  if (normalized === '' || !Number.isFinite(amount)) {
+    return null
   }
 
-  if (unit.assignedGarageCodes.length > 0) {
-    parts.push(`Anexar vagas de garagem: ${unit.assignedGarageCodes.join(', ')}`)
+  const count = Math.trunc(amount)
+
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+function unitSpecLine(unit: StackUnit): string {
+  const parts = [formatArea(unit.areaM2)]
+  const bedrooms = countedSpec(unit.bedrooms, 'dorm', 'dorms')
+  const bathrooms = countedSpec(unit.bathrooms, 'banheiro', 'banheiros')
+
+  if (bedrooms != null) {
+    parts.push(bedrooms)
   }
 
-  return parts.length === 0 ? null : parts.join(' · ')
+  if (bathrooms != null) {
+    parts.push(bathrooms)
+  }
+
+  if (unit.noGarage) {
+    parts.push('Sem vaga')
+  } else if (unit.assignedGarageCodes.length > 0) {
+    parts.push(unit.assignedGarageCodes.join(', '))
+  }
+
+  return parts.join(', ')
 }
 
 const FLOOR_ROW_TONE = {
@@ -739,7 +760,6 @@ function UnitTableRow({
 }) {
   const { actions } = useStructureEditor()
   const blocked = unitIsNotSellable(floor, unit)
-  const garageNote = unitGarageNote(unit)
 
   function selectThisUnit(event: MouseEvent) {
     event.stopPropagation()
@@ -773,23 +793,19 @@ function UnitTableRow({
       {(menu) => (
         <>
           <TableCell className="px-2 py-1 whitespace-normal" onClick={selectThisUnit}>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="flex items-center gap-1.5">
-                <button type="button" aria-pressed={selected} className="font-medium tabular-nums" onClick={selectThisUnit}>
-                  {unit.code}
-                </button>
-                {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
-              </span>
-              {garageNote == null ? null : (
-                <span className="text-[0.6875rem] leading-tight text-muted-foreground">{garageNote}</span>
-              )}
+            <span className="flex items-center gap-1.5">
+              <button type="button" aria-pressed={selected} className="font-medium tabular-nums" onClick={selectThisUnit}>
+                {unit.code}
+              </button>
+              {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
             </span>
           </TableCell>
-          <TableCell className="px-2 py-1" onClick={selectThisUnit}>
-            <UnitCardPrice unit={unit} />
-          </TableCell>
-          <TableCell className="px-2 py-1 text-muted-foreground tabular-nums" onClick={selectThisUnit}>
-            {formatArea(unit.areaM2)}
+          <TableCell className="px-2 py-1 whitespace-normal text-muted-foreground" onClick={selectThisUnit}>
+            <span className="inline-flex flex-wrap items-center gap-x-1">
+              <UnitCardPrice unit={unit} />
+              <span aria-hidden>—</span>
+              <span>{unitSpecLine(unit)}</span>
+            </span>
           </TableCell>
           <TableCell className="px-1 py-0.5 text-right" onClick={selectThisUnit}>
             {menu}

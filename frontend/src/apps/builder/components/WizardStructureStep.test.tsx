@@ -794,8 +794,8 @@ describe('WizardStructureStep', () => {
     expect(blockedUnit).not.toHaveClass('bg-muted')
 
     const linkedUnit = within(document.getElementById('floor-units-2') as HTMLElement).getByRole('row', { name: /202/ })
-    expect(linkedUnit).toHaveTextContent('Restrita a Subsolo 1')
-    expect(linkedUnit).toHaveTextContent('Anexar vagas de garagem: S1-01, S1-02')
+    expect(linkedUnit).toHaveTextContent('S1-01, S1-02')
+    expect(linkedUnit).not.toHaveTextContent('Anexar vagas de garagem')
 
     const basementRow = document.getElementById('floor-units--1')?.closest('[data-floor-tone]')
 

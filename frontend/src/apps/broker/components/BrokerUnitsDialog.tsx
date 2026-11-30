@@ -5,6 +5,7 @@ import { BrokerReservationDialog } from '@/apps/broker/components/BrokerReservat
 import { ReservationMessagesDialog } from '@/apps/builder/components/ReservationMessagesDialog'
 import { ReservationCancelDialog } from '@/components/reservations/ReservationCancelDialog'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Dialog,
@@ -580,7 +581,8 @@ export function BrokerUnitsDialog({
   const [selectedGarageIds, setSelectedGarageIds] = useState<Unit['id'][]>([])
   const [openGarageFloorKey, setOpenGarageFloorKey] = useState<string | null>(null)
   const [openFloorKey, setOpenFloorKey] = useState<string | null>(null)
-  const [section, setSection] = useState('unidades')
+  const [section, setSection] = useState('informacao')
+  const [unitsLoading, setUnitsLoading] = useState(false)
 
   const previousStatusRef = useRef(buildStatusSnapshot(building?.units ?? []))
   const toastShownForRef = useRef(new Set<number>())
@@ -655,6 +657,48 @@ export function BrokerUnitsDialog({
       window.clearInterval(intervalId)
     }
   }, [building, open, preHoldFormOpen, proposalOpen, cancelUnit, garagePickerUnit])
+
+  useEffect(() => {
+    if (!open || section !== 'unidades' || !building) {
+      return
+    }
+
+    let cancelled = false
+
+    void Promise.resolve()
+      .then(() => brokerApi.listUnits())
+      .then((allUnits) => {
+        if (cancelled || !Array.isArray(allUnits)) {
+          return
+        }
+
+        setUnits(allUnits.filter((unit) => unit.building?.id === building.id))
+      })
+      .catch(() => {
+        // Mantém as unidades já recebidas com o edifício.
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setUnitsLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [building, open, section])
+
+  function selectSection(value: string) {
+    if (value === section) {
+      return
+    }
+
+    if (value === 'unidades') {
+      setUnitsLoading(true)
+    }
+
+    setSection(value)
+  }
 
   function openPreHoldForm(unit: Unit, reservationId: number, expiresAt: string | null) {
     setSelectedUnit(unit)
@@ -787,7 +831,8 @@ export function BrokerUnitsDialog({
             setCancelUnit(null)
             setGaragePickerUnit(null)
             setOpenGarageFloorKey(null)
-            setSection('unidades')
+            setSection('informacao')
+            setUnitsLoading(false)
             setError(null)
           }
           onOpenChange(nextOpen)
@@ -802,7 +847,14 @@ export function BrokerUnitsDialog({
           </DialogHeader>
 
           <DialogBody>
-          <Tabs value={section} onValueChange={setSection}>
+          <Tabs
+            value={section}
+            onValueChange={(value) => {
+              if (typeof value === 'string') {
+                selectSection(value)
+              }
+            }}
+          >
             <TabsList className="w-full">
               <TabsTrigger value="informacao">Informações</TabsTrigger>
               <TabsTrigger value="unidades">Unidades</TabsTrigger>
@@ -812,35 +864,44 @@ export function BrokerUnitsDialog({
               {section === 'informacao' && building ? <BrokerBuildingInfoPanel building={building} /> : null}
             </TabsContent>
             <TabsContent value="unidades" className="flex flex-col gap-3 pt-4">
-              <p className="text-sm text-muted-foreground">
-                Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser
-                escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.
-              </p>
-              {error ? <p className="text-sm text-destructive">{error}</p> : null}
-              {floorRows.length === 0 ? (
-                <p className="rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground">
-                  Nenhuma unidade liberada neste empreendimento.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-1">
-                  {floorRows.map((row) => (
-                    <FloorMapRow
-                      key={row.key}
-                      row={row}
-                      title={rowTitle(row, showTowerName)}
-                      expanded={openFloorKey === row.key}
-                      priceMode={building?.price_mode}
-                      holdingUnitId={holdingUnitId}
-                      cancellingUnitId={cancellingUnitId}
-                      garageOwners={garageOwners}
-                      onToggle={() => setOpenFloorKey((current) => (current === row.key ? null : row.key))}
-                      onPreReserve={handlePreReserveClick}
-                      onContinueReservation={handleContinueReservation}
-                      onCancelReservation={setCancelUnit}
-                      onOpenMessages={handleOpenMessages}
-                    />
-                  ))}
+              {unitsLoading ? (
+                <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+                  <Spinner aria-hidden={false} aria-label="Carregando unidades" />
+                  Carregando unidades
                 </div>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser
+                    escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.
+                  </p>
+                  {error ? <p className="text-sm text-destructive">{error}</p> : null}
+                  {floorRows.length === 0 ? (
+                    <p className="rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground">
+                      Nenhuma unidade liberada neste empreendimento.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-1">
+                      {floorRows.map((row) => (
+                        <FloorMapRow
+                          key={row.key}
+                          row={row}
+                          title={rowTitle(row, showTowerName)}
+                          expanded={openFloorKey === row.key}
+                          priceMode={building?.price_mode}
+                          holdingUnitId={holdingUnitId}
+                          cancellingUnitId={cancellingUnitId}
+                          garageOwners={garageOwners}
+                          onToggle={() => setOpenFloorKey((current) => (current === row.key ? null : row.key))}
+                          onPreReserve={handlePreReserveClick}
+                          onContinueReservation={handleContinueReservation}
+                          onCancelReservation={setCancelUnit}
+                          onOpenMessages={handleOpenMessages}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </TabsContent>
             <TabsContent value="localizacao" className="pt-4">

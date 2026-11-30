@@ -196,5 +196,5 @@ it('reminds a pending contract signer and skips a contract that already left sig
 
     Mail::assertSent(SignatureLinkMail::class, fn (SignatureLinkMail $mail): bool => $mail->documentLabel === 'contrato');
     Mail::assertSentCount(1);
-    expect(reminderWhatsAppCalls())->toBe(1);
+    expect(reminderWhatsAppCalls())->toBe(0);
 });

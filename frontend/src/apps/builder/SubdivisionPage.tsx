@@ -9,6 +9,7 @@ import {
 import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizardMediaStep'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
+import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import { resumeWizardUiStep, WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
@@ -63,7 +64,7 @@ const subdivisionGuide = {
   title: 'Do endereço aos lotes',
   blurb: 'Organize as quadras e os lotes para o corretor vender com clareza.',
   steps: [
-    { icon: LayersIcon, title: 'Monte as quadras', text: 'Escolha modelo simples ou duplo e a quantidade de lotes.' },
+    { icon: LayersIcon, title: 'Monte as quadras', text: 'Escolha quadra simples ou dupla e acrescente os lotes.' },
     { icon: CopyPlusIcon, title: 'Ajuste lote a lote', text: 'Área, frente, profundidade, esquina e preço.' },
     { icon: ListChecksIcon, title: 'Revise antes de publicar', text: 'Confira as quadras e os totais em um só lugar.' },
   ],
@@ -195,8 +196,9 @@ export function SubdivisionPage() {
   const location = useLocation()
   const fromState = (location.state as WizardLocationState | null)?.step
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
-  const [quantity, setQuantity] = useState(1)
+  const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'depthM' | 'corner' | 'price'> | null>(null)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
+  const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
   const [isDraft, setIsDraft] = useState(true)
   const [updatingExisting, setUpdatingExisting] = useState(false)
@@ -259,14 +261,13 @@ export function SubdivisionPage() {
   }
 
   function addBlock(layout: BlockLayout) {
-    const count = Math.min(200, Math.max(1, quantity))
     setBlocks((current) => [
       ...current,
       {
         key: nextKey(),
         name: blockName(current.length),
         layout,
-        lots: Array.from({ length: count }, (_, index) => blankLot(String(index + 1))),
+        lots: [blankLot('1')],
       },
     ])
   }
@@ -282,14 +283,20 @@ export function SubdivisionPage() {
   }
 
   function duplicateLot(blockKey: string, lotKey: string) {
+    const source = blocks.find((block) => block.key === blockKey)?.lots.find((lot) => lot.key === lotKey)
+    if (!source) {
+      return
+    }
+
+    const key = nextKey()
     setBlocks((current) =>
       current.map((block) => {
         if (block.key !== blockKey) {
           return block
         }
 
-        const source = block.lots.find((lot) => lot.key === lotKey)
-        if (!source) {
+        const origin = block.lots.find((lot) => lot.key === lotKey)
+        if (!origin) {
           return block
         }
 
@@ -298,8 +305,8 @@ export function SubdivisionPage() {
           lots: [
             ...block.lots,
             {
-              ...source,
-              key: nextKey(),
+              ...origin,
+              key,
               id: undefined,
               code: nextLotCode(block.lots),
               status: 'available',
@@ -309,6 +316,59 @@ export function SubdivisionPage() {
         }
       }),
     )
+    setSide({ kind: 'lot', key })
+  }
+
+  function copyLot(blockKey: string, lotKey: string) {
+    const lot = blocks.find((block) => block.key === blockKey)?.lots.find((item) => item.key === lotKey)
+    if (!lot) {
+      return
+    }
+
+    setClipboard({
+      areaM2: lot.areaM2,
+      frontageM: lot.frontageM,
+      depthM: lot.depthM,
+      corner: lot.corner,
+      price: lot.price,
+    })
+  }
+
+  function pasteLot(blockKey: string, lotKey: string) {
+    if (!clipboard) {
+      return
+    }
+
+    const patch = clipboard
+    setBlocks((current) =>
+      current.map((block) =>
+        block.key === blockKey
+          ? {
+              ...block,
+              lots: block.lots.map((lot) => (lot.key === lotKey && !lot.locked ? { ...lot, ...patch } : lot)),
+            }
+          : block,
+      ),
+    )
+    setSide({ kind: 'lot', key: lotKey })
+  }
+
+  function toggleSellable(blockKey: string, lotKey: string) {
+    setBlocks((current) =>
+      current.map((block) =>
+        block.key === blockKey
+          ? {
+              ...block,
+              lots: block.lots.map((lot) =>
+                lot.key === lotKey && !lot.locked
+                  ? { ...lot, status: lot.status === 'unavailable' ? 'available' : 'unavailable' }
+                  : lot,
+              ),
+            }
+          : block,
+      ),
+    )
+    setSide({ kind: 'lot', key: lotKey })
   }
 
   function updateLot(blockKey: string, lotKey: string, patch: Partial<LotDraft>) {
@@ -467,6 +527,31 @@ export function SubdivisionPage() {
   }
 
   const priceModeLocked = blocks.some((block) => block.lots.some((lot) => lot.price.trim() !== ''))
+  const selectedLotKey = side?.kind === 'lot' ? side.key : null
+  const selected = blocks
+    .flatMap((block) => block.lots.map((lot) => ({ block, lot })))
+    .find((item) => item.lot.key === selectedLotKey) ?? null
+  const selectedBlock = selected?.block
+    ?? blocks.find((block) => block.key === (side?.kind === 'block' ? side.key : null))
+    ?? null
+
+  useEffect(() => {
+    if (side?.kind === 'lot' && blocks.some((block) => block.lots.some((lot) => lot.key === side.key))) {
+      return
+    }
+
+    if (side?.kind === 'block' && blocks.some((block) => block.key === side.key)) {
+      return
+    }
+
+    const first = blocks[0]
+    if (!first) {
+      setSide(null)
+      return
+    }
+
+    setSide(first.lots[0] ? { kind: 'lot', key: first.lots[0].key } : { kind: 'block', key: first.key })
+  }, [blocks, side])
   const canContinue =
     currentStep === 1
       ? form.name.trim() !== ''
@@ -526,155 +611,172 @@ export function SubdivisionPage() {
                 <h2 className="text-base font-semibold">Estrutura</h2>
                 <p className="text-sm text-muted-foreground">Monte as quadras e os lotes do empreendimento.</p>
               </div>
-              <div className="flex flex-wrap items-end gap-3">
-                <Field className="w-40">
-                  <FieldLabel htmlFor="subdivision-quantity">Quantidade de lotes</FieldLabel>
-                  <Input
-                    id="subdivision-quantity"
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={quantity}
-                    onChange={(event) => setQuantity(Number(event.target.value))}
-                  />
-                </Field>
-                <Button type="button" variant="outline" onClick={() => addBlock('single')}>
-                  Adicionar quadra simples
-                </Button>
-                <Button type="button" variant="outline" onClick={() => addBlock('double')}>
-                  Adicionar quadra dupla
-                </Button>
-              </div>
-              <div className="flex flex-col gap-4">
-                {blocks.map((block) => {
-                  const locked = block.lots.some((lot) => lot.locked)
-
-                  return (
-                    <Card key={block.key}>
-                      <CardHeader>
-                        <CardTitle className="flex items-center justify-between gap-3">
-                          <Input
-                            aria-label={`Nome da ${block.name}`}
-                            value={block.name}
-                            onChange={(event) =>
-                              setBlocks((current) =>
-                                current.map((item) =>
-                                  item.key === block.key ? { ...item, name: event.target.value } : item,
-                                ),
-                              )
-                            }
-                          />
-                          <span className="text-sm font-normal text-muted-foreground">
-                            {block.layout === 'single' ? 'Simples' : 'Duas colunas'}
-                          </span>
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="flex flex-col gap-4">
-                        {block.lots.map((lot) => (
-                          <div key={lot.key} className="grid gap-3 rounded-lg border border-border p-3 md:grid-cols-6">
-                            <Field>
-                              <FieldLabel htmlFor={`${lot.key}-code`}>Número do lote</FieldLabel>
-                              <Input
-                                id={`${lot.key}-code`}
-                                value={lot.code}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { code: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${lot.key}-area`}>Área (m²)</FieldLabel>
-                              <Input
-                                id={`${lot.key}-area`}
-                                value={lot.areaM2}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { areaM2: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${lot.key}-frontage`}>Frente (m)</FieldLabel>
-                              <Input
-                                id={`${lot.key}-frontage`}
-                                value={lot.frontageM}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { frontageM: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${lot.key}-depth`}>Profundidade (m)</FieldLabel>
-                              <Input
-                                id={`${lot.key}-depth`}
-                                value={lot.depthM}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { depthM: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${lot.key}-price`}>Preço</FieldLabel>
-                              <Input
-                                id={`${lot.key}-price`}
-                                value={lot.price}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { price: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${lot.key}-status`}>Situação</FieldLabel>
-                              <select
-                                id={`${lot.key}-status`}
-                                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
-                                value={lot.status}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { status: event.target.value })}
-                              >
-                                {STATUSES.map(([value, label]) => (
-                                  <option key={value} value={value}>
-                                    {label}
-                                  </option>
-                                ))}
-                              </select>
-                            </Field>
-                            <label className="flex items-center gap-2 text-sm">
-                              <input
-                                type="checkbox"
-                                checked={lot.corner}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { corner: event.target.checked })}
-                              />
-                              Esquina
-                            </label>
-                            <div className="flex gap-2 md:col-span-5">
-                              <Button type="button" variant="outline" onClick={() => duplicateLot(block.key, lot.key)}>
-                                Duplicar
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                disabled={lot.locked}
-                                onClick={() => removeLot(block.key, lot.key)}
-                              >
-                                Remover lote
-                              </Button>
-                            </div>
-                          </div>
+              <PlotBlockStack
+                icon={LandPlotIcon}
+                selectedLotKey={selectedLotKey}
+                selectedBlockKey={selectedBlock?.key ?? null}
+                blocks={blocks.map((block) => ({
+                  key: block.key,
+                  name: block.name,
+                  layout: block.layout,
+                  locked: block.lots.some((lot) => lot.locked),
+                  lots: block.lots.map((lot) => ({
+                    key: lot.key,
+                    code: lot.code,
+                    price: lot.price,
+                    areaM2: lot.areaM2,
+                    status: lot.status,
+                    locked: lot.locked,
+                  })),
+                }))}
+                canPaste={clipboard !== null}
+                onSelectLot={(lotKey) => setSide({ kind: 'lot', key: lotKey })}
+                onSelectBlock={(blockKey) => setSide({ kind: 'block', key: blockKey })}
+                onAddBlock={addBlock}
+                onAddLot={addLot}
+                onRemoveBlock={removeBlock}
+                onDuplicateLot={duplicateLot}
+                onCopyLot={copyLot}
+                onPasteLot={pasteLot}
+                onToggleSellable={toggleSellable}
+                onRemoveLot={removeLot}
+                detail={selected ? (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>Lote {selected.lot.code}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-3 sm:grid-cols-2">
+                    <Field>
+                      <FieldLabel htmlFor={`${selected.lot.key}-code`}>Número do lote</FieldLabel>
+                      <Input
+                        id={`${selected.lot.key}-code`}
+                        value={selected.lot.code}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { code: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${selected.lot.key}-area`}>Área (m²)</FieldLabel>
+                      <Input
+                        id={`${selected.lot.key}-area`}
+                        value={selected.lot.areaM2}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { areaM2: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${selected.lot.key}-frontage`}>Frente (m)</FieldLabel>
+                      <Input
+                        id={`${selected.lot.key}-frontage`}
+                        value={selected.lot.frontageM}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { frontageM: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${selected.lot.key}-depth`}>Profundidade (m)</FieldLabel>
+                      <Input
+                        id={`${selected.lot.key}-depth`}
+                        value={selected.lot.depthM}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { depthM: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${selected.lot.key}-price`}>Preço</FieldLabel>
+                      <Input
+                        id={`${selected.lot.key}-price`}
+                        value={selected.lot.price}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { price: event.target.value })}
+                      />
+                    </Field>
+                    <Field>
+                      <FieldLabel htmlFor={`${selected.lot.key}-status`}>Situação</FieldLabel>
+                      <select
+                        id={`${selected.lot.key}-status`}
+                        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
+                        value={selected.lot.status}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { status: event.target.value })}
+                      >
+                        {STATUSES.map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
                         ))}
-                        <div className="flex gap-2">
-                          <Button type="button" variant="outline" onClick={() => addLot(block.key)}>
-                            Adicionar lote
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={locked}
-                            onClick={() => removeBlock(block.key)}
-                          >
-                            Remover quadra
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
+                      </select>
+                    </Field>
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={selected.lot.corner}
+                        disabled={selected.lot.locked}
+                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { corner: event.target.checked })}
+                      />
+                      Esquina
+                    </label>
+                    <div className="flex gap-2 sm:col-span-2">
+                      <Button type="button" variant="outline" onClick={() => duplicateLot(selected.block.key, selected.lot.key)}>
+                        Duplicar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={selected.lot.locked}
+                        onClick={() => removeLot(selected.block.key, selected.lot.key)}
+                      >
+                        Remover lote
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : selectedBlock ? (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>{selectedBlock.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3">
+                    <Field>
+                      <FieldLabel htmlFor={`${selectedBlock.key}-name`}>Nome da quadra</FieldLabel>
+                      <Input
+                        id={`${selectedBlock.key}-name`}
+                        value={selectedBlock.name}
+                        onChange={(event) =>
+                          setBlocks((current) =>
+                            current.map((item) =>
+                              item.key === selectedBlock.key ? { ...item, name: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" onClick={() => addLot(selectedBlock.key)}>
+                        Adicionar lote
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={selectedBlock.lots.some((lot) => lot.locked)}
+                        onClick={() => removeBlock(selectedBlock.key)}
+                      >
+                        Remover quadra
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>Lote</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">Selecione uma quadra ou um lote.</p>
+                  </CardContent>
+                </Card>
+              )}
+              />
             </div>
           ) : null}
 

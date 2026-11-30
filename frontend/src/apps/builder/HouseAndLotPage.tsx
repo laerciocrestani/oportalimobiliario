@@ -9,6 +9,7 @@ import {
 import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizardMediaStep'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
+import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import {
@@ -344,6 +345,7 @@ export function HouseAndLotPage() {
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
   const [quantity, setQuantity] = useState(1)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
+  const [selectedLotKey, setSelectedLotKey] = useState<string | null>(null)
   const [description, setDescription] = useState('')
   const [isDraft, setIsDraft] = useState(true)
   const [updatingExisting, setUpdatingExisting] = useState(false)
@@ -416,6 +418,32 @@ export function HouseAndLotPage() {
         lots: Array.from({ length: count }, (_, index) => blankLot(String(index + 1))),
       },
     ])
+  }
+
+  function addLot(blockKey: string) {
+    setBlocks((current) =>
+      current.map((block) =>
+        block.key === blockKey
+          ? { ...block, lots: [...block.lots, blankLot(nextLotCode(block.lots))] }
+          : block,
+      ),
+    )
+  }
+
+  function removeLot(blockKey: string, lotKey: string) {
+    setBlocks((current) =>
+      current.map((block) =>
+        block.key === blockKey
+          ? { ...block, lots: block.lots.filter((lot) => lot.key !== lotKey || lot.locked) }
+          : block,
+      ),
+    )
+  }
+
+  function removeBlock(blockKey: string) {
+    setBlocks((current) =>
+      current.filter((block) => block.key !== blockKey || block.lots.some((lot) => lot.locked)),
+    )
   }
 
   function duplicateLot(blockKey: string, lotKey: string) {
@@ -606,6 +634,15 @@ export function HouseAndLotPage() {
   }
 
   const priceModeLocked = blocks.some((block) => block.lots.some((lot) => lot.price.trim() !== ''))
+
+  useEffect(() => {
+    const exists = blocks.some((block) => block.lots.some((lot) => lot.key === selectedLotKey))
+    if (exists) {
+      return
+    }
+
+    setSelectedLotKey(blocks[0]?.lots[0]?.key ?? null)
+  }, [blocks, selectedLotKey])
   const canContinue =
     currentStep === 1
       ? form.name.trim() !== ''
@@ -690,33 +727,41 @@ export function HouseAndLotPage() {
                   Adicionar quadra dupla
                 </Button>
               </div>
-              <div className="flex flex-col gap-4">
-                {blocks.map((block) => {
-                  const locked = block.lots.some((lot) => lot.locked)
-
-                  return (
-                    <Card key={block.key}>
+              <PlotBlockStack
+                icon={HomeIcon}
+                selectedLotKey={selectedLotKey}
+                blocks={blocks.map((block) => ({
+                  key: block.key,
+                  name: block.name,
+                  layout: block.layout,
+                  locked: block.lots.some((lot) => lot.locked),
+                  lots: block.lots.map((lot) => ({
+                    key: lot.key,
+                    code: lot.code,
+                    price: lot.price,
+                    areaM2: lot.areaM2,
+                    status: lot.status,
+                    locked: lot.locked,
+                  })),
+                }))}
+                onSelectLot={setSelectedLotKey}
+                onRename={(blockKey, name) =>
+                  setBlocks((current) =>
+                    current.map((item) => (item.key === blockKey ? { ...item, name } : item)),
+                  )
+                }
+                onAddLot={addLot}
+                onRemoveBlock={removeBlock}
+              />
+              {blocks.map((block) =>
+                block.lots
+                  .filter((lot) => lot.key === selectedLotKey)
+                  .map((lot) => (
+                    <Card key={lot.key}>
                       <CardHeader>
-                        <CardTitle className="flex items-center justify-between gap-3">
-                          <Input
-                            aria-label={`Nome da ${block.name}`}
-                            value={block.name}
-                            onChange={(event) =>
-                              setBlocks((current) =>
-                                current.map((item) =>
-                                  item.key === block.key ? { ...item, name: event.target.value } : item,
-                                ),
-                              )
-                            }
-                          />
-                          <span className="text-sm font-normal text-muted-foreground">
-                            {block.layout === 'single' ? 'Simples' : 'Duas colunas'}
-                          </span>
-                        </CardTitle>
+                        <CardTitle>Lote {lot.code}</CardTitle>
                       </CardHeader>
-                      <CardContent className="flex flex-col gap-4">
-                        {block.lots.map((lot) => (
-                          <div key={lot.key} className="grid gap-3 rounded-lg border border-border p-3 md:grid-cols-4">
+                      <CardContent className="grid gap-3 md:grid-cols-4">
                             <Field>
                               <FieldLabel htmlFor={`${lot.key}-code`}>Número do lote</FieldLabel>
                               <Input
@@ -886,38 +931,15 @@ export function HouseAndLotPage() {
                                 type="button"
                                 variant="outline"
                                 disabled={lot.locked}
-                                onClick={() =>
-                                  setBlocks((current) =>
-                                    current.map((item) =>
-                                      item.key === block.key
-                                        ? { ...item, lots: item.lots.filter((entry) => entry.key !== lot.key || entry.locked) }
-                                        : item,
-                                    ),
-                                  )
-                                }
+                                onClick={() => removeLot(block.key, lot.key)}
                               >
                                 Remover lote
                               </Button>
                             </div>
-                          </div>
-                        ))}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={locked}
-                          onClick={() =>
-                            setBlocks((current) =>
-                              current.filter((item) => item.key !== block.key || item.lots.some((lot) => lot.locked)),
-                            )
-                          }
-                        >
-                          Remover quadra
-                        </Button>
                       </CardContent>
                     </Card>
-                  )
-                })}
-              </div>
+                  )),
+              )}
             </div>
           ) : null}
 

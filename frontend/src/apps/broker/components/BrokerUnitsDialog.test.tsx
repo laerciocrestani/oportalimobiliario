@@ -700,11 +700,17 @@ describe('BrokerUnitsDialog', () => {
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
-    expect(screen.getByRole('checkbox', { name: 'Selecionar vaga V01' })).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Selecionar vaga S2-01' })).not.toBeInTheDocument()
+    const picker = screen.getByRole('heading', { name: 'Vagas de garagem' }).closest('[role="dialog"]')
+    expect(picker).not.toBeNull()
+    expect(within(picker as HTMLElement).getByRole('checkbox', { name: 'Selecionar vaga V01' })).toBeEnabled()
+    expect(within(picker as HTMLElement).getByText('Não selecionável')).toBeInTheDocument()
+
+    await user.click(within(picker as HTMLElement).getByRole('button', { name: 'Vagas do Subsolo 2' }))
+
+    expect(within(picker as HTMLElement).getByRole('checkbox', { name: 'Vaga S2-01 indisponível para esta unidade' })).toBeDisabled()
   })
 
-  it('hides a stock spot on another floor when the unit restricts the garage floor', async () => {
+  it('shows another garage floor without letting the broker select it when the unit restricts the floor', async () => {
     const user = userEvent.setup()
 
     render(
@@ -756,8 +762,13 @@ describe('BrokerUnitsDialog', () => {
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
-    expect(screen.getByRole('checkbox', { name: 'Selecionar vaga V01' })).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'Selecionar vaga S2-01' })).not.toBeInTheDocument()
+    const picker = screen.getByRole('heading', { name: 'Vagas de garagem' }).closest('[role="dialog"]')
+    expect(picker).not.toBeNull()
+    expect(within(picker as HTMLElement).getByRole('checkbox', { name: 'Selecionar vaga V01' })).toBeEnabled()
+
+    await user.click(within(picker as HTMLElement).getByRole('button', { name: 'Vagas do Subsolo 2' }))
+
+    expect(within(picker as HTMLElement).getByRole('checkbox', { name: 'Vaga S2-01 indisponível para esta unidade' })).toBeDisabled()
   })
 
   it('shows an assigned spot as included and lets the broker add another free spot', async () => {

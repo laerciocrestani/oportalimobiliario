@@ -373,7 +373,7 @@ export function HouseAndLotPage() {
         }
 
         if (building.form !== 'house_and_lot') {
-          setError('Este empreendimento não é de casas com terreno.')
+          setError('Este empreendimento não é de geminados.')
           return
         }
 
@@ -388,7 +388,7 @@ export function HouseAndLotPage() {
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
-          setError(errorMessage(caught, 'Não foi possível carregar as casas com terreno.'))
+          setError(errorMessage(caught, 'Não foi possível carregar os geminados.'))
         }
       })
       .finally(() => {
@@ -688,7 +688,7 @@ export function HouseAndLotPage() {
         await persistPublish()
       }
     } catch (caught) {
-      setError(errorMessage(caught, 'Não foi possível salvar as casas com terreno.'))
+      setError(errorMessage(caught, 'Não foi possível salvar os geminados.'))
     } finally {
       setSaving(false)
     }
@@ -734,10 +734,10 @@ export function HouseAndLotPage() {
       fill
       title={
         updatingExisting
-          ? `Editar ${name || 'casas com terreno'}`
+          ? `Editar ${name || 'geminados'}`
           : buildingId
             ? 'Continuar cadastro'
-            : 'Casas com terreno'
+            : 'Geminados'
       }
       detail={
         <>
@@ -747,7 +747,7 @@ export function HouseAndLotPage() {
       }
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground">Carregando casas com terreno...</p>
+        <p className="text-sm text-muted-foreground">Carregando geminados...</p>
       ) : (
         <FormWizardChrome
           currentStep={currentStep}
@@ -772,7 +772,7 @@ export function HouseAndLotPage() {
               lookingUpCep={lookingUpCep}
               cepHint={cepHint}
               priceModeLocked={priceModeLocked}
-              heading="Comece pelas casas com terreno"
+              heading="Comece pelos geminados"
               subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
               priceLegend="Valor dos lotes"
               guide={housesGuide}

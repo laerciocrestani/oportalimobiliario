@@ -19,6 +19,7 @@ const building: Building = {
   seo_title: null,
   seo_description: null,
   price_mode: 'incc',
+  wizard_step: 2,
 }
 
 const structure: SubdivisionStructure = {
@@ -71,18 +72,37 @@ describe('SubdivisionPage', () => {
       permissions: ['buildings.view', 'buildings.manage'],
     })
     vi.spyOn(api.builderApi, 'pendingActionsCount').mockResolvedValue({ count: 0, witness_scope: false })
+    vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([])
   })
 
   it('creates a subdivision and copies lot characteristics into a new lot', async () => {
     const user = userEvent.setup()
     const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(building)
+    const updateBuilding = vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(building)
     const replaceSubdivision = vi.spyOn(api.builderApi, 'replaceSubdivision').mockResolvedValue(structure)
     vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
-    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue(structure)
+    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue({
+      building_id: 'lot-1',
+      blocks: [],
+    })
 
     renderSubdivision()
 
-    await user.type(screen.getByLabelText('Nome do empreendimento'), 'Loteamento das Palmeiras')
+    expect(screen.getByRole('button', { name: '1. Dados básicos' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '2. Estrutura' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '3. Revisão estrutural' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '4. Fotos e descritivo' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Loteamento das Palmeiras')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(createBuilding).toHaveBeenCalled())
+    expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Loteamento das Palmeiras',
+      form: 'subdivision',
+    }))
+
+    expect(await screen.findByRole('button', { name: 'Adicionar quadra simples' })).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Quantidade de lotes'))
     await user.type(screen.getByLabelText('Quantidade de lotes'), '2')
     await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
@@ -95,13 +115,9 @@ describe('SubdivisionPage', () => {
     expect(screen.getAllByLabelText('Número do lote')).toHaveLength(3)
     expect(screen.getAllByLabelText('Área (m²)')[2]).toHaveValue('360')
 
-    await user.click(screen.getByRole('button', { name: 'Salvar loteamento' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
-    await waitFor(() => expect(createBuilding).toHaveBeenCalled())
-    expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
-      name: 'Loteamento das Palmeiras',
-      form: 'subdivision',
-    }))
+    await waitFor(() => expect(replaceSubdivision).toHaveBeenCalled())
     expect(replaceSubdivision).toHaveBeenCalledWith('lot-1', {
       blocks: [
         expect.objectContaining({
@@ -116,6 +132,8 @@ describe('SubdivisionPage', () => {
       ],
     })
     expect(replaceSubdivision.mock.calls[0][1].blocks[0].lots[2]).not.toHaveProperty('id')
+    expect(updateBuilding).toHaveBeenCalledWith('lot-1', expect.objectContaining({ wizard_step: 2 }))
+    expect(await screen.findByRole('heading', { name: 'Revisão estrutural' })).toBeInTheDocument()
   })
 
   it('keeps a locked lot read-only', async () => {

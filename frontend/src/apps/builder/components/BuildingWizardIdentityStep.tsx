@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { Building2Icon, CopyPlusIcon, LayersIcon, ListChecksIcon, SaveIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -44,6 +44,32 @@ export function formatZip(digits: string): string {
   return `${digits.slice(0, 5)}-${digits.slice(5)}`
 }
 
+type GuideIcon = ComponentType<SVGProps<SVGSVGElement>>
+
+export type IdentityGuideStep = {
+  icon: GuideIcon
+  title: string
+  text: string
+}
+
+export type IdentityGuide = {
+  icon: GuideIcon
+  title: string
+  blurb: string
+  steps: IdentityGuideStep[]
+}
+
+const defaultGuide: IdentityGuide = {
+  icon: Building2Icon,
+  title: 'Do endereço às unidades',
+  blurb: 'Uma estrutura organizada facilita a gestão do estoque no seu CRM.',
+  steps: [
+    { icon: LayersIcon, title: 'Crie um pavimento-modelo', text: 'Defina o tipo e adicione suas unidades.' },
+    { icon: CopyPlusIcon, title: 'Replique em poucos passos', text: 'Clone para cima ou para baixo, com numeração automática.' },
+    { icon: ListChecksIcon, title: 'Revise antes de cadastrar', text: 'Confira os pavimentos e os totais em um só lugar.' },
+  ],
+}
+
 type BuildingWizardIdentityStepProps = {
   form: BuildingIdentityForm
   onChange: (form: BuildingIdentityForm) => void
@@ -51,6 +77,10 @@ type BuildingWizardIdentityStepProps = {
   lookingUpCep: boolean
   cepHint: string | null
   priceModeLocked?: boolean
+  heading?: string
+  subheading?: string
+  priceLegend?: string
+  guide?: IdentityGuide
 }
 
 export function BuildingWizardIdentityStep({
@@ -60,17 +90,20 @@ export function BuildingWizardIdentityStep({
   lookingUpCep,
   cepHint,
   priceModeLocked = false,
+  heading = 'Comece pelo empreendimento',
+  subheading = 'Informe os dados de identificação e o endereço. Depois, organize os pavimentos.',
+  priceLegend = 'Valor das unidades',
+  guide = defaultGuide,
 }: BuildingWizardIdentityStepProps) {
   const addressFound = cepHint == null && form.zip.length === 8 && form.street.trim() !== ''
+  const GuideIcon = guide.icon
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold">Comece pelo empreendimento</h2>
-          <p className="text-sm text-muted-foreground">
-            Informe os dados de identificação e o endereço. Depois, organize os pavimentos.
-          </p>
+          <h2 className="text-base font-semibold">{heading}</h2>
+          <p className="text-sm text-muted-foreground">{subheading}</p>
         </div>
         <p className="text-xs text-muted-foreground">* Campos obrigatórios</p>
       </div>
@@ -110,7 +143,7 @@ export function BuildingWizardIdentityStep({
                   </select>
                 </Field>
                 <FieldSet disabled={priceModeLocked}>
-                  <legend className="text-sm font-medium">Valor das unidades</legend>
+                  <legend className="text-sm font-medium">{priceLegend}</legend>
                   <div className="flex flex-wrap gap-4">
                     <label className="flex items-center gap-2 text-sm">
                       <input
@@ -227,18 +260,16 @@ export function BuildingWizardIdentityStep({
           <Card>
             <CardHeader>
               <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Building2Icon />
+                <GuideIcon />
               </div>
-              <CardTitle>Do endereço às unidades</CardTitle>
+              <CardTitle>{guide.title}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">
-                Uma estrutura organizada facilita a gestão do estoque no seu CRM.
-              </p>
+              <p className="text-sm text-muted-foreground">{guide.blurb}</p>
               <Separator />
-              <GuideStep icon={<LayersIcon />} title="Crie um pavimento-modelo" text="Defina o tipo e adicione suas unidades." />
-              <GuideStep icon={<CopyPlusIcon />} title="Replique em poucos passos" text="Clone para cima ou para baixo, com numeração automática." />
-              <GuideStep icon={<ListChecksIcon />} title="Revise antes de cadastrar" text="Confira os pavimentos e os totais em um só lugar." />
+              {guide.steps.map((step) => (
+                <GuideStep key={step.title} icon={<step.icon />} title={step.title} text={step.text} />
+              ))}
             </CardContent>
           </Card>
           <div className="flex gap-2.5 rounded-md bg-muted p-3.5">

@@ -746,8 +746,9 @@ export function buildingFacts(units: ModeloUnit[]): Fact[] {
   return facts.slice(0, 4)
 }
 
+/** Menor preço entre unidades residenciais/comerciais (exclui vagas de garagem). */
 export function lowestPrice(units: ModeloUnit[]): number | null {
-  const prices = units.flatMap((unit) => (unit.price == null ? [] : [unit.price]))
+  const prices = saleUnits(units).flatMap((unit) => (unit.price == null ? [] : [unit.price]))
 
   return prices.length > 0 ? Math.min(...prices) : null
 }

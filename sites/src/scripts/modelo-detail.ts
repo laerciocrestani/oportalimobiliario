@@ -61,6 +61,8 @@ export function initModeloDetail(): void {
   let opener: HTMLElement | null = null
   let historyBurst = false
   let historyTimer = 0
+  let lightboxShots: HTMLButtonElement[] = []
+  let lightboxIndex = 0
 
   const initial = parseDetailQuery(new URLSearchParams(location.search))
   let selected = initial.comparar.filter((code) => rowByCode(code) !== undefined)
@@ -73,27 +75,7 @@ export function initModeloDetail(): void {
   watchSections()
   syncExpand()
   syncCompare()
-
-  article.querySelectorAll<HTMLButtonElement>('[data-lightbox-open]').forEach((button) => {
-    button.addEventListener('click', () => {
-      const source = button.querySelector('img')
-      const image = lightbox?.querySelector('img')
-      const caption = lightbox?.querySelector<HTMLElement>('[data-lightbox-caption]')
-
-      if (!lightbox || !image || !source) {
-        return
-      }
-
-      image.src = source.currentSrc || source.src
-      image.alt = button.dataset.caption ?? ''
-
-      if (caption && button.dataset.caption) {
-        caption.textContent = button.dataset.caption
-      }
-
-      show(lightbox, button)
-    })
-  })
+  bindLightbox()
 
   article.querySelectorAll<HTMLButtonElement>('[data-contact-open]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -630,6 +612,117 @@ export function initModeloDetail(): void {
 
     for (const section of sections) {
       observer.observe(section)
+    }
+  }
+
+  function bindLightbox(): void {
+    if (!lightbox) {
+      return
+    }
+
+    const image = lightbox.querySelector<HTMLImageElement>('[data-lightbox-image], img')
+    const caption = lightbox.querySelector<HTMLElement>('[data-lightbox-caption]')
+    const thumbs = lightbox.querySelector<HTMLElement>('[data-lightbox-thumbs]')
+    const prev = lightbox.querySelector<HTMLButtonElement>('[data-lightbox-prev]')
+    const next = lightbox.querySelector<HTMLButtonElement>('[data-lightbox-next]')
+
+    article.querySelectorAll<HTMLButtonElement>('[data-lightbox-open]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const mosaic = button.closest<HTMLElement>('.theme-mosaic')
+        lightboxShots = mosaic
+          ? [...mosaic.querySelectorAll<HTMLButtonElement>('[data-lightbox-open]')]
+          : [button]
+        lightboxIndex = Math.max(0, lightboxShots.indexOf(button))
+        paintLightbox()
+        show(lightbox, button)
+      })
+    })
+
+    prev?.addEventListener('click', () => stepLightbox(-1))
+    next?.addEventListener('click', () => stepLightbox(1))
+
+    lightbox.addEventListener('keydown', (event) => {
+      if (!lightbox.open) {
+        return
+      }
+
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        stepLightbox(-1)
+      }
+
+      if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        stepLightbox(1)
+      }
+    })
+
+    function stepLightbox(delta: number): void {
+      if (lightboxShots.length === 0) {
+        return
+      }
+
+      lightboxIndex = (lightboxIndex + delta + lightboxShots.length) % lightboxShots.length
+      paintLightbox()
+    }
+
+    function paintLightbox(): void {
+      const current = lightboxShots[lightboxIndex]
+
+      if (!current || !image) {
+        return
+      }
+
+      const source = current.querySelector('img')
+      const label = current.dataset.caption ?? ''
+
+      if (source) {
+        image.src = source.currentSrc || source.src
+      }
+
+      image.alt = label
+
+      if (caption) {
+        caption.textContent = label || caption.textContent || ''
+      }
+
+      if (prev) {
+        prev.hidden = lightboxShots.length < 2
+      }
+
+      if (next) {
+        next.hidden = lightboxShots.length < 2
+      }
+
+      if (!thumbs) {
+        return
+      }
+
+      thumbs.replaceChildren()
+
+      lightboxShots.forEach((shot, index) => {
+        const thumbSource = shot.querySelector('img')
+        const thumb = document.createElement('button')
+        const thumbImage = document.createElement('img')
+
+        thumb.type = 'button'
+        thumb.setAttribute('role', 'listitem')
+        thumb.setAttribute('aria-label', shot.dataset.caption ?? `Imagem ${index + 1}`)
+        thumb.setAttribute('aria-current', index === lightboxIndex ? 'true' : 'false')
+        thumb.className = index === lightboxIndex ? 'is-active' : ''
+
+        if (thumbSource) {
+          thumbImage.src = thumbSource.currentSrc || thumbSource.src
+        }
+
+        thumbImage.alt = ''
+        thumb.append(thumbImage)
+        thumb.addEventListener('click', () => {
+          lightboxIndex = index
+          paintLightbox()
+        })
+        thumbs.append(thumb)
+      })
     }
   }
 }

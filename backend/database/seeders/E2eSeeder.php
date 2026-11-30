@@ -30,6 +30,7 @@ class E2eSeeder extends Seeder
         User::factory()->builder()->withBuilderPermissions()->create([
             'name' => 'Gestora E2E',
             'email' => 'construtora@e2e.test',
+            'phone' => '11999990000',
             'tenant_id' => $tenant->id,
         ]);
 

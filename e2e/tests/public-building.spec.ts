@@ -13,4 +13,19 @@ test('visitante vê o empreendimento publicado', async ({ page, context }) => {
   await expect(page.getByText('São Paulo / SP')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Unidades disponíveis' })).toBeVisible()
   await expect(page.getByText('101')).toBeVisible()
+
+  const whatsapp = page.getByRole('link', { name: 'Quero informações no WhatsApp' })
+  await expect(whatsapp).toBeVisible()
+  const href = await whatsapp.getAttribute('href')
+  expect(href).toMatch(/^https:\/\/wa\.me\/5511999990000\?text=/)
+  expect(decodeURIComponent(href ?? '')).toContain(
+    'Olá, vi o empreendimento Residencial E2E e quero mais informações.',
+  )
+
+  await expect(
+    page.getByRole('button', { name: 'É corretor? Solicite acesso para comercializar' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: /Solicitar acesso para comercializar esse empreendimento/ }),
+  ).toHaveCount(0)
 })

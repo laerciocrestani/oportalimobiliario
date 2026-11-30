@@ -97,6 +97,31 @@ Specs completas em `.specs/features/<feature>/spec.md`.
 | REQ-RGS-005 | Seeds legado + Bosque + ReservationSeeder atrela vaga | `UnitSeeder.php`, `WizardBuildingSeeder.php`, `ReservationSeeder.php` | — | `SEEDS.md`, `WizardBuildingSeederTest.php` |
 | REQ-RGS-006 | Picker 0..N; sem Pré-reservar em vaga; exibir no kanban | — | `BrokerUnitsDialog.tsx`, `ReservationKanbanBoard.tsx` | `BrokerUnitsDialog.test.tsx` |
 
+Vaga sem vínculo passou a ser item principal em `REQ-PAV-011`. O picker não oferece reserva para vaga presa.
+
+---
+
+## building-floor-structure
+
+> Spec: `.specs/features/building-floor-structure/spec.md` · Branch: `feature/building-floor-structure` · Status: implementado, sem commit
+
+| REQ | Descrição | BE | FE | Testes |
+|-----|-----------|----|----|--------|
+| REQ-PAV-001 | Hall único no `0`, não removível | `BuildingStructureService.php` | `floor-stack.ts`, `StructureFloorMap.tsx` | `BuildingStructureTest.php`, `floor-stack.test.ts`, `WizardStructureStep.test.tsx` |
+| REQ-PAV-002 | Hall sem residencial; loja `101` e vaga `V01` | `BuildingUnitGridService.php`, `FloorStructureRules.php` | `floor-stack.ts`, `StructureFloorMap.tsx` | `BuildingUnitGridTest.php`, `FloorStructureRulesTest.php` |
+| REQ-PAV-003 | Subsolo só garagem | `FloorStructureRules.php`, `BuildingStructureService.php` | `floor-stack.ts` | `FloorStructureRulesTest.php`, `BuildingStructureTest.php` |
+| REQ-PAV-004 | Sem andar `1`; códigos pelo ordinal | `FloorStructureRules.php` | `floor-stack.ts` | `FloorStructureRulesTest.php`, `floor-stack.test.ts` |
+| REQ-PAV-005 | Finalidade pela categoria | `FloorStructureRules.php`, `BuildingStructureService.php` | `floorPurposeOptions`, `StructureFloorMap.tsx` | `FloorStructureRulesTest.php`, `WizardStructureStep.test.tsx` |
+| REQ-PAV-006 | Troca de categoria bloqueada | `BuildingController.php` | — | `BuildingTest.php` |
+| REQ-PAV-007 | Estoque por pavimento | `FloorGarageStockService.php`, `floor_garage_stocks` | `StructureEditor.tsx`, `StructureFloorMap.tsx` | `BuildingStructureTest.php`, `StructureEditor.test.tsx` |
+| REQ-PAV-008 | Sem vaga, vaga presa, restrição | `UnitGarageAssignmentService.php`, `units.role` | `StructureEditor.tsx` | `BuildingUnitGridTest.php`, `UnitGarageAssignmentTest.php` |
+| REQ-PAV-009 | Vaga presa fora do estoque livre | `UnitGarageAssignmentService.php`, `ReservationGarageService.php` | — | `BuildingUnitGridTest.php`, `ReservationGarageSpotsTest.php` |
+| REQ-PAV-010 | Venda da unidade no estoque | `ReservationGarageService.php` | `BrokerUnitsDialog.tsx` | `ReservationGarageSpotsTest.php`, `BrokerUnitsDialog.test.tsx` |
+| REQ-PAV-011 | Vaga sem vínculo como item principal | `ReservationGarageService.php` | `BrokerUnitsDialog.tsx` | `ReservationGarageSpotsTest.php`, `BrokerUnitsDialog.test.tsx` |
+| REQ-PAV-012 | Desvincular só se `available` | `UnitGarageController.php` | — | `UnitGarageAssignmentTest.php` |
+| REQ-PAV-013 | Um estado por vaga | `unit_garage_assignments`, `reservation_garage_units` | — | `FloorStructureSchemaTest.php`, `ReservationGarageSpotsTest.php` |
+| REQ-PAV-014 | Seeds com hall no `0` | `WizardBuildingSeeder.php`, `UnitSeeder.php`, `ReservationSeeder.php` | — | `WizardBuildingSeederTest.php` |
+
 ---
 
 ## reservation-kanban-queue

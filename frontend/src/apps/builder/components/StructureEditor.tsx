@@ -32,6 +32,7 @@ import {
   resizeFloorUnits,
   floorUnitTypeLabel,
   type SkeletonInput,
+  type StackCategory,
   type StackFloor,
   type StackTower,
   type StackUnit,
@@ -57,11 +58,13 @@ import {
 } from '@/apps/builder/lib/unit-spec'
 import { canonicalDecimal, canonicalGroupedInteger, formatDecimalMask, formatGroupedInteger, maskInteger } from '@/apps/builder/lib/unit-input-mask'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Switch } from '@/components/ui/switch'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -508,7 +511,15 @@ function FloorUnitCounter({
   onChange: (delta: number) => void
 }) {
   if (kind === 'hall') {
-    return <p className="text-sm text-muted-foreground">Hall não tem unidades privadas.</p>
+    if (count === 0) {
+      return <p className="text-sm text-muted-foreground">O hall ainda não tem unidades.</p>
+    }
+
+    return (
+      <p className="text-sm text-muted-foreground">
+        {count === 1 ? '1 unidade no hall.' : `${count} unidades no hall.`}
+      </p>
+    )
   }
 
   const label = 'Unidades'
@@ -608,6 +619,397 @@ function FloorUnitRow({
 
 function parkingUnitFloor(floor: StackFloor, tower: StackTower | null): boolean {
   return floor.kind === 'garage' || (tower != null && isBelowEntranceHall(floor.number, tower.floors))
+}
+
+function floorConsumesGarageStock(floor: StackFloor, category?: StackCategory): boolean {
+  if (floor.kind === 'residential' || floor.kind === 'commercial') {
+    return true
+  }
+
+  return floor.kind === 'hall' && (category === 'commercial' || category === 'mixed')
+}
+
+function garageSourceFloors(tower: StackTower): StackFloor[] {
+  return floorsTopToBottom(tower.floors).filter(
+    (item) => item.kind === 'garage' || (item.number === 0 && item.kind === 'hall'),
+  )
+}
+
+function sortedFloorNumbers(numbers: number[]): number[] {
+  return [...new Set(numbers)].toSorted((left, right) => left - right)
+}
+
+function restrictedFloorNumber(garageFloorNumber: number | null, stock: number[]): number | null {
+  if (garageFloorNumber == null || !stock.includes(garageFloorNumber)) {
+    return null
+  }
+
+  return garageFloorNumber
+}
+
+function spotCodesInStock(tower: StackTower, stock: number[], restrict: number | null): Set<string> {
+  const numbers = new Set(restrict == null ? stock : stock.filter((number) => number === restrict))
+  const codes = new Set<string>()
+
+  for (const floor of tower.floors) {
+    if (!numbers.has(floor.number)) {
+      continue
+    }
+
+    for (const unit of floor.units) {
+      if (unit.role === 'garage' && unit.code.trim() !== '') {
+        codes.add(unit.code)
+      }
+    }
+  }
+
+  return codes
+}
+
+function reconcileHabitableGarage(unit: StackUnit, tower: StackTower, stock: number[]): StackUnit {
+  if (unit.role !== 'habitable') {
+    return unit
+  }
+
+  if (unit.noGarage) {
+    return { ...unit, assignedGarageCodes: [], garageFloorNumber: null }
+  }
+
+  const garageFloorNumber = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const allowed = spotCodesInStock(tower, stock, garageFloorNumber)
+
+  return {
+    ...unit,
+    garageFloorNumber,
+    assignedGarageCodes: unit.assignedGarageCodes.filter((code) => allowed.has(code)),
+  }
+}
+
+function towerWithGarageStock(tower: StackTower, floorNumber: number, stock: number[]): StackTower {
+  const garageFloorNumbers = sortedFloorNumbers(stock)
+
+  return {
+    ...tower,
+    floors: tower.floors.map((item) => {
+      if (item.number !== floorNumber) {
+        return item
+      }
+
+      return {
+        ...item,
+        garageFloorNumbers,
+        units: item.units.map((unit) => reconcileHabitableGarage(unit, tower, garageFloorNumbers)),
+      }
+    }),
+  }
+}
+
+type SpotOwner = {
+  floorNumber: number
+  unitCode: string
+}
+
+function spotOwners(tower: StackTower, code: string, exceptUnitKey: string): SpotOwner[] {
+  const owners: SpotOwner[] = []
+
+  for (const floor of tower.floors) {
+    for (const other of floor.units) {
+      if (other.key === exceptUnitKey || other.noGarage || other.role === 'garage') {
+        continue
+      }
+
+      if (other.assignedGarageCodes.includes(code)) {
+        owners.push({ floorNumber: floor.number, unitCode: other.code })
+      }
+    }
+  }
+
+  return owners
+}
+
+function spotOwnerLabel(owner: SpotOwner): string {
+  return `${floorLabel(owner.floorNumber)}, unidade ${owner.unitCode}`
+}
+
+function GarageStockPicker() {
+  const { actions, meta } = useStructureEditor()
+  const floor = meta.selectedFloor
+  const tower = meta.selectedTower
+
+  if (!floor || !tower || !floorConsumesGarageStock(floor, meta.category)) {
+    return null
+  }
+
+  const selectedFloor = floor
+  const selectedTower = tower
+  const sources = garageSourceFloors(selectedTower)
+
+  function toggle(number: number, checked: boolean) {
+    const next = checked
+      ? [...selectedFloor.garageFloorNumbers, number]
+      : selectedFloor.garageFloorNumbers.filter((item) => item !== number)
+
+    actions.updateTower(towerWithGarageStock(selectedTower, selectedFloor.number, next))
+  }
+
+  return (
+    <FieldSet data-garage-floor-numbers={selectedFloor.garageFloorNumbers.join(',')}>
+      <FieldLegend variant="label">Vagas de garagem</FieldLegend>
+      {sources.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum pavimento de garagem nesta torre.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {sources.map((source) => {
+            const checked = selectedFloor.garageFloorNumbers.includes(source.number)
+            const label = floorLabel(source.number)
+
+            return (
+              <button
+                key={source.number}
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                className={cn(
+                  'rounded-lg border px-2.5 py-1.5 text-xs font-medium',
+                  checked
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-card text-foreground hover:bg-muted',
+                )}
+                onClick={() => toggle(source.number, !checked)}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </FieldSet>
+  )
+}
+
+function garageSpotGroups(
+  tower: StackTower,
+  stock: number[],
+  unit: StackUnit,
+): Array<{ number: number; spots: Array<{ spot: StackUnit; owners: SpotOwner[] }> }> {
+  const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const groups: Array<{ number: number; spots: Array<{ spot: StackUnit; owners: SpotOwner[] }> }> = []
+
+  for (const floor of garageSourceFloors(tower)) {
+    if (!stock.includes(floor.number) || (restrict != null && floor.number !== restrict)) {
+      continue
+    }
+
+    groups.push({
+      number: floor.number,
+      spots: floor.units.flatMap((spot) => {
+        if (spot.role !== 'garage' || spot.code.trim() === '') {
+          return []
+        }
+
+        return [{ spot, owners: spotOwners(tower, spot.code, unit.key) }]
+      }),
+    })
+  }
+
+  return groups
+}
+
+function GarageFloorSpots({
+  floorNumber,
+  spots,
+  assigned,
+  onToggle,
+}: {
+  floorNumber: number
+  spots: Array<{ spot: StackUnit; owners: SpotOwner[] }>
+  assigned: string[]
+  onToggle: (code: string, checked: boolean) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const label = floorLabel(floorNumber)
+  const panelId = `garage-spots-${floorNumber}`
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-border">
+      <button
+        type="button"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-medium"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={`Vagas de ${label}`}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {label}
+        <ChevronDownIcon
+          aria-hidden
+          className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
+        />
+      </button>
+      {open ? (
+        <div id={panelId} className="flex flex-wrap gap-2 px-3 pb-3">
+          {spots.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma vaga neste pavimento.</p>
+          ) : (
+            <TooltipProvider>
+              {spots.map(({ spot, owners }) => {
+                const checked = assigned.includes(spot.code)
+                const taken = owners.length > 0
+                const hint = owners.map(spotOwnerLabel).join(' · ')
+                if (!taken) {
+                  return (
+                    <button
+                      key={spot.key}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      className={cn(
+                        'rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums',
+                        checked
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-foreground hover:bg-muted',
+                      )}
+                      onClick={() => onToggle(spot.code, !checked)}
+                    >
+                      {spot.code}
+                    </button>
+                  )
+                }
+
+                return (
+                  <Tooltip key={spot.key}>
+                    <TooltipTrigger render={<span className="inline-flex" />}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={false}
+                        aria-disabled="true"
+                        aria-label={`${spot.code}. ${hint}`}
+                        className="cursor-not-allowed rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs font-medium text-muted-foreground tabular-nums"
+                        onClick={(event) => event.preventDefault()}
+                      >
+                        {spot.code}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>{hint}</TooltipContent>
+                  </Tooltip>
+                )
+              })}
+            </TooltipProvider>
+          )}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function HabitableGarageFields({ unit }: { unit: StackUnit }) {
+  const { actions, meta } = useStructureEditor()
+  const floor = meta.selectedFloor
+  const tower = meta.selectedTower
+
+  if (!floor || !tower || unit.role !== 'habitable') {
+    return null
+  }
+
+  const selectedFloor = floor
+  const selectedTower = tower
+  const stock = selectedFloor.garageFloorNumbers
+  const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
+  const groups = garageSpotGroups(selectedTower, stock, unit)
+  const sources = garageSourceFloors(selectedTower).filter((item) => stock.includes(item.number))
+
+  function setNoGarage(enabled: boolean) {
+    if (enabled) {
+      actions.updateUnit(unit.key, {
+        noGarage: true,
+        assignedGarageCodes: [],
+        garageFloorNumber: null,
+      })
+      return
+    }
+
+    actions.updateUnit(unit.key, { noGarage: false })
+  }
+
+  function toggleSpot(code: string, checked: boolean) {
+    const allowed = spotCodesInStock(selectedTower, stock, restrict)
+
+    if (checked && (!allowed.has(code) || spotOwners(selectedTower, code, unit.key).length > 0)) {
+      return
+    }
+
+    const assignedGarageCodes = checked
+      ? [...unit.assignedGarageCodes.filter((item) => item !== code), code]
+      : unit.assignedGarageCodes.filter((item) => item !== code)
+
+    actions.updateUnit(unit.key, { assignedGarageCodes })
+  }
+
+  function setRestrict(raw: string) {
+    const garageFloorNumber = raw === '' ? null : Number(raw)
+
+    if (garageFloorNumber != null && !stock.includes(garageFloorNumber)) {
+      return
+    }
+
+    const allowed = spotCodesInStock(selectedTower, stock, garageFloorNumber)
+
+    actions.updateUnit(unit.key, {
+      garageFloorNumber,
+      assignedGarageCodes: unit.assignedGarageCodes.filter((code) => allowed.has(code)),
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Field orientation="horizontal">
+        <FieldLabel htmlFor={`no-garage-${unit.key}`}>Sem unidade de garagem</FieldLabel>
+        <Switch
+          id={`no-garage-${unit.key}`}
+          checked={unit.noGarage}
+          onCheckedChange={(checked) => setNoGarage(checked)}
+        />
+      </Field>
+      {unit.noGarage ? null : (
+        <Field>
+          <FieldLabel htmlFor={`garage-restrict-${unit.key}`}>Restringir ao pavimento</FieldLabel>
+          <select
+            id={`garage-restrict-${unit.key}`}
+            className="h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none"
+            value={restrict == null ? '' : String(restrict)}
+            onChange={(event) => setRestrict(event.target.value)}
+          >
+            <option value="">Todas as vagas de garagem</option>
+            {sources.map((source) => (
+              <option key={source.number} value={source.number}>
+                {floorLabel(source.number)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {unit.noGarage ? null : (
+        <div
+          className="flex flex-col gap-2"
+          role="group"
+          aria-label="Anexar vagas de garagem"
+          data-assigned-codes={unit.assignedGarageCodes.join(',')}
+        >
+          <p className="text-sm font-medium">Anexar vagas de garagem</p>
+          {groups.map((group) => (
+            <GarageFloorSpots
+              key={group.number}
+              floorNumber={group.number}
+              spots={group.spots}
+              assigned={unit.assignedGarageCodes}
+              onToggle={toggleSpot}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function UnitTextField({
@@ -884,7 +1286,7 @@ function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
     )
   }
 
-  const parking = parkingUnitFloor(floor, meta.selectedTower)
+  const parking = unit.role === 'garage' || parkingUnitFloor(floor, meta.selectedTower)
 
   return (
     <Card size="sm" className="md:sticky md:top-4">
@@ -901,8 +1303,9 @@ function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
           />
         </InputGroup>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
         {parking ? <ParkingUnitFields key={unit.key} unit={unit} /> : <LivingUnitFields key={unit.key} unit={unit} />}
+        {unit.role === 'habitable' ? <HabitableGarageFields unit={unit} /> : null}
       </CardContent>
     </Card>
   )
@@ -1048,6 +1451,7 @@ function StructureEditorFloorWorkspace({
               onChange={changeCount}
             />
           ) : null}
+          <GarageStockPicker />
           {showUnitTable && floor && floor.units.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -1238,6 +1642,7 @@ export const StructureEditor = {
   Skeleton: StructureEditorSkeleton,
   TowerTabs: StructureEditorTowerTabs,
   FloorWorkspace: StructureEditorFloorWorkspace,
+  GarageStock: GarageStockPicker,
   SelectedUnit: StructureEditorSelectedUnit,
   MirrorPanel: StructureEditorMirrorPanel,
   UnitEditor: StructureEditorUnitEditor,

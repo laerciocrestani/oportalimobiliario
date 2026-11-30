@@ -10,6 +10,7 @@ use App\Enums\OpeningType;
 use App\Enums\PropertyPosition;
 use App\Enums\SolarPosition;
 use App\Enums\SunPeriod;
+use App\Enums\UnitRole;
 use App\Http\Controllers\Controller;
 use App\Models\Building;
 use App\Services\BuildingUnitGridService;
@@ -27,6 +28,9 @@ use Illuminate\Validation\Rule;
  * @see REQ-WIZ-009
  * @see REQ-WZR-006
  * @see REQ-WZR-007
+ * @see REQ-PAV-002
+ * @see REQ-PAV-008
+ * @see REQ-PAV-009
  */
 class BuildingUnitGridController extends Controller
 {
@@ -46,9 +50,16 @@ class BuildingUnitGridController extends Controller
             'towers.*.floors.*.kind' => ['required', Rule::enum(FloorKind::class)],
             'towers.*.floors.*.unit_type' => ['nullable', Rule::enum(FloorUnitType::class)],
             'towers.*.floors.*.customized' => ['sometimes', 'boolean'],
+            'towers.*.floors.*.not_sellable' => ['sometimes', 'boolean'],
             'towers.*.reference_floor' => ['nullable', 'integer', 'min:-20', 'max:80'],
             'towers.*.floors.*.units' => ['present', 'array'],
             'towers.*.floors.*.units.*.code' => ['nullable', 'string', 'max:50'],
+            'towers.*.floors.*.units.*.role' => ['sometimes', 'nullable', Rule::enum(UnitRole::class)],
+            'towers.*.floors.*.units.*.no_garage' => ['sometimes', 'boolean'],
+            'towers.*.floors.*.units.*.not_sellable' => ['sometimes', 'boolean'],
+            'towers.*.floors.*.units.*.garage_floor_number' => ['nullable', 'integer'],
+            'towers.*.floors.*.units.*.assigned_garage_codes' => ['sometimes', 'array'],
+            'towers.*.floors.*.units.*.assigned_garage_codes.*' => ['string', 'max:50'],
             'towers.*.floors.*.units.*.area_m2' => ['nullable', 'numeric', 'min:0'],
             'towers.*.floors.*.units.*.private_area_m2' => ['nullable', 'numeric', 'min:0'],
             'towers.*.floors.*.units.*.total_area_m2' => ['nullable', 'numeric', 'min:0'],

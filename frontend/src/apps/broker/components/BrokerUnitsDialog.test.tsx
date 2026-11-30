@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { BrokerUnitsDialog } from '@/apps/broker/components/BrokerUnitsDialog'
@@ -273,7 +273,7 @@ describe('BrokerUnitsDialog', () => {
     })
   })
 
-  it('does not show Reservar for garage spots', async () => {
+  it('does not show Reservar for a garage linked to a unit', async () => {
     render(
       <BrokerUnitsDialog
         open
@@ -282,22 +282,24 @@ describe('BrokerUnitsDialog', () => {
           ...building,
           units: [
             {
-              id: 30,
-              code: 'S1-01',
-              floor: -1,
-              floor_kind: 'garage',
+              id: '30',
+              code: 'V01',
+              floor: 0,
+              floor_kind: 'hall',
+              is_garage: true,
               area_m2: null,
               private_area_m2: '12.5',
               price: '45000',
               status: 'available',
             },
             {
-              id: 10,
+              id: '10',
               code: '1201',
               floor: 12,
               area_m2: '72',
               price: '450000',
               status: 'available',
+              assigned_garage_units: [{ id: '30', code: 'V01' }],
             },
           ],
         }}
@@ -305,10 +307,10 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
-    await openFloor(/Subsolo 1/)
+    await openFloor(/Térreo/)
 
-    expect(screen.getByText('S1-01')).toBeInTheDocument()
-    expect(screen.getByText('Vaga disponível')).toBeInTheDocument()
+    expect(screen.getByText('V01')).toBeInTheDocument()
+    expect(screen.getByText('Vinculada à 1201')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
 
     await openFloor(/12º andar/)
@@ -342,15 +344,19 @@ describe('BrokerUnitsDialog', () => {
               id: 10,
               code: '1201',
               floor: 12,
+              floor_id: 'floor-12',
               area_m2: '72',
               price: '450000',
               status: 'available',
+              garage_stock_floor_ids: ['floor-hall'],
             },
             {
               id: 30,
               code: 'S1-01',
-              floor: -1,
-              floor_kind: 'garage',
+              floor: 0,
+              floor_id: 'floor-hall',
+              floor_kind: 'hall',
+              is_garage: true,
               area_m2: null,
               private_area_m2: '12.5',
               price: '45000',
@@ -373,6 +379,351 @@ describe('BrokerUnitsDialog', () => {
 
     await waitFor(() => {
       expect(brokerApi.createDraft).toHaveBeenCalledWith(10, [30])
+    })
+  })
+
+  it('does not open the garage picker when the unit has no garage', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.createDraft).mockResolvedValue({
+      id: 77,
+      unit_id: 'hab',
+      client_id: null,
+      broker_id: 1,
+      status: 'proposal_draft',
+      expires_at: null,
+      draft_expires_at: '2026-07-10T21:20:00.000000Z',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'hab',
+              code: '201',
+              floor: 2,
+              floor_id: 'floor-2',
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+              no_garage: true,
+              garage_stock_floor_ids: ['floor-s1'],
+            },
+            {
+              id: 's1',
+              code: 'S1-01',
+              floor: -1,
+              floor_id: 'floor-s1',
+              floor_kind: 'garage',
+              is_garage: true,
+              area_m2: null,
+              price: '45000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    expect(screen.queryByRole('heading', { name: 'Vagas de garagem' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', [])
+    })
+  })
+
+  it('lists only a spot whose floor is in the unit garage stock', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'hab',
+              code: '201',
+              floor: 2,
+              floor_id: 'floor-2',
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+              garage_stock_floor_ids: ['floor-hall'],
+            },
+            {
+              id: 'v01',
+              code: 'V01',
+              floor: 0,
+              floor_id: 'floor-hall',
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              price: '30000',
+              status: 'available',
+            },
+            {
+              id: 's2',
+              code: 'S2-01',
+              floor: -2,
+              floor_id: 'floor-s2',
+              floor_kind: 'garage',
+              is_garage: true,
+              area_m2: null,
+              price: '28000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    expect(screen.getByRole('checkbox', { name: 'Selecionar vaga V01' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Selecionar vaga S2-01' })).not.toBeInTheDocument()
+  })
+
+  it('hides a stock spot on another floor when the unit restricts the garage floor', async () => {
+    const user = userEvent.setup()
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'hab',
+              code: '201',
+              floor: 2,
+              floor_id: 'floor-2',
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+              garage_floor_id: 'floor-hall',
+              garage_stock_floor_ids: ['floor-hall', 'floor-s2'],
+            },
+            {
+              id: 'v01',
+              code: 'V01',
+              floor: 0,
+              floor_id: 'floor-hall',
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              price: '30000',
+              status: 'available',
+            },
+            {
+              id: 's2',
+              code: 'S2-01',
+              floor: -2,
+              floor_id: 'floor-s2',
+              floor_kind: 'garage',
+              is_garage: true,
+              area_m2: null,
+              price: '28000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    expect(screen.getByRole('checkbox', { name: 'Selecionar vaga V01' })).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Selecionar vaga S2-01' })).not.toBeInTheDocument()
+  })
+
+  it('shows an assigned spot as included and lets the broker add another free spot', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.createDraft).mockResolvedValue({
+      id: 91,
+      unit_id: 'hab',
+      client_id: null,
+      broker_id: 1,
+      status: 'proposal_draft',
+      expires_at: null,
+      draft_expires_at: '2026-07-10T21:20:00.000000Z',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'hab',
+              code: '201',
+              floor: 2,
+              floor_id: 'floor-2',
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+              garage_stock_floor_ids: ['floor-hall'],
+              assigned_garage_units: [{ id: 'v01', code: 'V01' }],
+            },
+            {
+              id: 'v01',
+              code: 'V01',
+              floor: 0,
+              floor_id: 'floor-hall',
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              private_area_m2: '12',
+              price: '30000',
+              status: 'available',
+            },
+            {
+              id: 'v02',
+              code: 'V02',
+              floor: 0,
+              floor_id: 'floor-hall',
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              price: '32000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    const included = screen.getByRole('checkbox', { name: 'Vaga V01 incluída' })
+    expect(included).toBeChecked()
+    expect(included).toBeDisabled()
+    expect(screen.getByText('Incluída')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Selecionar vaga V02' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => {
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', ['v02'])
+    })
+  })
+
+  it('offers pre-reserve on an unassigned garage and not on an assigned or unavailable one', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.createDraft).mockResolvedValue({
+      id: 92,
+      unit_id: 'v02',
+      client_id: null,
+      broker_id: 1,
+      status: 'proposal_draft',
+      expires_at: null,
+      draft_expires_at: '2026-07-10T21:20:00.000000Z',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: '201',
+              code: '201',
+              floor: 2,
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+              assigned_garage_units: [{ id: 'v01', code: 'V01' }],
+            },
+            {
+              id: 'v01',
+              code: 'V01',
+              floor: 0,
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              price: '15000',
+              status: 'available',
+            },
+            {
+              id: 'v02',
+              code: 'V02',
+              floor: 0,
+              floor_kind: 'hall',
+              is_garage: true,
+              floor_id: 'floor-hall',
+              garage_stock_floor_ids: ['floor-s1'],
+              area_m2: null,
+              price: '20000',
+              status: 'available',
+            },
+            {
+              id: 'v03',
+              code: 'V03',
+              floor: 0,
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              price: '15000',
+              status: 'sold',
+            },
+            {
+              id: 's1',
+              code: 'S1-01',
+              floor: -1,
+              floor_id: 'floor-s1',
+              floor_kind: 'garage',
+              is_garage: true,
+              area_m2: null,
+              price: '18000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Térreo/ }))
+
+    const freeCard = screen.getByText('V02').closest('[data-unit-status]')
+    const linkedCard = screen.getByText('V01').closest('[data-unit-status]')
+    const soldCard = screen.getByText('V03').closest('[data-unit-status]')
+
+    expect(freeCard).not.toBeNull()
+    expect(linkedCard).not.toBeNull()
+    expect(soldCard).not.toBeNull()
+
+    expect(within(freeCard as HTMLElement).getByRole('button', { name: 'Reservar' })).toBeInTheDocument()
+    expect(within(linkedCard as HTMLElement).queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
+    expect(within(linkedCard as HTMLElement).getByText('Vinculada à 201')).toBeInTheDocument()
+    expect(within(soldCard as HTMLElement).queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
+
+    await user.click(within(freeCard as HTMLElement).getByRole('button', { name: 'Reservar' }))
+
+    expect(screen.queryByRole('heading', { name: 'Vagas de garagem' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('v02', [])
     })
   })
 

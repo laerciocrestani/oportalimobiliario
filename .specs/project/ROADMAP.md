@@ -52,6 +52,7 @@
 | reservation-kanban-queue | done | done | done | done |
 | reservation-kanban-post-proposal | done | done | done | done |
 | reservation-witness-permission | done | — | done | done |
+| building-floor-structure | done | done | done | done |
 
 ## Próximos passos (pós-MVP v1)
 
@@ -70,3 +71,4 @@
 - ~~Policies Spatie granulares por permission~~ → feature `builder-team` **done**
 - ~~`schedule:work` ou cron em produção para expiração de reservations~~ **done** (serviço Docker `scheduler`; produção: mesmo processo ou cron `schedule:run`)
 - Deploy `diadimoveis.com.br` (REQ-SUB-012) — **adiado**
+- **`building-floor-structure`:** T1–T13 commitadas. Hall no 0, `units.role`, estoque e venda avulsa.

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Api\Builder;
 
 use App\Enums\BuildingCategory;
 use App\Enums\CeilingType;
+use App\Enums\FloorKind;
 use App\Enums\FlooringType;
 use App\Enums\OpeningType;
 use App\Enums\PriceMode;
 use App\Enums\SolarPosition;
 use App\Enums\SunPeriod;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Building;
@@ -35,6 +37,7 @@ use Illuminate\Validation\ValidationException;
  * @see REQ-WIZ-011
  * @see REQ-WIZ-015
  * @see REQ-WZR-010
+ * @see REQ-PAV-006
  */
 class BuildingController extends Controller
 {
@@ -232,6 +235,16 @@ class BuildingController extends Controller
             $this->assertPriceModeCanChange($building);
         }
 
+        if (array_key_exists('category', $data)) {
+            $target = $data['category'] instanceof BuildingCategory
+                ? $data['category']
+                : BuildingCategory::from((string) $data['category']);
+
+            if ($target !== $building->category) {
+                $this->assertCategoryCanChange($building, $target);
+            }
+        }
+
         $wasPublished = (bool) $building->published;
         $oldValues = $building->only(array_keys($data));
 
@@ -259,6 +272,47 @@ class BuildingController extends Controller
                 $building->fresh(['amenities']) ?? $building,
             ),
         );
+    }
+
+    private function assertCategoryCanChange(Building $building, BuildingCategory $target): void
+    {
+        $blocked = match ($target) {
+            BuildingCategory::Mixed => false,
+            BuildingCategory::Commercial => $this->buildingHasFloorKind($building, FloorKind::Residential),
+            BuildingCategory::Residential => $this->buildingHasFloorKind($building, FloorKind::Commercial)
+                || $this->buildingHasHallShop($building),
+        };
+
+        if (! $blocked) {
+            return;
+        }
+
+        $message = $target === BuildingCategory::Commercial
+            ? 'Não é possível trocar para comercial enquanto existir pavimento residencial.'
+            : 'Não é possível trocar para residencial enquanto existir pavimento comercial ou loja no hall.';
+
+        throw ValidationException::withMessages([
+            'category' => $message,
+        ]);
+    }
+
+    private function buildingHasFloorKind(Building $building, FloorKind $kind): bool
+    {
+        return $building->towers()
+            ->whereHas('floors', function ($query) use ($kind): void {
+                $query->where('kind', $kind);
+            })
+            ->exists();
+    }
+
+    private function buildingHasHallShop(Building $building): bool
+    {
+        return $building->units()
+            ->where('role', UnitRole::Habitable)
+            ->whereHas('floorRecord', function ($query): void {
+                $query->where('kind', FloorKind::Hall);
+            })
+            ->exists();
     }
 
     private function assertPriceModeCanChange(Building $building): void

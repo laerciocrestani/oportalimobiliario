@@ -56,6 +56,7 @@ use App\Http\Controllers\Api\Builder\TeamMemberController;
 use App\Http\Controllers\Api\Builder\TenantBrokerInviteLinkController;
 use App\Http\Controllers\Api\Builder\TowerController;
 use App\Http\Controllers\Api\Builder\UnitController;
+use App\Http\Controllers\Api\Builder\UnitGarageController;
 use App\Http\Controllers\Api\Public\BrokerAccessRequestController as PublicBrokerAccessRequestController;
 use App\Http\Controllers\Api\Public\BrokerAccountController as PublicBrokerAccountController;
 use App\Http\Controllers\Api\Public\BrokerEmailConfirmationController;
@@ -134,6 +135,7 @@ Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permiss
     Route::post('/buildings/{building}/generate-description', [BuildingDescriptionController::class, 'store']);
     Route::apiResource('buildings.towers', TowerController::class);
     Route::apiResource('buildings.units', UnitController::class);
+    Route::put('/units/{unit}/garage', [UnitGarageController::class, 'update']);
     Route::get('/buildings/{building}/media', [BuilderBuildingMediaController::class, 'index']);
     Route::post('/buildings/{building}/media', [BuilderBuildingMediaController::class, 'store']);
     Route::patch('/buildings/{building}/media/{media}', [BuilderBuildingMediaController::class, 'update']);

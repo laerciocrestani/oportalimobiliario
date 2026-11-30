@@ -62,9 +62,9 @@ TenantSeeder → RolePermissionSeeder → UserSeeder → InccIndexSeeder → Ame
 | `InccIndexSeeder` | Índice INCC-M global (fev–jul/2026, valores demo, `source=manual`) |
 | `AmenitySeeder` | Catálogo fechado de adicionais (água quente, piscina, academia, etc.) |
 | `BuildingSeeder` | Empreendimentos por tenant (publicados e rascunho) — fluxo legado |
-| `WizardBuildingSeeder` | **Residencial Bosque** (`residencial-bosque`) via `BuildingStructureService` + `BuildingUnitGridService`: endereço, defaults, adicionais, Torre A com subsolo/garagem, lojas no térreo, apartamentos clonados do andar 1, `price_base` + competência `2026-02-01`, publicado com `wizard_completed_at` |
+| `WizardBuildingSeeder` | **Residencial Bosque** (`residencial-bosque`), categoria mista, via `BuildingStructureService` + `BuildingUnitGridService`: hall no `0`, sem andar `1`, lojas `101`/`102`, vaga `V01`, apartamentos `201`/`301`, publicado |
 | `TowerSeeder` | Torres vinculadas aos buildings (pula Bosque / wizard concluído) |
-| `UnitSeeder` | Unidades com status variados; preenche `price_base` e `price_competence` para o cálculo INCC-M (pula Bosque); **por torre** cria subsolo `kind=garage` com vagas `S1-01`/`S1-02` |
+| `UnitSeeder` | Unidades com status variados; preenche `price_base` e `price_competence` para o cálculo INCC-M (pula Bosque); hall no `0`; **por torre** cria subsolo `kind=garage` com vagas `S1-01`/`S1-02` |
 | `BuildingMediaSeeder` | Mídias de capa e galeria |
 | `BrokerInviteSeeder` | Convites pendentes/aceitos |
 | `BuildingAccessSeeder` | Acesso do corretor demo a empreendimentos |
@@ -83,8 +83,9 @@ Slug `residencial-bosque`, tenant Alpha, **publicado**. Não passa por `TowerSee
 | Endereço | Av. Paulista, 1578 — Bela Vista, São Paulo/SP, CEP `01310100` |
 | Defaults | forro gesso, esquadria alumínio, piso porcelanato, solar norte, sol manhã |
 | Adicionais do prédio | piscina, academia, água quente |
-| Estrutura | Torre A, `reference_floor=1`: subsolo `-1` garagem, térreo `0` comercial, andares `1–3` residenciais (`floors_count=3`) |
-| Unidades | Vagas `S1-01`/`S1-02`; lojas `L01`/`L02`; aptos `101`/`102` (espelho), `201`/`202` (clone), `301`/`302` (exceção); competência `2026-02-01` |
+| Estrutura | Torre A, `reference_floor=2`: subsolo `-1` garagem, hall `0`, andares `2` e `3` residenciais. Sem andar `1` |
+| Unidades | Vagas `S1-01`/`S1-02`; lojas `101`/`102` e vaga `V01` no hall; aptos `201`/`202` e `301`/`302` (exceção no 3); competência `2026-02-01` |
+| Garagem | Estoque do hall aponta para o subsolo. A loja `101` nasce com `S1-01` presa |
 | Extra 301 | adicional `closet` (união com os do prédio); andar 3 `customized=true` |
 | Corretor demo | acesso a 101, 201, 301 e vaga `S1-01` |
 | Reserva demo | `101` reservada com vaga `S1-01` atrelada (`ReservationSeeder`) |

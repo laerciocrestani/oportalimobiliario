@@ -63,7 +63,7 @@ class E2eSeeder extends Seeder
             'tenant_id' => $tenant->id,
             'building_id' => $building->id,
             'code' => '101',
-            'floor' => 1,
+            'floor' => 0,
             'status' => UnitStatus::Available,
             'price' => 450000,
             'price_base' => 450000,

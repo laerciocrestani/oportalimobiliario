@@ -7,11 +7,16 @@
  * @see REQ-WIZ-009
  * @see REQ-WIZ-011
  * @see REQ-WIZ-015
+ * @see REQ-PAV-006
  */
+use App\Enums\BuildingCategory;
+use App\Enums\FloorKind;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Enums\UserActivityAction;
 use App\Models\Building;
 use App\Models\BuildingMedia;
+use App\Models\Floor;
 use App\Models\Tenant;
 use App\Models\Tower;
 use App\Models\Unit;
@@ -372,4 +377,135 @@ it('stores unit spec sheet and mirrors price into price_base', function () {
         ->assertJsonPath('property_position', 'front');
 
     expect($response->json('floor_id'))->not->toBeNull();
+});
+
+it('rejects commercial category when a residential floor exists', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'category' => BuildingCategory::Residential,
+    ]);
+    $tower = Tower::factory()->for($tenant)->for($building)->create();
+    $floor = Floor::factory()->for($tower)->create([
+        'number' => 2,
+        'kind' => FloorKind::Residential,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'category' => BuildingCategory::Commercial->value,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['category']);
+
+    expect($building->fresh()->category)->toBe(BuildingCategory::Residential)
+        ->and($floor->fresh()->kind)->toBe(FloorKind::Residential);
+});
+
+it('rejects residential category when a commercial floor exists', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'category' => BuildingCategory::Commercial,
+    ]);
+    $tower = Tower::factory()->for($tenant)->for($building)->create();
+    $floor = Floor::factory()->for($tower)->create([
+        'number' => 2,
+        'kind' => FloorKind::Commercial,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'category' => BuildingCategory::Residential->value,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['category']);
+
+    expect($building->fresh()->category)->toBe(BuildingCategory::Commercial)
+        ->and($floor->fresh()->kind)->toBe(FloorKind::Commercial);
+});
+
+it('rejects residential category when a hall floor has a habitable unit', function (BuildingCategory $category) {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'category' => $category,
+    ]);
+    $tower = Tower::factory()->for($tenant)->for($building)->create();
+    $hall = Floor::factory()->for($tower)->create([
+        'number' => 0,
+        'kind' => FloorKind::Hall,
+    ]);
+    Unit::factory()->for($tenant)->for($building)->create([
+        'tower_id' => $tower->id,
+        'floor_id' => $hall->id,
+        'floor' => 0,
+        'role' => UnitRole::Habitable,
+        'code' => '101',
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'category' => BuildingCategory::Residential->value,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['category']);
+
+    expect($building->fresh()->category)->toBe($category)
+        ->and($hall->fresh()->kind)->toBe(FloorKind::Hall);
+})->with([
+    'commercial' => BuildingCategory::Commercial,
+    'mixed' => BuildingCategory::Mixed,
+]);
+
+it('allows changing a residential building to mixed', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'category' => BuildingCategory::Residential,
+    ]);
+    $tower = Tower::factory()->for($tenant)->for($building)->create();
+    Floor::factory()->for($tower)->create([
+        'number' => 2,
+        'kind' => FloorKind::Residential,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'category' => BuildingCategory::Mixed->value,
+    ])
+        ->assertOk()
+        ->assertJsonPath('category', BuildingCategory::Mixed->value);
+
+    expect($building->fresh()->category)->toBe(BuildingCategory::Mixed);
+});
+
+it('requires authentication to update a building', function () {
+    $building = Building::factory()->create();
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'category' => BuildingCategory::Mixed->value,
+    ])->assertUnauthorized();
+});
+
+it('isolates building category updates between tenants', function () {
+    $alpha = Tenant::factory()->create();
+    $beta = Tenant::factory()->create();
+    $alphaUser = User::factory()->builder()->withBuilderPermissions()->for($alpha)->create();
+    $building = Building::factory()->for($beta)->create([
+        'category' => BuildingCategory::Residential,
+    ]);
+
+    Sanctum::actingAs($alphaUser);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'category' => BuildingCategory::Commercial->value,
+    ])->assertNotFound();
+
+    expect(Building::query()->withoutGlobalScope('tenant')->find($building->id)?->category)
+        ->toBe(BuildingCategory::Residential);
 });

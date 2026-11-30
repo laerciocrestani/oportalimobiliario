@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BuildingCategory;
 use App\Enums\FloorKind;
 use App\Enums\FloorUnitType;
 use App\Enums\UnitStatus;
@@ -9,28 +10,43 @@ use App\Models\Building;
 use App\Models\Floor;
 use App\Models\Tower;
 use App\Models\Unit;
+use App\Support\FloorStructureRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 /**
  * @see REQ-WIZ-004
  * @see REQ-WZR-002
  * @see REQ-WZR-003
+ * @see REQ-PAV-001
+ * @see REQ-PAV-003
+ * @see REQ-PAV-004
+ * @see REQ-PAV-005
+ * @see REQ-PAV-007
  */
 class BuildingStructureService
 {
+    public function __construct(
+        private readonly FloorGarageStockService $garageStock,
+    ) {}
+
     /**
      * @param  list<array{
      *     name: string,
      *     id?: string|null,
      *     floors_count?: int,
      *     reference_floor?: int|null,
-     *     floors?: list<array{number: int, kind: string|FloorKind}>
+     *     floors?: list<array{
+     *         number: int,
+     *         kind: string|FloorKind,
+     *         garage_floor_numbers?: list<int>
+     *     }>
      * }>  $towers
      */
     public function replace(Building $building, array $towers): Building
     {
-        $this->assertValidStructure($towers);
+        $this->assertValidStructure($building, $towers);
 
         DB::transaction(function () use ($building, $towers): void {
             $building->load(['towers.floors', 'towers.units.reservation']);
@@ -47,6 +63,7 @@ class BuildingStructureService
                         $tower->floors()->create($this->floorAttributes($floorData));
                     }
 
+                    $this->syncGarageStocks($tower, $floors);
                     $kept[] = (string) $tower->id;
 
                     continue;
@@ -55,6 +72,7 @@ class BuildingStructureService
                 $this->assertLockedFloorsKept($existing, $floors);
                 $existing->update($this->towerAttributes($towerData, $floors, $index));
                 $this->syncFloors($existing, $floors);
+                $this->syncGarageStocks($existing, $floors);
                 $kept[] = (string) $existing->id;
             }
 
@@ -89,8 +107,10 @@ class BuildingStructureService
      *     floors?: list<array{number: int, kind: string|FloorKind}>
      * }>  $towers
      */
-    private function assertValidStructure(array $towers): void
+    private function assertValidStructure(Building $building, array $towers): void
     {
+        $category = $this->buildingCategory($building);
+
         foreach ($towers as $towerIndex => $towerData) {
             if (! isset($towerData['floors'])) {
                 continue;
@@ -110,18 +130,89 @@ class BuildingStructureService
                 $numbers[$number] = true;
             }
 
-            if (! array_key_exists('reference_floor', $towerData) || $towerData['reference_floor'] === null) {
-                continue;
+            if (array_key_exists('reference_floor', $towerData) && $towerData['reference_floor'] !== null) {
+                $referenceFloor = (int) $towerData['reference_floor'];
+
+                if (! isset($numbers[$referenceFloor])) {
+                    throw ValidationException::withMessages([
+                        "towers.{$towerIndex}.reference_floor" => 'Reference floor must exist in the tower.',
+                    ]);
+                }
             }
 
-            $referenceFloor = (int) $towerData['reference_floor'];
+            $this->assertFloorPlan($towerIndex, $towerData['floors'], $category);
+        }
+    }
 
-            if (! isset($numbers[$referenceFloor])) {
+    /**
+     * @param  list<array{number: int, kind: string|FloorKind}>  $floors
+     */
+    private function assertFloorPlan(int $towerIndex, array $floors, BuildingCategory $category): void
+    {
+        $hasHall = false;
+
+        foreach ($floors as $floorIndex => $floorData) {
+            $number = (int) $floorData['number'];
+            $kind = $this->floorKind($floorData);
+
+            try {
+                FloorStructureRules::assertFloorNumber($number);
+            } catch (InvalidArgumentException) {
                 throw ValidationException::withMessages([
-                    "towers.{$towerIndex}.reference_floor" => 'Reference floor must exist in the tower.',
+                    "towers.{$towerIndex}.floors.{$floorIndex}.number" => 'O número 1 não é um pavimento válido.',
+                ]);
+            }
+
+            if ($number === 0 && $kind === FloorKind::Hall) {
+                $hasHall = true;
+            }
+
+            if (! in_array($kind, FloorStructureRules::allowedKinds($category, $number), true)) {
+                throw ValidationException::withMessages([
+                    "towers.{$towerIndex}.floors.{$floorIndex}.kind" => $this->floorKindMessage($number),
                 ]);
             }
         }
+
+        if (! $hasHall) {
+            throw ValidationException::withMessages([
+                "towers.{$towerIndex}.floors" => 'A torre deve ter o hall no pavimento 0.',
+            ]);
+        }
+    }
+
+    private function floorKindMessage(int $number): string
+    {
+        if ($number === 0) {
+            return 'O pavimento 0 deve ser o hall.';
+        }
+
+        if ($number < 0) {
+            return 'O subsolo deve ter finalidade garagem.';
+        }
+
+        return 'A finalidade não é permitida neste pavimento para a categoria do empreendimento.';
+    }
+
+    private function buildingCategory(Building $building): BuildingCategory
+    {
+        $category = $building->category;
+
+        if ($category instanceof BuildingCategory) {
+            return $category;
+        }
+
+        return BuildingCategory::from((string) $category);
+    }
+
+    /**
+     * @param  array{kind: string|FloorKind}  $floorData
+     */
+    private function floorKind(array $floorData): FloorKind
+    {
+        $kind = $floorData['kind'];
+
+        return $kind instanceof FloorKind ? $kind : FloorKind::from((string) $kind);
     }
 
     /**
@@ -138,9 +229,15 @@ class BuildingStructureService
             return $towerData['floors'];
         }
 
-        $floors = [];
+        $count = (int) $towerData['floors_count'];
+        $floors = [
+            [
+                'number' => 0,
+                'kind' => FloorKind::Hall,
+            ],
+        ];
 
-        for ($number = 1; $number <= (int) $towerData['floors_count']; $number++) {
+        for ($number = 2; $number <= $count + 1; $number++) {
             $floors[] = [
                 'number' => $number,
                 'kind' => FloorKind::Residential,
@@ -183,7 +280,7 @@ class BuildingStructureService
             'name' => $towerData['name'],
             'floors_count' => count(array_filter(
                 $floors,
-                fn (array $floor): bool => (int) $floor['number'] > 0,
+                fn (array $floor): bool => (int) $floor['number'] >= 2,
             )),
             'reference_floor' => $towerData['reference_floor'] ?? null,
             'sort_order' => $index,
@@ -197,8 +294,7 @@ class BuildingStructureService
     private function floorAttributes(array $floorData): array
     {
         $unitType = $floorData['unit_type'] ?? null;
-
-        return [
+        $attributes = [
             'number' => (int) $floorData['number'],
             'kind' => $floorData['kind'] instanceof FloorKind
                 ? $floorData['kind']
@@ -207,6 +303,12 @@ class BuildingStructureService
                 ? $unitType->value
                 : ($unitType === null || $unitType === '' ? null : FloorUnitType::from((string) $unitType)->value),
         ];
+
+        if (array_key_exists('not_sellable', $floorData)) {
+            $attributes['not_sellable'] = (bool) $floorData['not_sellable'];
+        }
+
+        return $attributes;
     }
 
     /**
@@ -250,6 +352,7 @@ class BuildingStructureService
                 $current->update([
                     'kind' => $attributes['kind'],
                     'unit_type' => $attributes['unit_type'],
+                    ...(array_key_exists('not_sellable', $attributes) ? ['not_sellable' => $attributes['not_sellable']] : []),
                 ]);
 
                 continue;
@@ -277,5 +380,30 @@ class BuildingStructureService
         }
 
         return $unit->reservation !== null;
+    }
+
+    /**
+     * @param  list<array{number: int, kind: string|FloorKind, garage_floor_numbers?: list<int>|null}>  $floors
+     */
+    private function syncGarageStocks(Tower $tower, array $floors): void
+    {
+        $persisted = $tower->floors()->get()->keyBy(
+            fn (Floor $floor): int => (int) $floor->number,
+        );
+
+        foreach ($floors as $floorData) {
+            $consumer = $persisted->get((int) $floorData['number']);
+
+            if (! $consumer instanceof Floor) {
+                continue;
+            }
+
+            $sourceNumbers = $floorData['garage_floor_numbers'] ?? [];
+
+            $this->garageStock->sync(
+                $consumer,
+                is_array($sourceNumbers) ? array_values($sourceNumbers) : [],
+            );
+        }
     }
 }

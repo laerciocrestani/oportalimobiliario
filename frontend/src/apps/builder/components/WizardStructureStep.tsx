@@ -119,6 +119,7 @@ export function WizardStructureStep() {
           priceMode: state.form.priceMode,
           inccIndices,
           singleTower: true,
+          category: state.form.category,
         }}
       >
         {hasStructure && selectedTower ? (

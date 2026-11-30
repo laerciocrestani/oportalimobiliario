@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\FloorKind;
+use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Models\Building;
 use App\Models\Floor;
@@ -23,6 +24,8 @@ class UnitFactory extends Factory
         return [
             'tenant_id' => Tenant::factory(),
             'building_id' => Building::factory(),
+            'role' => UnitRole::Habitable,
+            'no_garage' => false,
             'code' => strtoupper(fake()->bothify('??-###')),
             'floor' => fake()->numberBetween(1, 20),
             'area_m2' => $area = fake()->randomFloat(2, 40, 200),
@@ -97,6 +100,7 @@ class UnitFactory extends Factory
             $unit->forceFill([
                 'floor_id' => $floor->id,
                 'floor' => -1,
+                'role' => UnitRole::Garage,
                 'code' => $code ?? $unit->code,
                 'private_area_m2' => $unit->private_area_m2 ?? 12.5,
                 'area_m2' => null,

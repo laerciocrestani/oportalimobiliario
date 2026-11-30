@@ -4708,6 +4708,77 @@ components:
           nullable: true
         status:
           type: string
+        block:
+          type: object
+          nullable: true
+          description: Quadra do lote. Ausente na unidade vertical.
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        plot:
+          type: object
+          nullable: true
+          description: Terreno do lote. Ausente na unidade vertical.
+          properties:
+            area_m2:
+              type: string
+              nullable: true
+            frontage_m:
+              type: string
+              nullable: true
+            depth_m:
+              type: string
+              nullable: true
+            corner:
+              type: boolean
+        house:
+          type: object
+          nullable: true
+          description: Casa do lote. Presente só na forma casas com terreno.
+          properties:
+            category:
+              type: string
+              enum: [house, two_story, semi_detached]
+            built_area_m2:
+              type: string
+              nullable: true
+            bedrooms:
+              type: integer
+              nullable: true
+            suites:
+              type: integer
+              nullable: true
+            bathrooms:
+              type: integer
+              nullable: true
+            powder_rooms:
+              type: integer
+              nullable: true
+            balconies:
+              type: integer
+              nullable: true
+            parking_spaces:
+              type: integer
+              nullable: true
+              minimum: 1
+              maximum: 2
+            solar_position:
+              type: string
+              nullable: true
+            sun_period:
+              type: string
+              nullable: true
+            ceiling_type:
+              type: string
+              nullable: true
+            opening_type:
+              type: string
+              nullable: true
+            flooring_type:
+              type: string
+              nullable: true
         amenities:
           type: array
           items:

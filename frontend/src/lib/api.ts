@@ -443,6 +443,15 @@ export type Unit = {
   assigned_garage_units?: Array<{ id: string; code: string }>
   tower_id?: string
   tower?: Pick<Tower, 'id' | 'name'>
+  block_id?: string | null
+  block?: { id: string; name: string } | null
+  plot?: {
+    area_m2: string | null
+    frontage_m: string | null
+    depth_m: string | null
+    corner: boolean
+  } | null
+  house?: HouseSheet | null
   building?: Building
   reservation?: Reservation | null
   pre_hold?: UnitPreHold | null

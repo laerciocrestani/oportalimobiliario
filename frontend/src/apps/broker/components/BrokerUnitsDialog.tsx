@@ -16,12 +16,12 @@ import {
   bedroomSummary,
   floorPriceSummary,
   floorStockSummary,
-  floorTitle,
   groupUnitsByFloor,
+  rowTitle,
   type BrokerFloorRow,
 } from '@/apps/broker/lib/broker-floor-rows'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
-import { brokerApi, ApiRequestError, type FloorKind, type GarageUnit, type Unit } from '@/lib/api'
+import { brokerApi, ApiRequestError, type FloorKind, type GarageUnit, type HouseCategoryKind, type Unit } from '@/lib/api'
 import {
   formatListedPrice,
   formatPriceCompetence,
@@ -46,6 +46,35 @@ type BrokerUnitsDialogProps = {
 
 function isGarageUnit(unit: Unit): boolean {
   return unit.is_garage === true
+}
+
+function isLot(unit: Unit): boolean {
+  return unit.block_id != null || unit.block != null
+}
+
+const HOUSE_CATEGORY_LABEL: Record<HouseCategoryKind, string> = {
+  house: 'Casa',
+  two_story: 'Sobrado',
+  semi_detached: 'Geminada',
+}
+
+function lotCaption(unit: Unit): string | null {
+  if (!isLot(unit)) {
+    return null
+  }
+
+  const frontage = Number(unit.plot?.frontage_m)
+  const parking = unit.house?.parking_spaces
+  const parts = [
+    unit.house?.category ? HOUSE_CATEGORY_LABEL[unit.house.category] : null,
+    Number.isFinite(frontage) && frontage > 0
+      ? `frente ${frontage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m`
+      : null,
+    parking != null && parking > 0 ? `${parking} ${parking === 1 ? 'vaga' : 'vagas'}` : null,
+    unit.plot?.corner ? 'esquina' : null,
+  ].filter((part): part is string => Boolean(part))
+
+  return parts.length > 0 ? parts.join(' · ') : null
 }
 
 function garageOwnerCodes(units: Unit[]): Map<string, string> {
@@ -399,6 +428,7 @@ function UnitFloorCard({
     private_area_m2: unit.private_area_m2,
     area_m2: unit.area_m2,
   })
+  const caption = lotCaption(unit)
   const competence = formatPriceCompetence(unit.price_competence)
 
   return (
@@ -408,6 +438,7 @@ function UnitFloorCard({
       className={cn('flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left', UNIT_CARD_TONE[tone])}
     >
       <span className="text-sm font-bold tabular-nums">{unit.code}</span>
+      {caption ? <span className="text-xs text-muted-foreground">{caption}</span> : null}
       {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
       <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(unit.price)}</span>
       {area ? <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{area}</span> : null}
@@ -558,7 +589,7 @@ export function BrokerUnitsDialog({
   function handlePreReserveClick(unit: Unit) {
     setError(null)
 
-    if (unit.no_garage || isGarageUnit(unit)) {
+    if (isLot(unit) || unit.no_garage || isGarageUnit(unit)) {
       void submitDraft(unit, [])
       return
     }
@@ -695,7 +726,7 @@ export function BrokerUnitsDialog({
                 <FloorMapRow
                   key={row.key}
                   row={row}
-                  title={showTowerName && row.towerName ? `${row.towerName} · ${floorTitle(row.floor, row.kind)}` : floorTitle(row.floor, row.kind)}
+                  title={rowTitle(row, showTowerName)}
                   showBedrooms={showBedrooms}
                   expanded={openFloorKey === row.key}
                   priceMode={building?.price_mode}

@@ -54,6 +54,10 @@ class ReservationGarageService
     {
         $requestedIds = $this->normalizeIds($garageUnitIds);
 
+        if ($primaryUnit->block_id !== null && $requestedIds !== []) {
+            abort(422, 'Lote não recebe vaga de garagem.');
+        }
+
         if ($primaryUnit->relationLoaded('floorRecord') === false) {
             $primaryUnit->load('floorRecord');
         }
@@ -78,6 +82,10 @@ class ReservationGarageService
             abort(422, 'Esta unidade não entra na comercialização.');
         }
 
+        if ($primary->block_id !== null) {
+            return [$primary, collect()];
+        }
+
         if ($primary->isGarage()) {
             $this->assertStandaloneGarage($primary, $requestedIds);
 
@@ -94,7 +102,7 @@ class ReservationGarageService
      */
     public function allowedGarageIds(Unit $primary): array
     {
-        if ($primary->isGarage() || $primary->no_garage) {
+        if ($primary->isGarage() || $primary->no_garage || $primary->block_id !== null) {
             return [];
         }
 
@@ -274,7 +282,7 @@ class ReservationGarageService
 
     private function shouldUnionAssignments(Unit $unit): bool
     {
-        return ! $unit->isGarage() && ! $unit->no_garage;
+        return ! $unit->isGarage() && ! $unit->no_garage && $unit->block_id === null;
     }
 
     /**

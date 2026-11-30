@@ -801,6 +801,8 @@ export function HouseAndLotPage() {
                     areaM2: lot.areaM2,
                     status: lot.status,
                     locked: lot.locked,
+                    bedrooms: lot.house.bedrooms,
+                    bathrooms: lot.house.bathrooms,
                   })),
                 }))}
                 canPaste={clipboard !== null}

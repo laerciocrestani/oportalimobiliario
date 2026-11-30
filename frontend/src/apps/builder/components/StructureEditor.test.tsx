@@ -268,6 +268,42 @@ describe('StructureEditor', () => {
     expect(screen.queryByRole('switch', { name: 'Sem unidade de garagem' })).not.toBeInTheDocument()
   })
 
+  it('shows sem vaga checked when the saved unit has no garage', async () => {
+    const user = userEvent.setup()
+    const [tower] = stacksFromBuilding({
+      towers: [
+        {
+          id: 'tower-1',
+          name: 'Torre A',
+          sort_order: 0,
+          floors: [
+            { id: 'floor-0', tower_id: 'tower-1', number: 0, kind: 'hall' },
+            { id: 'floor-2', tower_id: 'tower-1', number: 2, kind: 'residential' },
+          ],
+          units: [
+            {
+              id: 'unit-201',
+              code: '201',
+              floor: 2,
+              role: 'habitable',
+              no_garage: true,
+              tower_id: 'tower-1',
+              area_m2: '72.50',
+              price: null,
+              status: 'available',
+            },
+          ],
+        },
+      ],
+      units: [],
+    } as unknown as Building)
+
+    render(<StructureEditorHarness initialTowers={[tower]} />)
+    await user.click(screen.getByRole('button', { name: '2º pavimento' }))
+
+    expect(screen.getByRole('switch', { name: 'Sem unidade de garagem' })).toBeChecked()
+  })
+
   it('clears assigned spots when the unit is marked sem vaga', async () => {
     const user = userEvent.setup()
     render(<StructureEditorHarness />)
@@ -303,42 +339,6 @@ describe('StructureEditor', () => {
 
     expect(within(attached).getByRole('checkbox', { name: 'S1-01' })).toBeChecked()
     expect(attached).toHaveAttribute('data-assigned-codes', 'S1-01')
-  })
-
-  it('shows sem vaga checked when the saved unit has no garage', async () => {
-    const user = userEvent.setup()
-    const [tower] = stacksFromBuilding({
-      towers: [
-        {
-          id: 'tower-1',
-          name: 'Torre A',
-          sort_order: 0,
-          floors: [
-            { id: 'floor-0', tower_id: 'tower-1', number: 0, kind: 'hall' },
-            { id: 'floor-2', tower_id: 'tower-1', number: 2, kind: 'residential' },
-          ],
-          units: [
-            {
-              id: 'unit-201',
-              code: '201',
-              floor: 2,
-              role: 'habitable',
-              no_garage: true,
-              tower_id: 'tower-1',
-              area_m2: '72.50',
-              price: null,
-              status: 'available',
-            },
-          ],
-        },
-      ],
-      units: [],
-    } as unknown as Building)
-
-    render(<StructureEditorHarness initialTowers={[tower]} />)
-    await user.click(screen.getByRole('button', { name: /2º pavimento/ }))
-
-    expect(screen.getByRole('switch', { name: 'Sem unidade de garagem' })).toBeChecked()
   })
 
   it('lists only stock floors in the restrict control', async () => {

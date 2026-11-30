@@ -1,9 +1,48 @@
-import { useState } from 'react'
+import { useState, type ComponentType, type SVGProps } from 'react'
 import { Link } from 'react-router-dom'
+import { Building2Icon, HomeIcon, LandPlotIcon } from 'lucide-react'
 import { BuildingWizardPage } from '@/apps/builder/BuildingWizardPage'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import { cn } from '@/lib/utils'
+
+type FormIcon = ComponentType<SVGProps<SVGSVGElement>>
+
+type FormChoice = {
+  title: string
+  description: string
+  icon: FormIcon
+  action: 'vertical' | { to: string }
+}
+
+const choices: FormChoice[] = [
+  {
+    title: 'Edifício',
+    description: 'Torres, pavimentos e unidades.',
+    icon: Building2Icon,
+    action: 'vertical',
+  },
+  {
+    title: 'Loteamento',
+    description: 'Quadras simples ou duplas, com um lote por item.',
+    icon: LandPlotIcon,
+    action: { to: '/buildings/new/subdivision' },
+  },
+  {
+    title: 'Casas com terreno',
+    description: 'A casa e o terreno são vendidos juntos.',
+    icon: HomeIcon,
+    action: { to: '/buildings/new/houses' },
+  },
+]
 
 export function NewBuildingPage() {
   const [vertical, setVertical] = useState(false)
@@ -15,45 +54,35 @@ export function NewBuildingPage() {
   return (
     <BuilderDashboardShell title="Novo empreendimento">
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Edifício</CardTitle>
-            <CardDescription>Torres, pavimentos e unidades.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button type="button" onClick={() => setVertical(true)}>
-              Edifício
-            </Button>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Loteamento</CardTitle>
-            <CardDescription>Quadras simples ou duplas, com um lote por item.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link
-              to="/buildings/new/subdivision"
-              className="inline-flex h-8 items-center justify-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground"
+        {choices.map((choice) => {
+          const Icon = choice.icon
+
+          return (
+            <Empty
+              key={choice.title}
+              className="h-full border bg-card transition-colors hover:bg-muted/40"
             >
-              Loteamento
-            </Link>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Casas com terreno</CardTitle>
-            <CardDescription>A casa e o terreno são vendidos juntos.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link
-              to="/buildings/new/houses"
-              className="inline-flex h-8 items-center justify-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground"
-            >
-              Casas com terreno
-            </Link>
-          </CardContent>
-        </Card>
+              <EmptyHeader>
+                <EmptyMedia variant="icon" className="size-12 rounded-xl [&_svg:not([class*='size-'])]:size-6">
+                  <Icon aria-hidden />
+                </EmptyMedia>
+                <EmptyTitle className="text-base">{choice.title}</EmptyTitle>
+                <EmptyDescription>{choice.description}</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                {choice.action === 'vertical' ? (
+                  <Button type="button" onClick={() => setVertical(true)}>
+                    {choice.title}
+                  </Button>
+                ) : (
+                  <Link to={choice.action.to} className={cn(buttonVariants())}>
+                    {choice.title}
+                  </Link>
+                )}
+              </EmptyContent>
+            </Empty>
+          )
+        })}
       </div>
     </BuilderDashboardShell>
   )

@@ -54,6 +54,22 @@ export type PublicAmenity = {
   active: boolean
 }
 
+export type PublicLotPlot = {
+  area_m2: string | null
+  frontage_m: string | null
+  depth_m: string | null
+  corner: boolean
+}
+
+export type PublicLotHouse = {
+  category: 'house' | 'two_story' | 'semi_detached'
+  built_area_m2?: string | null
+  bedrooms?: number | null
+  suites?: number | null
+  bathrooms?: number | null
+  parking_spaces?: number | null
+}
+
 export type PublicUnit = {
   id: number
   code: string
@@ -69,6 +85,9 @@ export type PublicUnit = {
   price_incc_current?: string | null
   status: string
   amenities?: PublicAmenity[]
+  block?: { id: string; name: string } | null
+  plot?: PublicLotPlot | null
+  house?: PublicLotHouse | null
 }
 
 export type PublicBuildingDetail = PublicBuildingListItem & {

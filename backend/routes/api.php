@@ -36,9 +36,10 @@ use App\Http\Controllers\Api\Builder\BuildingRequestController as BuilderBuildin
 use App\Http\Controllers\Api\Builder\BuildingStructureController;
 use App\Http\Controllers\Api\Builder\BuildingUnitGridController;
 use App\Http\Controllers\Api\Builder\CepController;
-use App\Http\Controllers\Api\Builder\InccIndexController as BuilderInccIndexController;
 use App\Http\Controllers\Api\Builder\ContractIssueController;
 use App\Http\Controllers\Api\Builder\ContractTemplateController;
+use App\Http\Controllers\Api\Builder\HouseAndLotStructureController;
+use App\Http\Controllers\Api\Builder\InccIndexController as BuilderInccIndexController;
 use App\Http\Controllers\Api\Builder\ProposalIssueController;
 use App\Http\Controllers\Api\Builder\ReservationAttachmentController as BuilderReservationAttachmentController;
 use App\Http\Controllers\Api\Builder\ReservationContractSignedController as BuilderReservationContractSignedController;
@@ -52,6 +53,7 @@ use App\Http\Controllers\Api\Builder\ReservationProposalController as BuilderRes
 use App\Http\Controllers\Api\Builder\ReservationTimelineController as BuilderReservationTimelineController;
 use App\Http\Controllers\Api\Builder\ReservationWitnessController as BuilderReservationWitnessController;
 use App\Http\Controllers\Api\Builder\SignatureSettingsController;
+use App\Http\Controllers\Api\Builder\SubdivisionStructureController;
 use App\Http\Controllers\Api\Builder\TeamMemberController;
 use App\Http\Controllers\Api\Builder\TenantBrokerInviteLinkController;
 use App\Http\Controllers\Api\Builder\TowerController;
@@ -131,6 +133,10 @@ Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permiss
     Route::get('/incc-indices', [BuilderInccIndexController::class, 'index']);
     Route::apiResource('buildings', BuildingController::class);
     Route::put('/buildings/{building}/structure', [BuildingStructureController::class, 'update']);
+    Route::get('/buildings/{building}/lots', [SubdivisionStructureController::class, 'show']);
+    Route::put('/buildings/{building}/lots', [SubdivisionStructureController::class, 'update']);
+    Route::get('/buildings/{building}/houses', [HouseAndLotStructureController::class, 'show']);
+    Route::put('/buildings/{building}/houses', [HouseAndLotStructureController::class, 'update']);
     Route::put('/buildings/{building}/unit-grid', [BuildingUnitGridController::class, 'update']);
     Route::post('/buildings/{building}/generate-description', [BuildingDescriptionController::class, 'store']);
     Route::apiResource('buildings.towers', TowerController::class);

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Building;
 use App\Models\Tower;
 use App\Models\Unit;
+use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
@@ -41,6 +42,7 @@ class TowerController extends Controller
     public function store(Request $request, Building $building): JsonResponse
     {
         $this->authorize('create', Tower::class);
+        app(BuildingFormGuard::class)->assertVerticalStructure($building);
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],

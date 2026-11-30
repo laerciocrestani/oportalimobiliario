@@ -47,6 +47,9 @@ class UnitController extends Controller
                 'amenities' => fn ($query) => $query->orderBy('name'),
                 'floorRecord.stockLinks',
                 'garageAssignments.garageUnit',
+                'plot',
+                'house',
+                'block',
                 'reservation.client',
                 'reservation.garageUnits',
             ])

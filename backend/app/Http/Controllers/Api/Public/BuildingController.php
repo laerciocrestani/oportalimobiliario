@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\Building;
+use App\Models\Unit;
 use App\Support\AmenityPresentation;
 use App\Support\BuilderContact;
 use App\Support\PublicBuildingList;
+use App\Support\UnitLotSheet;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -40,8 +42,14 @@ class BuildingController extends Controller
             'units' => fn ($query) => $query
                 ->where('status', 'available')
                 ->forSale()
-                ->with(['amenities' => fn ($amenities) => $amenities->orderBy('name')]),
+                ->with([
+                    'amenities' => fn ($amenities) => $amenities->orderBy('name'),
+                    'plot',
+                    'house',
+                    'block',
+                ]),
         ]);
+        $building->units->each(fn (Unit $unit) => UnitLotSheet::expose($unit, $building));
         AmenityPresentation::decorateBuilding($building);
         $builder = BuilderContact::for($building);
         $building->unsetRelation('tenant');

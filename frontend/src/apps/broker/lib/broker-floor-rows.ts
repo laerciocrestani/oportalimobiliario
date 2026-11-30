@@ -5,6 +5,7 @@ export type BrokerFloorRow = {
   key: string
   towerId: string | null
   towerName: string | null
+  blockName: string | null
   floor: number | null
   kind: FloorKind | null
   units: Unit[]
@@ -18,13 +19,28 @@ function towerIdOf(unit: Unit): string | null {
   return unit.tower?.id ?? unit.tower_id ?? null
 }
 
+function blockIdOf(unit: Unit): string | null {
+  const id = unit.block?.id ?? unit.block_id
+
+  return id == null || id === '' ? null : id
+}
+
+function blockNameOf(unit: Unit): string | null {
+  if (blockIdOf(unit) == null) {
+    return null
+  }
+
+  return unit.block?.name ?? 'Quadra'
+}
+
 export function groupUnitsByFloor(units: Unit[]): BrokerFloorRow[] {
   const groups = new Map<string, BrokerFloorRow>()
 
   for (const unit of units) {
     const towerId = towerIdOf(unit)
     const lane = laneOf(unit)
-    const key = `${towerId ?? ''}:${unit.floor ?? 'none'}:${lane}`
+    const blockId = blockIdOf(unit)
+    const key = blockId != null ? `block:${blockId}` : `${towerId ?? ''}:${unit.floor ?? 'none'}:${lane}`
     const existing = groups.get(key)
 
     if (existing) {
@@ -39,6 +55,7 @@ export function groupUnitsByFloor(units: Unit[]): BrokerFloorRow[] {
       key,
       towerId,
       towerName: unit.tower?.name ?? null,
+      blockName: blockNameOf(unit),
       floor: unit.floor,
       kind: lane === 'garage' ? 'garage' : unit.floor_kind && unit.floor_kind !== 'garage' ? unit.floor_kind : null,
       units: [unit],
@@ -51,6 +68,10 @@ export function groupUnitsByFloor(units: Unit[]): BrokerFloorRow[] {
       units: row.units.toSorted((left, right) => left.code.localeCompare(right.code, 'pt-BR', { numeric: true })),
     }))
     .toSorted((left, right) => {
+      if (left.blockName && right.blockName && left.blockName !== right.blockName) {
+        return left.blockName.localeCompare(right.blockName, 'pt-BR')
+      }
+
       const tower = (left.towerName ?? '').localeCompare(right.towerName ?? '', 'pt-BR')
       if (tower !== 0) {
         return tower
@@ -80,6 +101,19 @@ export function groupUnitsByFloor(units: Unit[]): BrokerFloorRow[] {
     })
 }
 
+export function rowTitle(
+  row: Pick<BrokerFloorRow, 'blockName' | 'towerName' | 'floor' | 'kind'>,
+  showTowerName: boolean,
+): string {
+  if (row.blockName) {
+    return row.blockName
+  }
+
+  const floor = floorTitle(row.floor, row.kind)
+
+  return showTowerName && row.towerName ? `${row.towerName} · ${floor}` : floor
+}
+
 export function floorTitle(floor: number | null, kind: FloorKind | null): string {
   if (floor == null) {
     return kind === 'garage' ? 'Garagem' : 'Sem andar'
@@ -96,9 +130,19 @@ export function floorTitle(floor: number | null, kind: FloorKind | null): string
   return `${floor}º andar`
 }
 
+function bedroomCount(unit: Unit): number | null {
+  const count = unit.bedrooms ?? unit.house?.bedrooms ?? null
+
+  return count != null && count > 0 ? count : null
+}
+
 export function bedroomSummary(units: Unit[]): string | null {
   const counts = [...new Set(
-    units.flatMap((unit) => (unit.bedrooms != null && unit.bedrooms > 0 ? [unit.bedrooms] : [])),
+    units.flatMap((unit) => {
+      const count = bedroomCount(unit)
+
+      return count == null ? [] : [count]
+    }),
   )].toSorted((left, right) => left - right)
 
   if (counts.length === 0) {

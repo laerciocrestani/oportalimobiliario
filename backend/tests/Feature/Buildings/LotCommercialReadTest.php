@@ -1,0 +1,176 @@
+<?php
+
+/**
+ * @see REQ-FORMA-016
+ * @see REQ-FORMA-019
+ * @see REQ-FORMA-020
+ */
+
+use App\Enums\BuildingForm;
+use App\Enums\HouseCategory;
+use App\Models\Block;
+use App\Models\BrokerTenant;
+use App\Models\Building;
+use App\Models\BuildingAccess;
+use App\Models\Reservation;
+use App\Models\ReservationProposal;
+use App\Models\Tenant;
+use App\Models\Unit;
+use App\Models\UnitHouse;
+use App\Models\UnitPlot;
+use App\Models\User;
+use App\Services\ContractVariableResolver;
+use App\Services\ReservationGarageService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+function sellableLot(Building $building, Tenant $tenant): Unit
+{
+    $block = Block::factory()->for($tenant)->for($building)->create(['name' => 'Quadra A']);
+    $lot = Unit::factory()->for($tenant)->for($building)->create([
+        'tower_id' => null,
+        'block_id' => $block->id,
+        'code' => '1',
+        'floor' => null,
+        'area_m2' => 360,
+        'private_area_m2' => 360,
+        'price' => 480000,
+        'price_base' => 480000,
+        'status' => 'available',
+    ]);
+    UnitPlot::factory()->for($tenant)->for($lot)->create([
+        'area_m2' => 360,
+        'frontage_m' => 12,
+        'depth_m' => 30,
+        'corner' => true,
+    ]);
+    UnitHouse::factory()->for($tenant)->for($lot)->create([
+        'category' => HouseCategory::SemiDetached,
+        'built_area_m2' => 92,
+        'bedrooms' => 3,
+        'parking_spaces' => 2,
+    ]);
+
+    return $lot;
+}
+
+it('publishes the lot with the land sheet and the house sheet', function () {
+    $tenant = Tenant::factory()->create();
+    $subdivision = Building::factory()->for($tenant)->published()->create([
+        'form' => BuildingForm::Subdivision,
+        'name' => 'Loteamento das Palmeiras',
+    ]);
+    $houses = Building::factory()->for($tenant)->published()->create([
+        'form' => BuildingForm::HouseAndLot,
+        'name' => 'Casas do Parque',
+    ]);
+    sellableLot($subdivision, $tenant);
+    sellableLot($houses, $tenant);
+
+    $this->getJson("/api/public/buildings/{$subdivision->slug}")
+        ->assertOk()
+        ->assertJsonPath('units.0.plot.frontage_m', '12.00')
+        ->assertJsonPath('units.0.plot.corner', true)
+        ->assertJsonPath('units.0.block.name', 'Quadra A')
+        ->assertJsonMissingPath('units.0.house');
+
+    $this->getJson("/api/public/buildings/{$houses->slug}")
+        ->assertOk()
+        ->assertJsonPath('units.0.house.category', 'semi_detached')
+        ->assertJsonPath('units.0.house.parking_spaces', 2)
+        ->assertJsonPath('units.0.house.bedrooms', 3)
+        ->assertJsonPath('units.0.price_base', '480000.00');
+});
+
+it('keeps a vertical unit without a lot sheet', function () {
+    $tenant = Tenant::factory()->create();
+    $building = Building::factory()->for($tenant)->published()->create();
+    Unit::factory()->for($tenant)->for($building)->create([
+        'code' => '101',
+        'status' => 'available',
+    ]);
+
+    $this->getJson("/api/public/buildings/{$building->slug}")
+        ->assertOk()
+        ->assertJsonPath('units.0.code', '101')
+        ->assertJsonMissingPath('units.0.plot')
+        ->assertJsonMissingPath('units.0.house')
+        ->assertJsonMissingPath('units.0.block');
+});
+
+it('shows the lot to the broker with the sheets and without garage stock', function () {
+    $tenant = Tenant::factory()->create();
+    $broker = User::factory()->broker()->create();
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    sellableLot($building, $tenant);
+
+    BrokerTenant::factory()->create([
+        'tenant_id' => $tenant->id,
+        'broker_id' => $broker->id,
+    ]);
+    BuildingAccess::factory()->create([
+        'tenant_id' => $tenant->id,
+        'broker_id' => $broker->id,
+        'building_id' => $building->id,
+    ]);
+
+    Sanctum::actingAs($broker);
+
+    $this->getJson('/api/broker/units')
+        ->assertOk()
+        ->assertJsonPath('0.code', '1')
+        ->assertJsonPath('0.block.name', 'Quadra A')
+        ->assertJsonPath('0.plot.area_m2', '360.00')
+        ->assertJsonPath('0.house.category', 'semi_detached')
+        ->assertJsonPath('0.house.parking_spaces', 2)
+        ->assertJsonPath('0.assigned_garage_units', []);
+});
+
+it('keeps the sold price on the lot and describes the house without a garage spot', function () {
+    $tenant = Tenant::factory()->create();
+    $broker = User::factory()->broker()->create();
+    $building = Building::factory()->for($tenant)->create([
+        'form' => BuildingForm::HouseAndLot,
+        'name' => 'Casas do Parque',
+    ]);
+    $lot = sellableLot($building, $tenant);
+    $reservation = Reservation::factory()->for($tenant)->create([
+        'unit_id' => $lot->id,
+        'broker_id' => $broker->id,
+    ]);
+    ReservationProposal::factory()->create([
+        'reservation_id' => $reservation->id,
+        'land_value' => 90000,
+    ]);
+
+    $values = (new ContractVariableResolver)->systemValues($reservation->fresh());
+
+    expect($values['preco_final'])->toContain('480.000')
+        ->and($values['preco_final'])->not->toContain('90.000')
+        ->and($values['valor_terreno'])->toContain('90.000')
+        ->and($values['codigo_unidade'])->toBe('1')
+        ->and($values['descricao_imovel'])->toContain('lote nº 1')
+        ->and($values['descricao_imovel'])->toContain('2 vagas')
+        ->and($values['dados_unidade'])->toContain('Quadra A')
+        ->and($values['dados_unidade'])->toContain('Geminada')
+        ->and($values['vagas_garagem'])->toBe('2 vagas')
+        ->and($values['box'])->toBe('');
+});
+
+it('rejects a garage choice for a lot', function () {
+    $tenant = Tenant::factory()->create();
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::Subdivision]);
+    $lot = sellableLot($building, $tenant);
+
+    expect(fn () => app(ReservationGarageService::class)->lockPrimaryAndGarages($lot, [(string) Str::uuid()]))
+        ->toThrow(HttpException::class, 'Lote não recebe vaga de garagem.');
+
+    [$primary, $garages] = DB::transaction(
+        fn () => app(ReservationGarageService::class)->lockPrimaryAndGarages($lot->fresh(), []),
+    );
+
+    expect($primary->id)->toBe($lot->id)
+        ->and($garages)->toBeEmpty();
+});

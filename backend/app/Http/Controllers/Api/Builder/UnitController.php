@@ -14,6 +14,7 @@ use App\Models\Building;
 use App\Models\Tower;
 use App\Models\Unit;
 use App\Services\AmenityAssignmentService;
+use App\Services\BuildingFormGuard;
 use App\Services\UnitFloorBackfill;
 use App\Services\UserActivityCatalog;
 use App\Support\AmenityPresentation;
@@ -57,6 +58,7 @@ class UnitController extends Controller
     public function store(Request $request, Building $building, AmenityAssignmentService $amenities): JsonResponse
     {
         $this->authorize('create', Unit::class);
+        app(BuildingFormGuard::class)->assertVerticalStructure($building);
 
         $data = $request->validate([
             'tower_id' => ['required', 'uuid', Rule::exists('towers', 'id')->where('building_id', $building->id)],
@@ -101,6 +103,7 @@ class UnitController extends Controller
     public function update(Request $request, Building $building, Unit $unit, AmenityAssignmentService $amenities): JsonResponse
     {
         $this->ensureUnitBelongsToBuilding($building, $unit);
+        app(BuildingFormGuard::class)->assertVerticalStructure($building);
 
         $data = $request->validate([
             'tower_id' => ['sometimes', 'uuid', Rule::exists('towers', 'id')->where('building_id', $building->id)],

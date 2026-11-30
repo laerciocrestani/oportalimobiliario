@@ -67,6 +67,10 @@ export type ModeloUnit = {
   priceCompetence: string | null
   status: string
   amenities: string[]
+  frontageM: number | null
+  houseCategory: string | null
+  parkingSpaces: number | null
+  isLot: boolean
 }
 
 export type UnitSortRecord = {
@@ -86,9 +90,12 @@ export type UnitColumn =
   | 'code'
   | 'floor'
   | 'privateArea'
+  | 'frontage'
+  | 'category'
   | 'bedrooms'
   | 'suites'
   | 'bathrooms'
+  | 'parking'
   | 'amenities'
   | 'price'
 
@@ -555,22 +562,38 @@ export function compareUnitValues(a: UnitSortRecord, b: UnitSortRecord, ordem: s
   return compareNullableNumber(a[field], b[field], direction) || a.index - b.index
 }
 
+const HOUSE_CATEGORY_LABELS: Record<string, string> = {
+  house: 'Casa',
+  two_story: 'Sobrado',
+  semi_detached: 'Geminada',
+}
+
 export function normalizeUnit(raw: PublicUnit, index: number): ModeloUnit {
+  const house = raw.house
+
   return {
     index,
     code: raw.code ?? '',
     floor: raw.floor ?? null,
     areaM2: toNumber(raw.area_m2),
     privateAreaM2: toNumber(raw.private_area_m2),
-    bedrooms: raw.bedrooms ?? null,
-    bathrooms: raw.bathrooms ?? null,
-    suites: raw.suites ?? null,
+    bedrooms: raw.bedrooms ?? house?.bedrooms ?? null,
+    bathrooms: raw.bathrooms ?? house?.bathrooms ?? null,
+    suites: raw.suites ?? house?.suites ?? null,
     price: toNumber(raw.price),
     priceBase: toNumber(raw.price_base),
     priceCompetence: raw.price_competence ?? null,
     status: raw.status ?? 'available',
     amenities: activeAmenityNames(raw.amenities),
+    frontageM: toNumber(raw.plot?.frontage_m),
+    houseCategory: house?.category ? HOUSE_CATEGORY_LABELS[house.category] ?? null : null,
+    parkingSpaces: house?.parking_spaces ?? null,
+    isLot: raw.block != null || raw.plot != null,
   }
+}
+
+export function areaColumnLabel(units: Pick<ModeloUnit, 'isLot'>[]): string {
+  return units.some((unit) => unit.isLot) ? 'Área do terreno' : 'Área privativa'
 }
 
 export function showsIncc(unit: Pick<ModeloUnit, 'price' | 'priceBase' | 'priceCompetence'>): boolean {
@@ -593,6 +616,14 @@ export function visibleColumns(units: ModeloUnit[]): UnitColumn[] {
     columns.push('privateArea')
   }
 
+  if (has((unit) => unit.frontageM != null)) {
+    columns.push('frontage')
+  }
+
+  if (has((unit) => unit.houseCategory != null)) {
+    columns.push('category')
+  }
+
   if (has((unit) => unit.bedrooms != null)) {
     columns.push('bedrooms')
   }
@@ -603,6 +634,10 @@ export function visibleColumns(units: ModeloUnit[]): UnitColumn[] {
 
   if (has((unit) => unit.bathrooms != null)) {
     columns.push('bathrooms')
+  }
+
+  if (has((unit) => unit.parkingSpaces != null)) {
+    columns.push('parking')
   }
 
   if (has((unit) => unit.amenities.length > 0)) {
@@ -998,7 +1033,7 @@ export function landingFacts(units: ModeloUnit[]): Fact[] {
 
   if (areas.length > 0) {
     facts.push({
-      label: 'Área privativa',
+      label: areaColumnLabel(units),
       value: formatAreaRange(Math.min(...areas), Math.max(...areas)),
     })
   }

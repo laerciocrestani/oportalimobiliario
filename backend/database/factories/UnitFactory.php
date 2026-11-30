@@ -39,7 +39,7 @@ class UnitFactory extends Factory
     public function configure(): static
     {
         return $this->afterMaking(function (Unit $unit): void {
-            if ($unit->tower_id !== null) {
+            if ($unit->tower_id !== null || $unit->block_id !== null) {
                 return;
             }
 

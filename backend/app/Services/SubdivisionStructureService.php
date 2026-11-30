@@ -1,0 +1,392 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\BlockLayout;
+use App\Enums\BuildingForm;
+use App\Enums\UnitRole;
+use App\Enums\UnitStatus;
+use App\Models\Block;
+use App\Models\Building;
+use App\Models\Unit;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * @see REQ-FORMA-006
+ * @see REQ-FORMA-008
+ * @see REQ-FORMA-009
+ * @see REQ-FORMA-010
+ * @see REQ-FORMA-011
+ * @see REQ-FORMA-012
+ * @see REQ-FORMA-013
+ * @see REQ-FORMA-015
+ * @see REQ-FORMA-017
+ * @see REQ-FORMA-018
+ */
+class SubdivisionStructureService
+{
+    /**
+     * @param  list<array<string, mixed>>  $blocks
+     * @return array{building_id: string, blocks: list<array<string, mixed>>}
+     */
+    public function replace(Building $building, array $blocks): array
+    {
+        if ($building->form !== BuildingForm::Subdivision) {
+            throw ValidationException::withMessages([
+                'form' => 'Este cadastro é só de loteamento.',
+            ]);
+        }
+
+        $existingBlocks = $building->blocks()
+            ->with(['units.plot', 'units.reservation'])
+            ->get()
+            ->keyBy(fn (Block $block): string => (string) $block->id);
+
+        $this->assertPayload($existingBlocks, $blocks);
+
+        DB::transaction(function () use ($building, $existingBlocks, $blocks): void {
+            $keptBlocks = [];
+
+            foreach ($blocks as $index => $blockData) {
+                $block = $this->upsertBlock($building, $existingBlocks, $blockData, $index);
+                $keptBlocks[] = (string) $block->id;
+                $this->syncLots($building, $block, $blockData['lots']);
+            }
+
+            $existingBlocks
+                ->reject(fn (Block $block): bool => in_array((string) $block->id, $keptBlocks, true))
+                ->each(function (Block $block): void {
+                    $block->units()->delete();
+                    $block->delete();
+                });
+        });
+
+        return $this->present($building->fresh() ?? $building);
+    }
+
+    /**
+     * @return array{building_id: string, blocks: list<array<string, mixed>>}
+     */
+    public function present(Building $building): array
+    {
+        $building->load([
+            'blocks' => fn ($query) => $query->orderBy('sort_order')->orderBy('name'),
+            'blocks.units' => fn ($query) => $query->with(['plot', 'reservation'])->orderBy('sort_order')->orderBy('grid_column')->orderBy('code'),
+        ]);
+
+        return [
+            'building_id' => (string) $building->id,
+            'blocks' => $building->blocks
+                ->map(fn (Block $block): array => $this->presentBlock($block))
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @param  Collection<string, Block>  $existingBlocks
+     * @param  list<array<string, mixed>>  $blocks
+     */
+    private function assertPayload(Collection $existingBlocks, array $blocks): void
+    {
+        $seenBlockIds = [];
+
+        foreach ($blocks as $index => $blockData) {
+            $blockId = $this->nullableString($blockData['id'] ?? null);
+
+            if ($blockId !== null) {
+                if (isset($seenBlockIds[$blockId]) || ! $existingBlocks->has($blockId)) {
+                    throw ValidationException::withMessages([
+                        "blocks.{$index}.id" => 'A quadra não pertence a este loteamento.',
+                    ]);
+                }
+
+                $seenBlockIds[$blockId] = true;
+                $existing = $existingBlocks->get($blockId);
+                $layout = BlockLayout::from((string) $blockData['layout']);
+
+                if ($existing->units->isNotEmpty() && $existing->layout !== $layout) {
+                    throw ValidationException::withMessages([
+                        "blocks.{$index}.layout" => "A quadra {$existing->name} já tem lotes e o modelo não pode mudar.",
+                    ]);
+                }
+            }
+
+            $this->assertLots($existingBlocks->get($blockId), $blockData, $index);
+        }
+
+        foreach ($existingBlocks as $block) {
+            if (isset($seenBlockIds[(string) $block->id])) {
+                continue;
+            }
+
+            if ($block->units->contains(fn (Unit $unit): bool => $this->isLocked($unit))) {
+                throw ValidationException::withMessages([
+                    'blocks' => "A quadra {$block->name} tem lote em venda ou vendido e não pode ser removida.",
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $blockData
+     */
+    private function assertLots(?Block $existing, array $blockData, int $blockIndex): void
+    {
+        $layout = BlockLayout::from((string) $blockData['layout']);
+        $lots = $blockData['lots'];
+        $codes = [];
+        $seenLotIds = [];
+        $existingLots = $existing?->units->keyBy(fn (Unit $unit): string => (string) $unit->id) ?? collect();
+
+        foreach ($lots as $lotIndex => $lotData) {
+            $lotId = $this->nullableString($lotData['id'] ?? null);
+            $code = (string) $lotData['code'];
+
+            if (isset($codes[$code])) {
+                throw ValidationException::withMessages([
+                    "blocks.{$blockIndex}.lots.{$lotIndex}.code" => 'O número do lote precisa ser único na quadra.',
+                ]);
+            }
+
+            $codes[$code] = true;
+
+            if ($lotId === null) {
+                continue;
+            }
+
+            $current = $existingLots->get($lotId);
+
+            if ($current === null || isset($seenLotIds[$lotId])) {
+                throw ValidationException::withMessages([
+                    "blocks.{$blockIndex}.lots.{$lotIndex}.id" => 'O lote não pertence a esta quadra.',
+                ]);
+            }
+
+            $seenLotIds[$lotId] = true;
+            $cell = $this->cell($layout, $lotIndex);
+
+            if (! $this->isLocked($current)) {
+                continue;
+            }
+
+            if ((int) $current->grid_column !== $cell['grid_column'] || (int) $current->sort_order !== $cell['sort_order']) {
+                throw ValidationException::withMessages([
+                    "blocks.{$blockIndex}.lots.{$lotIndex}.id" => "O lote {$current->code} está em venda ou vendido e não pode mudar de posição.",
+                ]);
+            }
+
+            if (! $this->sameLot($current, $lotData)) {
+                throw ValidationException::withMessages([
+                    "blocks.{$blockIndex}.lots.{$lotIndex}.code" => "O lote {$current->code} está em venda ou vendido e não pode ser alterado.",
+                ]);
+            }
+        }
+
+        foreach ($existingLots as $unit) {
+            if ($this->isLocked($unit) && ! isset($seenLotIds[(string) $unit->id])) {
+                throw ValidationException::withMessages([
+                    "blocks.{$blockIndex}.lots" => "O lote {$unit->code} está em venda ou vendido e não pode ser removido.",
+                ]);
+            }
+        }
+    }
+
+    /**
+     * @param  Collection<string, Block>  $existingBlocks
+     * @param  array<string, mixed>  $blockData
+     */
+    private function upsertBlock(Building $building, Collection $existingBlocks, array $blockData, int $index): Block
+    {
+        $attributes = [
+            'name' => $blockData['name'],
+            'layout' => BlockLayout::from((string) $blockData['layout']),
+            'sort_order' => $index,
+        ];
+        $blockId = $this->nullableString($blockData['id'] ?? null);
+
+        if ($blockId === null) {
+            return $building->blocks()->create($attributes);
+        }
+
+        $block = $existingBlocks->get($blockId);
+        $block->update($attributes);
+
+        return $block;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lots
+     */
+    private function syncLots(Building $building, Block $block, array $lots): void
+    {
+        $existing = $block->units()->with('plot')->get()->keyBy(fn (Unit $unit): string => (string) $unit->id);
+        $keptIds = [];
+
+        foreach ($lots as $lotData) {
+            $lotId = $this->nullableString($lotData['id'] ?? null);
+
+            if ($lotId !== null) {
+                $keptIds[] = $lotId;
+            }
+        }
+
+        $existing
+            ->reject(fn (Unit $unit): bool => in_array((string) $unit->id, $keptIds, true))
+            ->each(fn (Unit $unit) => $unit->delete());
+
+        $layout = $block->layout;
+
+        foreach ($lots as $index => $lotData) {
+            $cell = $this->cell($layout, $index);
+            $lotId = $this->nullableString($lotData['id'] ?? null);
+            $current = $lotId === null ? null : $existing->get($lotId);
+            $status = $lotData['status'] ?? $current?->status->value ?? UnitStatus::Available->value;
+            $attributes = [
+                'code' => $lotData['code'],
+                'grid_column' => $cell['grid_column'],
+                'sort_order' => $cell['sort_order'],
+                'price' => $lotData['price'] ?? null,
+                'price_base' => $lotData['price'] ?? null,
+                'area_m2' => $lotData['area_m2'] ?? null,
+                'private_area_m2' => $lotData['area_m2'] ?? null,
+                'status' => $status,
+                'role' => UnitRole::Habitable,
+                'floor' => null,
+                'floor_id' => null,
+                'tower_id' => null,
+            ];
+
+            if ($current === null) {
+                $unit = $building->units()->create([
+                    ...$attributes,
+                    'block_id' => $block->id,
+                ]);
+            } else {
+                $current->update($attributes);
+                $unit = $current;
+            }
+
+            $this->upsertPlot($unit, $lotData);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $lotData
+     */
+    private function upsertPlot(Unit $unit, array $lotData): void
+    {
+        $plot = [
+            'area_m2' => $lotData['area_m2'] ?? null,
+            'frontage_m' => $lotData['frontage_m'] ?? null,
+            'depth_m' => $lotData['depth_m'] ?? null,
+            'corner' => (bool) ($lotData['corner'] ?? false),
+        ];
+
+        if ($unit->plot === null) {
+            $unit->plot()->create($plot);
+
+            return;
+        }
+
+        $unit->plot->update($plot);
+    }
+
+    /**
+     * @return array{grid_column: int, sort_order: int}
+     */
+    private function cell(BlockLayout $layout, int $index): array
+    {
+        if ($layout === BlockLayout::Single) {
+            return ['grid_column' => 1, 'sort_order' => $index];
+        }
+
+        return [
+            'grid_column' => ($index % 2) + 1,
+            'sort_order' => intdiv($index, 2),
+        ];
+    }
+
+    private function isLocked(Unit $unit): bool
+    {
+        return $unit->status === UnitStatus::Sold || $unit->reservation !== null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $lotData
+     */
+    private function sameLot(Unit $unit, array $lotData): bool
+    {
+        $status = $lotData['status'] ?? $unit->status->value;
+        $plot = $unit->plot;
+
+        return (string) $lotData['code'] === $unit->code
+            && $status === $unit->status->value
+            && $this->sameDecimal($lotData['price'] ?? null, $unit->price)
+            && $this->sameDecimal($lotData['area_m2'] ?? null, $plot?->area_m2)
+            && $this->sameDecimal($lotData['frontage_m'] ?? null, $plot?->frontage_m)
+            && $this->sameDecimal($lotData['depth_m'] ?? null, $plot?->depth_m)
+            && (bool) ($lotData['corner'] ?? false) === (bool) ($plot?->corner ?? false);
+    }
+
+    private function sameDecimal(mixed $incoming, mixed $stored): bool
+    {
+        if ($incoming === null && $stored === null) {
+            return true;
+        }
+
+        if ($incoming === null || $stored === null) {
+            return false;
+        }
+
+        return number_format((float) $incoming, 2, '.', '') === number_format((float) $stored, 2, '.', '');
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentBlock(Block $block): array
+    {
+        return [
+            'id' => (string) $block->id,
+            'name' => $block->name,
+            'layout' => $block->layout->value,
+            'sort_order' => $block->sort_order,
+            'lots' => $block->units
+                ->map(fn (Unit $unit): array => $this->presentLot($unit))
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentLot(Unit $unit): array
+    {
+        return [
+            'id' => (string) $unit->id,
+            'code' => $unit->code,
+            'grid_column' => $unit->grid_column,
+            'sort_order' => $unit->sort_order,
+            'area_m2' => $unit->plot?->area_m2,
+            'frontage_m' => $unit->plot?->frontage_m,
+            'depth_m' => $unit->plot?->depth_m,
+            'corner' => (bool) ($unit->plot?->corner ?? false),
+            'price' => $unit->price,
+            'status' => $unit->status->value,
+            'locked' => $this->isLocked($unit),
+        ];
+    }
+}

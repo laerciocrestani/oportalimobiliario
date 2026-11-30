@@ -429,6 +429,61 @@ function FloorMapRow({
   )
 }
 
+function GarageSpotCard({
+  code,
+  price,
+  privateArea,
+  checked,
+  locked,
+  selectable,
+  onToggle,
+}: {
+  code: string
+  price: string | null
+  privateArea: string | null
+  checked: boolean
+  locked: boolean
+  selectable: boolean
+  onToggle: () => void
+}) {
+  const blocked = locked || !selectable
+
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={
+        locked
+          ? `Vaga ${code} incluída`
+          : selectable
+            ? `Selecionar vaga ${code}`
+            : `Vaga ${code} indisponível para esta unidade`
+      }
+      disabled={blocked}
+      data-checked={checked ? 'true' : 'false'}
+      className={cn(
+        'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left disabled:cursor-not-allowed',
+        blocked && !locked ? UNIT_CARD_TONE.blocked : UNIT_CARD_TONE.open,
+        checked && 'ring-2 ring-primary',
+      )}
+      onClick={() => {
+        if (!blocked) {
+          onToggle()
+        }
+      }}
+    >
+      <span className="text-sm font-bold tabular-nums">{code}</span>
+      {locked ? <span className="text-xs font-semibold tracking-wide uppercase">Incluída</span> : null}
+      {!selectable && !locked ? (
+        <span className="text-xs font-semibold tracking-wide uppercase">Indisponível</span>
+      ) : null}
+      <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(price)}</span>
+      <UnitCardSpecs className="text-xs" areaM2={privateArea} />
+    </button>
+  )
+}
+
 function UnitFloorCard({
   unit,
   priceMode,
@@ -797,20 +852,22 @@ export function BrokerUnitsDialog({
           </DialogHeader>
           <DialogBody>
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={selectedGarageIds.length === 0}
-                  aria-label="Sem vaga de garagem"
-                  className="flex size-4 shrink-0 items-center justify-center rounded-full border border-input text-xs data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground"
-                  data-checked={selectedGarageIds.length === 0 ? 'true' : 'false'}
-                  onClick={() => setSelectedGarageIds([])}
-                >
-                  {selectedGarageIds.length === 0 ? '✓' : null}
-                </button>
-                <span className="text-sm font-medium">Sem vaga de garagem</span>
-              </div>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selectedGarageIds.length === 0}
+                aria-label="Sem vaga de garagem"
+                data-checked={selectedGarageIds.length === 0 ? 'true' : 'false'}
+                className={cn(
+                  'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
+                  UNIT_CARD_TONE.open,
+                  selectedGarageIds.length === 0 && 'ring-2 ring-primary',
+                )}
+                onClick={() => setSelectedGarageIds([])}
+              >
+                <span className="text-sm font-bold">Sem vaga</span>
+                <span className="text-xs text-muted-foreground">Não incluir garagem</span>
+              </button>
               {pickerFloors.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhuma vaga liberada para esta unidade.</p>
               ) : (
@@ -832,55 +889,22 @@ export function BrokerUnitsDialog({
                       summary={floor.selectable ? null : <span className="text-xs text-muted-foreground">Não selecionável</span>}
                       onToggle={() => setOpenGarageFloorKey((current) => (current === floor.key ? null : floor.key))}
                     >
-                      <div className="flex w-full flex-col gap-3">
-                        {floor.spots.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">Nenhuma vaga livre neste pavimento.</p>
-                        ) : (
-                          floor.spots.map((garage) => {
-                            const checked = garage.locked || selectedGarageIds.some((id) => sameUnitId(id, garage.id))
-                            const blocked = garage.locked || !floor.selectable
-
-                            return (
-                              <div key={String(garage.id)} className="flex items-center gap-3">
-                                <button
-                                  type="button"
-                                  role="checkbox"
-                                  aria-checked={checked}
-                                  aria-label={
-                                    garage.locked
-                                      ? `Vaga ${garage.code} incluída`
-                                      : floor.selectable
-                                        ? `Selecionar vaga ${garage.code}`
-                                        : `Vaga ${garage.code} indisponível para esta unidade`
-                                  }
-                                  disabled={blocked}
-                                  className="flex size-4 shrink-0 items-center justify-center rounded border border-input text-xs data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground disabled:cursor-not-allowed disabled:opacity-70"
-                                  data-checked={checked ? 'true' : 'false'}
-                                  onClick={() => {
-                                    if (!blocked) {
-                                      toggleGarage(garage.id)
-                                    }
-                                  }}
-                                >
-                                  {checked ? '✓' : null}
-                                </button>
-                                <div className="flex flex-col text-sm">
-                                  <span className="font-medium">
-                                    {garage.code}
-                                    {garage.locked ? (
-                                      <span className="ml-2 text-xs font-normal text-muted-foreground">Incluída</span>
-                                    ) : null}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatListedPrice(garage.price)}
-                                    {garage.privateArea ? ` · ${garage.privateArea} m²` : ''}
-                                  </span>
-                                </div>
-                              </div>
-                            )
-                          })
-                        )}
-                      </div>
+                      {floor.spots.length === 0 ? (
+                        <p className="w-full text-sm text-muted-foreground">Nenhuma vaga livre neste pavimento.</p>
+                      ) : (
+                        floor.spots.map((garage) => (
+                          <GarageSpotCard
+                            key={String(garage.id)}
+                            code={garage.code}
+                            price={garage.price}
+                            privateArea={garage.privateArea}
+                            checked={garage.locked || selectedGarageIds.some((id) => sameUnitId(id, garage.id))}
+                            locked={garage.locked}
+                            selectable={floor.selectable}
+                            onToggle={() => toggleGarage(garage.id)}
+                          />
+                        ))
+                      )}
                     </FloorStockRow>
                   )
                 })

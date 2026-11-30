@@ -42,6 +42,8 @@ class BuildingUnitGridService
      */
     public function replace(Building $building, array $towers): Building
     {
+        app(BuildingFormGuard::class)->assertVerticalStructure($building);
+
         DB::transaction(function () use ($building, $towers): void {
             $building->load(['towers.floors', 'amenities']);
 

@@ -3,6 +3,7 @@ import {
   compareUnitValues,
   detailHref,
   fold,
+  areaColumnLabel,
   formatArea,
   formatBrl,
   formatFloor,
@@ -46,13 +47,20 @@ const filtersActive = Boolean(
     query.diferencial,
 )
 
+function formatMeters(value: number): string {
+  return `${value.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m`
+}
+
 const labels: Record<UnitColumn, string> = {
   code: 'Código',
   floor: 'Andar',
-  privateArea: 'Área privativa',
+  privateArea: areaColumnLabel(units),
+  frontage: 'Frente',
+  category: 'Categoria',
   bedrooms: 'Dormitórios',
   suites: 'Suítes',
   bathrooms: 'Banheiros',
+  parking: 'Vagas',
   amenities: 'Diferenciais',
   price: 'Preço',
 }
@@ -179,7 +187,7 @@ const clearHref = detailHref(path, query, {
   </div>
 
   <div class="modelo-table-wrap" hidden={visible.length === 0}>
-    <table class="modelo-table" data-unit-table data-sort={query.ordem ?? ''}>
+    <table class="modelo-table" data-unit-table data-sort={query.ordem ?? ''} data-area-label={labels.privateArea}>
       <caption class="modelo-sr">Unidades do empreendimento</caption>
       <thead>
         <tr>
@@ -234,11 +242,25 @@ const clearHref = detailHref(path, query, {
                 )}
                 {columns.includes('privateArea') && (
                   <td
-                    data-label="Área privativa"
+                    data-label={labels.privateArea}
                     data-field="area"
                     data-value={unit.privateAreaM2 == null ? '' : formatArea(unit.privateAreaM2)}
                   >
                     {unit.privateAreaM2 == null ? '' : formatArea(unit.privateAreaM2)}
+                  </td>
+                )}
+                {columns.includes('frontage') && (
+                  <td
+                    data-label="Frente"
+                    data-field="frontage"
+                    data-value={unit.frontageM == null ? '' : formatMeters(unit.frontageM)}
+                  >
+                    {unit.frontageM == null ? '' : formatMeters(unit.frontageM)}
+                  </td>
+                )}
+                {columns.includes('category') && (
+                  <td data-label="Categoria" data-field="category" data-value={unit.houseCategory ?? ''}>
+                    {unit.houseCategory ?? ''}
                   </td>
                 )}
                 {columns.includes('bedrooms') && (
@@ -254,6 +276,11 @@ const clearHref = detailHref(path, query, {
                 {columns.includes('bathrooms') && (
                   <td data-label="Banheiros" data-field="bathrooms" data-value={unit.bathrooms ?? ''}>
                     {unit.bathrooms ?? ''}
+                  </td>
+                )}
+                {columns.includes('parking') && (
+                  <td data-label="Vagas" data-field="parking" data-value={unit.parkingSpaces ?? ''}>
+                    {unit.parkingSpaces ?? ''}
                   </td>
                 )}
                 {columns.includes('amenities') && (

@@ -12,6 +12,14 @@ import { builderApi, type Building } from '@/lib/api'
 
 function buildingHref(building: Building): string {
   if (!building.published && !building.wizard_completed_at) {
+    if (building.form === 'subdivision') {
+      return `/buildings/${building.id}/subdivision`
+    }
+
+    if (building.form === 'house_and_lot') {
+      return `/buildings/${building.id}/houses`
+    }
+
     return `/buildings/${building.id}/wizard`
   }
 

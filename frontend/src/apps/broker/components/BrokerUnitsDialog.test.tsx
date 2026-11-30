@@ -439,6 +439,80 @@ describe('BrokerUnitsDialog', () => {
     })
   })
 
+  it('reserves a lot without opening the garage picker', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.createDraft).mockResolvedValue({
+      id: 78,
+      unit_id: 'lot-1',
+      client_id: null,
+      broker_id: 1,
+      status: 'proposal_draft',
+      expires_at: null,
+      draft_expires_at: '2026-07-10T21:20:00.000000Z',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'lot-1',
+              code: '1',
+              floor: null,
+              block_id: 'quadra-a',
+              block: { id: 'quadra-a', name: 'Quadra A' },
+              area_m2: '360',
+              price: '480000',
+              status: 'available',
+              garage_stock_floor_ids: ['floor-s1'],
+              plot: { area_m2: '360', frontage_m: '12', depth_m: '30', corner: true },
+              house: {
+                category: 'semi_detached',
+                built_area_m2: '92',
+                bedrooms: 3,
+                suites: 1,
+                bathrooms: 2,
+                powder_rooms: 0,
+                balconies: 1,
+                parking_spaces: 2,
+                solar_position: null,
+                sun_period: null,
+                ceiling_type: null,
+                opening_type: null,
+                flooring_type: null,
+              },
+            },
+            {
+              id: 's1',
+              code: 'S1-01',
+              floor: -1,
+              floor_id: 'floor-s1',
+              floor_kind: 'garage',
+              is_garage: true,
+              area_m2: null,
+              price: '45000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /Quadra A/ }))
+    expect(screen.getByText('Geminada · frente 12 m · 2 vagas · esquina')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    expect(screen.queryByRole('heading', { name: 'Vagas de garagem' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('lot-1', [])
+    })
+  })
+
   it('lists only a spot whose floor is in the unit garage stock', async () => {
     const user = userEvent.setup()
 

@@ -24,7 +24,7 @@ import {
   landingCharacteristics,
   landingGalleries,
   landingHeroUrl,
-  listPrice,
+  lowestPrice,
   normalizeUnit,
   phoneHref,
   saleUnits,
@@ -143,7 +143,7 @@ const builderEmail = builder?.email?.trim() || null
 const theme: ModeloTheme = 'luxo'
 const homePath = withModeloTheme('/modelo')
 const cardQuery = ''
-const price = isExample ? exemploPrice : listItem ? listPrice(listItem) : null
+const price = isExample ? exemploPrice : lowestPrice(units)
 const similar = catalog
   .filter((item) => item.slug !== detail?.slug)
   .sort((left, right) => Number(right.city === detail?.city) - Number(left.city === detail?.city))

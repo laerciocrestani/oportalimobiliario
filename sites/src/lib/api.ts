@@ -84,6 +84,7 @@ export type PublicUnit = {
   price_competence?: string | null
   price_incc_current?: string | null
   status: string
+  role?: 'habitable' | 'garage' | string | null
   amenities?: PublicAmenity[]
   block?: { id: string; name: string } | null
   plot?: PublicLotPlot | null

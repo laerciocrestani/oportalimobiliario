@@ -147,6 +147,7 @@ export function BuildingDetailPage() {
                   units={building.units ?? []}
                   towers={building.towers}
                   unitsSummary={building.units_summary}
+                  priceMode={building.price_mode}
                   onUnitSelect={setSelectedUnit}
                 />
               </TabsContent>

@@ -1,8 +1,11 @@
+import { BrokerBuildingInfoPanel } from '@/apps/broker/components/BrokerBuildingInfoPanel'
+import { BrokerBuildingMap } from '@/apps/broker/components/BrokerBuildingMap'
 import { BrokerPreHoldDialog } from '@/apps/broker/components/BrokerPreHoldDialog'
 import { BrokerReservationDialog } from '@/apps/broker/components/BrokerReservationDialog'
 import { ReservationMessagesDialog } from '@/apps/builder/components/ReservationMessagesDialog'
 import { ReservationCancelDialog } from '@/components/reservations/ReservationCancelDialog'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Dialog,
   DialogBody,
@@ -577,6 +580,7 @@ export function BrokerUnitsDialog({
   const [selectedGarageIds, setSelectedGarageIds] = useState<Unit['id'][]>([])
   const [openGarageFloorKey, setOpenGarageFloorKey] = useState<string | null>(null)
   const [openFloorKey, setOpenFloorKey] = useState<string | null>(null)
+  const [section, setSection] = useState('unidades')
 
   const previousStatusRef = useRef(buildStatusSnapshot(building?.units ?? []))
   const toastShownForRef = useRef(new Set<number>())
@@ -783,6 +787,7 @@ export function BrokerUnitsDialog({
             setCancelUnit(null)
             setGaragePickerUnit(null)
             setOpenGarageFloorKey(null)
+            setSection('unidades')
             setError(null)
           }
           onOpenChange(nextOpen)
@@ -792,39 +797,56 @@ export function BrokerUnitsDialog({
           <DialogHeader>
             <DialogTitle>{building?.name ?? 'Unidades'}</DialogTitle>
             <DialogDescription>
-              Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser
-              escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.
+              Informações, unidades e localização do empreendimento.
             </DialogDescription>
           </DialogHeader>
 
           <DialogBody>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
-
-          {floorRows.length === 0 ? (
-            <p className="rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground">
-              Nenhuma unidade liberada neste empreendimento.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-1">
-              {floorRows.map((row) => (
-                <FloorMapRow
-                  key={row.key}
-                  row={row}
-                  title={rowTitle(row, showTowerName)}
-                  expanded={openFloorKey === row.key}
-                  priceMode={building?.price_mode}
-                  holdingUnitId={holdingUnitId}
-                  cancellingUnitId={cancellingUnitId}
-                  garageOwners={garageOwners}
-                  onToggle={() => setOpenFloorKey((current) => (current === row.key ? null : row.key))}
-                  onPreReserve={handlePreReserveClick}
-                  onContinueReservation={handleContinueReservation}
-                  onCancelReservation={setCancelUnit}
-                  onOpenMessages={handleOpenMessages}
-                />
-              ))}
-            </div>
-          )}
+          <Tabs value={section} onValueChange={setSection}>
+            <TabsList className="w-full">
+              <TabsTrigger value="informacao">Informação</TabsTrigger>
+              <TabsTrigger value="unidades">Unidades</TabsTrigger>
+              <TabsTrigger value="localizacao">Localização</TabsTrigger>
+            </TabsList>
+            <TabsContent value="informacao" className="pt-4">
+              {section === 'informacao' && building ? <BrokerBuildingInfoPanel building={building} /> : null}
+            </TabsContent>
+            <TabsContent value="unidades" className="flex flex-col gap-3 pt-4">
+              <p className="text-sm text-muted-foreground">
+                Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser
+                escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.
+              </p>
+              {error ? <p className="text-sm text-destructive">{error}</p> : null}
+              {floorRows.length === 0 ? (
+                <p className="rounded-lg border px-4 py-6 text-center text-sm text-muted-foreground">
+                  Nenhuma unidade liberada neste empreendimento.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {floorRows.map((row) => (
+                    <FloorMapRow
+                      key={row.key}
+                      row={row}
+                      title={rowTitle(row, showTowerName)}
+                      expanded={openFloorKey === row.key}
+                      priceMode={building?.price_mode}
+                      holdingUnitId={holdingUnitId}
+                      cancellingUnitId={cancellingUnitId}
+                      garageOwners={garageOwners}
+                      onToggle={() => setOpenFloorKey((current) => (current === row.key ? null : row.key))}
+                      onPreReserve={handlePreReserveClick}
+                      onContinueReservation={handleContinueReservation}
+                      onCancelReservation={setCancelUnit}
+                      onOpenMessages={handleOpenMessages}
+                    />
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+            <TabsContent value="localizacao" className="pt-4">
+              {section === 'localizacao' && building ? <BrokerBuildingMap building={building} /> : null}
+            </TabsContent>
+          </Tabs>
           </DialogBody>
         </DialogContent>
       </Dialog>

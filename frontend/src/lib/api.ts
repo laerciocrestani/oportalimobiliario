@@ -923,6 +923,12 @@ export type ActivityListParams = {
 
 export type BuildingMediaCategory = 'internal' | 'external' | 'floor_plan'
 
+export type BuildingMapPoint = {
+  latitude: number
+  longitude: number
+  label: string
+}
+
 export type BuildingMedia = {
   id: number
   building_id: number
@@ -1801,8 +1807,12 @@ export const brokerApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }, false),
+  listBuildingMedia: (buildingId: string) =>
+    apiFetch<BuildingMedia[]>(`/broker/buildings/${buildingId}/media`),
   fetchBuildingMediaBlob: (buildingId: string, mediaId: number) =>
     fetchAuthenticatedBlob(`/broker/buildings/${buildingId}/media/${mediaId}/file`),
+  buildingMap: (buildingId: string) =>
+    apiFetch<BuildingMapPoint>(`/broker/buildings/${buildingId}/map`),
 }
 
 export type PublicCheapestUnit = {

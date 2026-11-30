@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Broker\ActivityController as BrokerActivityControll
 use App\Http\Controllers\Api\Broker\BrokerInviteController as BrokerBrokerInviteController;
 use App\Http\Controllers\Api\Broker\BrokerJoinController;
 use App\Http\Controllers\Api\Broker\BrokerProfileController;
+use App\Http\Controllers\Api\Broker\BuildingMapController as BrokerBuildingMapController;
 use App\Http\Controllers\Api\Broker\BuildingMediaController as BrokerBuildingMediaController;
 use App\Http\Controllers\Api\Broker\BuildingRequestController as BrokerBuildingRequestController;
 use App\Http\Controllers\Api\Broker\BuyerLookupController as BrokerBuyerLookupController;
@@ -225,6 +226,7 @@ Route::middleware(['auth:sanctum', 'tenant.ensure.none', 'broker'])->prefix('bro
         Route::get('/clients', [BrokerClientController::class, 'index']);
         Route::post('/clients', [BrokerClientController::class, 'store']);
         Route::get('/units', [BrokerUnitController::class, 'index']);
+        Route::get('/buildings/{building}/map', [BrokerBuildingMapController::class, 'show']);
         Route::get('/buildings/{building}/media', [BrokerBuildingMediaController::class, 'index']);
         Route::get('/buildings/{building}/media/{media}/file', [BrokerBuildingMediaController::class, 'file']);
         Route::get('/reservations', [ReservationController::class, 'index']);

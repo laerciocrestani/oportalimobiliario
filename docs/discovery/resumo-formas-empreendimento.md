@@ -15,7 +15,7 @@ O que se vende segue o fluxo da unidade do edifício: preço, status, publicaç�
 - Unidade vendida ou com reserva, inclusive cancelada, não pode ser removida nem sumir numa remontagem. A torre que a contém também não sai.
 - A proposta tem valor do terreno opcional, separado do preço da unidade.
 - Não existe quadra, lote nem casa. Nada disso está no roadmap.
-- A feature `building-floor-structure` está especificada e ainda não executada. Ela mexe no mapa de pavimentos do edifício.
+- A estrutura de pavimentos do edifício já está na `main`. Esta feature parte desse código e não mexe em torre nem pavimento.
 
 ## Restrições organizacionais
 
@@ -115,4 +115,4 @@ lote
 - Nenhuma decisão crítica além das premissas acima. A confirmação deste resumo as aceita.
 
 ---
-**Aguardando sua confirmação antes de iniciar arquitetura ou implementação.**
+**Confirmado em 30/11/2026.** Arquitetura em `.specs/features/building-forms/`. Implementação só depois do plano aceito.

@@ -503,7 +503,7 @@ it('rejects garage spots when the unit is marked without a garage', function () 
         ->and(UnitGarageAssignment::query()->count())->toBe(0);
 });
 
-it('rejects garage spots when the floor has no stock', function () {
+it('accepts a free garage of the building when the floor has no stock', function () {
     $tenant = Tenant::factory()->create();
     $building = Building::factory()->for($tenant)->create();
     $unit = Unit::factory()->for($tenant)->for($building)->create(['status' => UnitStatus::Available]);
@@ -514,8 +514,10 @@ it('rejects garage spots when the floor has no stock', function () {
         'unit_id' => $unit->id,
         'garage_unit_ids' => [$garage->id],
     ])
-        ->assertUnprocessable()
-        ->assertJsonPath('message', 'Este pavimento não possui estoque de garagem.');
+        ->assertCreated()
+        ->assertJsonPath('garage_units.0.code', 'S1-01');
+
+    expect($garage->fresh()->status)->toBe(UnitStatus::PreReserved);
 });
 
 it('keeps the assigned spot when it is omitted and accepts an extra free spot', function () {

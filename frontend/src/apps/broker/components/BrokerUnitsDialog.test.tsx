@@ -325,6 +325,11 @@ describe('BrokerUnitsDialog', () => {
     await user.click(screen.getByRole('button', { name: /12º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
+    expect(screen.getByRole('radio', { name: 'Sem vaga de garagem' })).toBeChecked()
+    expect(brokerApi.createDraft).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
     await waitFor(() => {
       expect(brokerApi.createDraft).toHaveBeenCalledWith(10, [])
     })
@@ -431,7 +436,19 @@ describe('BrokerUnitsDialog', () => {
     expect(screen.getByRole('heading', { name: 'Vagas de garagem' })).toBeInTheDocument()
     expect(brokerApi.createDraft).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('checkbox', { name: 'Selecionar vaga S1-01' }))
+    const withoutGarage = screen.getByRole('radio', { name: 'Sem vaga de garagem' })
+    const spot = screen.getByRole('checkbox', { name: 'Selecionar vaga S1-01' })
+    expect(withoutGarage).toBeChecked()
+
+    await user.click(spot)
+    expect(withoutGarage).not.toBeChecked()
+    expect(spot).toBeChecked()
+
+    await user.click(withoutGarage)
+    expect(withoutGarage).toBeChecked()
+    expect(spot).not.toBeChecked()
+
+    await user.click(spot)
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => {
@@ -493,6 +510,68 @@ describe('BrokerUnitsDialog', () => {
     expect(screen.queryByRole('heading', { name: 'Vagas de garagem' })).not.toBeInTheDocument()
     await waitFor(() => {
       expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', [])
+    })
+  })
+
+  it('offers the building free garages when the unit has no stock', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.createDraft).mockReset()
+    vi.mocked(brokerApi.createDraft).mockResolvedValue({
+      id: 79,
+      unit_id: 'hab',
+      client_id: null,
+      broker_id: 1,
+      status: 'proposal_draft',
+      expires_at: null,
+      draft_expires_at: '2026-07-10T21:20:00.000000Z',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'hab',
+              code: '201',
+              floor: 2,
+              floor_id: 'floor-2',
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+            },
+            {
+              id: 's1',
+              code: 'S1-01',
+              floor: -1,
+              floor_id: 'floor-s1',
+              floor_kind: 'garage',
+              is_garage: true,
+              area_m2: null,
+              price: '28000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+
+    expect(screen.getByRole('heading', { name: 'Vagas de garagem' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Sem vaga de garagem' })).toBeChecked()
+    expect(brokerApi.createDraft).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Selecionar vaga S1-01' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => {
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', ['s1'])
     })
   })
 
@@ -742,6 +821,7 @@ describe('BrokerUnitsDialog', () => {
     )
 
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    expect(screen.getByText('Vaga V01')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
     const included = screen.getByRole('checkbox', { name: 'Vaga V01 incluída' })
@@ -753,7 +833,64 @@ describe('BrokerUnitsDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => {
-      expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', ['v02'])
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', ['v01', 'v02'])
+    })
+  })
+
+  it('keeps the predefined spot when the broker continues without an extra garage', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.createDraft).mockResolvedValue({
+      id: 93,
+      unit_id: 'hab',
+      client_id: null,
+      broker_id: 1,
+      status: 'proposal_draft',
+      expires_at: null,
+      draft_expires_at: '2026-07-10T21:20:00.000000Z',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 'hab',
+              code: '201',
+              floor: 2,
+              floor_id: 'floor-2',
+              area_m2: '70',
+              price: '400000',
+              status: 'available',
+              garage_stock_floor_ids: ['floor-hall'],
+              assigned_garage_units: [{ id: 'v01', code: 'V01' }],
+            },
+            {
+              id: 'v01',
+              code: 'V01',
+              floor: 0,
+              floor_id: 'floor-hall',
+              floor_kind: 'hall',
+              is_garage: true,
+              area_m2: null,
+              price: '30000',
+              status: 'available',
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: /2º andar/ }))
+    await user.click(screen.getByRole('button', { name: 'Reservar' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => {
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('hab', ['v01'])
     })
   })
 

@@ -64,6 +64,12 @@ describe('UnitsTable', () => {
 
     expect(screen.getByRole('button', { name: /2º andar/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Subsolo 1/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /2º andar/i }).closest('[data-floor-tone]')).toHaveTextContent(
+      '2º pavimento',
+    )
+    expect(screen.getByRole('button', { name: /Subsolo 1/i }).closest('[data-floor-tone]')).toHaveTextContent(
+      'Garagem',
+    )
     expect(screen.queryByRole('columnheader', { name: 'Código' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Abrir' })).not.toBeInTheDocument()
 
@@ -72,6 +78,7 @@ describe('UnitsTable', () => {
     expect(screen.getByText('201')).toBeInTheDocument()
     expect(screen.getByText('202')).toBeInTheDocument()
     expect(screen.getByText('Vendido')).toBeInTheDocument()
+    expect(screen.getByLabelText('2 dorms')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Abrir' })).toHaveLength(2)
 
     await user.click(screen.getAllByRole('button', { name: 'Abrir' })[0])

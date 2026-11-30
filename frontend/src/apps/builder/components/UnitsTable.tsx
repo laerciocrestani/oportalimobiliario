@@ -1,22 +1,19 @@
 import { useMemo, useState } from 'react'
 import {
   Building2Icon,
-  ChevronDownIcon,
   DoorOpenIcon,
   StoreIcon,
   WarehouseIcon,
   type LucideIcon,
 } from 'lucide-react'
 import {
-  bedroomSummary,
-  floorPriceSummary,
-  floorStockSummary,
   groupUnitsByFloor,
   rowTitle,
   type BrokerFloorRow,
 } from '@/apps/broker/lib/broker-floor-rows'
 import { unitStatusLabels, unitStatusLegend, type UnitStatus } from '@/apps/builder/lib/unit-status'
 import { Button } from '@/components/ui/button'
+import { FloorStockRow, floorStockBadgeLabel, floorStockTone, floorStockUnitCountLabel } from '@/components/FloorStockRow'
 import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { FloorKind, Tower, Unit, UnitsSummary } from '@/lib/api'
@@ -34,31 +31,21 @@ type UnitsTableProps = {
   onUnitSelect: (unit: Unit) => void
 }
 
-const FLOOR_ROW_TONE = {
-  hall: 'bg-amber-100 dark:bg-amber-950/40',
-  residential: 'bg-[#e4efe0] dark:bg-[#1c2b1e]',
-  commercial: 'bg-orange-100 dark:bg-orange-950/35',
-  garage: 'bg-sky-100 dark:bg-sky-950/40',
-} as const
-
 const UNIT_CARD_TONE = {
   open: 'bg-card ring-1 ring-foreground/10',
   sold: 'border border-dashed border-slate-400 bg-slate-50 text-slate-700 dark:bg-slate-950/40 dark:text-slate-200',
   reserved: 'border border-dashed border-orange-500 bg-orange-50 text-orange-950 dark:bg-orange-950/40 dark:text-orange-100',
   pre_reserved: 'border border-dashed border-amber-500 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100',
   unavailable: 'border border-dashed border-red-400 bg-red-50 text-red-950 dark:bg-red-950/40 dark:text-red-100',
+  blocked: 'bg-muted text-muted-foreground ring-1 ring-foreground/10',
 } as const
 
-function floorTone(row: BrokerFloorRow): keyof typeof FLOOR_ROW_TONE {
-  if (row.kind === 'garage' || (row.floor != null && row.floor < 0)) {
-    return 'garage'
-  }
+function unitIsBlocked(unit: Unit): boolean {
+  return unit.not_sellable === true || unit.floor_not_sellable === true
+}
 
-  if (row.kind === 'hall' || row.kind === 'commercial' || row.kind === 'residential') {
-    return row.kind
-  }
-
-  return 'residential'
+function floorIsNotSellable(units: Unit[]): boolean {
+  return units.length > 0 && units.every((unit) => unit.floor_not_sellable === true)
 }
 
 function floorIcon(kind: FloorKind | null, floor: number | null): LucideIcon {
@@ -78,6 +65,10 @@ function floorIcon(kind: FloorKind | null, floor: number | null): LucideIcon {
 }
 
 function unitCardTone(unit: Unit): keyof typeof UNIT_CARD_TONE {
+  if (unitIsBlocked(unit)) {
+    return 'blocked'
+  }
+
   if (unit.status === 'sold' || unit.status === 'reserved' || unit.status === 'pre_reserved' || unit.status === 'unavailable') {
     return unit.status
   }
@@ -86,6 +77,10 @@ function unitCardTone(unit: Unit): keyof typeof UNIT_CARD_TONE {
 }
 
 function unitStatusStamp(unit: Unit): string | null {
+  if (unitIsBlocked(unit)) {
+    return 'Não vendável'
+  }
+
   if (unit.status === 'available') {
     return null
   }
@@ -138,7 +133,6 @@ function BuilderUnitCard({
 function FloorMapRow({
   row,
   title,
-  showBedrooms,
   expanded,
   priceMode,
   onToggle,
@@ -146,57 +140,38 @@ function FloorMapRow({
 }: {
   row: BrokerFloorRow
   title: string
-  showBedrooms: boolean
   expanded: boolean
   priceMode?: 'incc' | 'fixed'
   onToggle: () => void
   onUnitSelect: (unit: Unit) => void
 }) {
   const Icon = floorIcon(row.kind, row.floor)
-  const bedrooms = row.kind === 'garage' ? null : bedroomSummary(row.units)
   const unitsId = `builder-floor-${row.key}`
-  const tone = floorTone(row)
+  const tone = floorStockTone(row.kind, row.floor)
+  const garage = row.kind === 'garage' || (row.floor != null && row.floor < 0)
+  const notSellable = floorIsNotSellable(row.units)
+  const sellable = row.units.filter((unit) => !unitIsBlocked(unit)).length
+  const badgeLabel = row.blockName
+    ? row.blockName
+    : floorStockBadgeLabel(row.floor, row.kind)
 
   return (
-    <div data-floor-tone={tone} className={cn('flex w-full flex-col rounded-lg', FLOOR_ROW_TONE[tone])}>
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={unitsId}
-        onClick={onToggle}
-        className={cn(
-          'grid w-full grid-cols-1 items-center gap-x-4 gap-y-1 px-3 py-3 text-left',
-          showBedrooms
-            ? 'sm:grid-cols-[max-content_max-content_minmax(0,1fr)_max-content_max-content]'
-            : 'sm:grid-cols-[max-content_minmax(0,1fr)_max-content_max-content]',
-        )}
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background/80 text-primary">
-            <Icon className="size-4" />
-          </span>
-          <span className="font-medium">{title}</span>
-        </span>
-        {showBedrooms ? <span className="text-sm text-muted-foreground">{bedrooms}</span> : null}
-        <span className="text-sm">{floorStockSummary(row.units, row.kind === 'garage')}</span>
-        <span className="text-sm font-medium tabular-nums whitespace-nowrap sm:text-right">{floorPriceSummary(row.units)}</span>
-        <ChevronDownIcon className={cn('size-4 justify-self-end transition-transform', expanded && 'rotate-180')} />
-      </button>
-      <div
-        className={cn(
-          'grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none',
-          expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-        )}
-      >
-        <div className="overflow-hidden" inert={expanded ? undefined : true} aria-hidden={expanded ? undefined : true}>
-          <div id={unitsId} className="flex flex-wrap gap-2 p-2">
-            {row.units.map((unit) => (
-              <BuilderUnitCard key={unit.id} unit={unit} priceMode={priceMode} onSelect={onUnitSelect} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+    <FloorStockRow
+      tone={tone}
+      notSellable={notSellable}
+      expanded={expanded}
+      unitsId={unitsId}
+      ariaLabel={title}
+      icon={Icon}
+      badgeLabel={badgeLabel}
+      showGarageBadge={garage}
+      unitCountLabel={floorStockUnitCountLabel(row.units.length, sellable, garage)}
+      onToggle={onToggle}
+    >
+      {row.units.map((unit) => (
+        <BuilderUnitCard key={unit.id} unit={unit} priceMode={priceMode} onSelect={onUnitSelect} />
+      ))}
+    </FloorStockRow>
   )
 }
 
@@ -235,11 +210,6 @@ export function UnitsTable({
     const names = new Set(floorRows.flatMap((row) => (row.towerName ? [row.towerName] : [])))
     return names.size > 1
   }, [floorRows])
-  const showBedrooms = useMemo(
-    () => floorRows.some((row) => row.kind !== 'garage' && bedroomSummary(row.units) != null),
-    [floorRows],
-  )
-
   return (
     <div className="flex flex-col gap-3">
       {unitsSummary ? (
@@ -294,7 +264,6 @@ export function UnitsTable({
               key={row.key}
               row={row}
               title={title}
-              showBedrooms={showBedrooms}
               expanded={expanded}
               priceMode={priceMode}
               onToggle={() => setOpenFloorKey(expanded ? null : row.key)}

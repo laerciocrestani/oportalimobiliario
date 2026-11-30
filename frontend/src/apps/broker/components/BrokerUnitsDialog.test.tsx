@@ -129,7 +129,9 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /13º andar/ })).toHaveTextContent('Valor sob consulta')
+    const floor = screen.getByRole('button', { name: /13º andar/ }).closest('[data-floor-tone]')
+    expect(floor).toHaveTextContent('13º pavimento')
+    expect(floor).toHaveTextContent('1 unidade')
     expect(screen.queryByText(/500000/)).not.toBeInTheDocument()
   })
 
@@ -143,15 +145,64 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
-    const floor = screen.getByRole('button', { name: /12º andar/ })
-    expect(floor).toHaveTextContent('1 de 3 unidades - 72 m²')
-    expect(floor).toHaveTextContent(/R\$\s*450\.000,00/)
+    const floor = screen.getByRole('button', { name: /12º andar/ }).closest('[data-floor-tone]')
+    const header = floor?.querySelector('.pointer-events-none')
+    expect(header).toHaveTextContent('12º pavimento')
+    expect(header).toHaveTextContent('3 unidades')
+    expect(header).not.toHaveTextContent(/R\$/)
     expect(screen.queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
 
     await openFloor(/12º andar/)
 
     expect(screen.getByRole('button', { name: 'Reservar' })).toBeInTheDocument()
     expect(screen.getAllByText('72,00 m²').length).toBeGreaterThan(0)
+  })
+
+  it('keeps a not-sellable floor visible without reserve actions', async () => {
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          units: [
+            {
+              id: 30,
+              code: '301',
+              floor: 3,
+              floor_kind: 'residential',
+              area_m2: '80',
+              price: '400000',
+              status: 'available',
+              floor_not_sellable: true,
+              not_sellable: true,
+            },
+            {
+              id: 31,
+              code: '302',
+              floor: 3,
+              floor_kind: 'residential',
+              area_m2: '80',
+              price: '410000',
+              status: 'available',
+              floor_not_sellable: true,
+              not_sellable: true,
+            },
+          ],
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    const floor = screen.getByRole('button', { name: /3º andar/ }).closest('[data-floor-tone]')
+    expect(floor).toHaveAttribute('data-not-sellable', 'true')
+    expect(floor).toHaveTextContent('Não vendável')
+    expect(floor).toHaveTextContent('2/0 unidades')
+
+    await openFloor(/3º andar/)
+
+    expect(screen.getAllByText('Não vendável').length).toBeGreaterThan(1)
+    expect(screen.queryByRole('button', { name: 'Reservar' })).not.toBeInTheDocument()
   })
 
   it('shows a dashed reserved card for units held by another broker', async () => {
@@ -212,10 +263,15 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /4º andar/ })).toHaveTextContent('2 e 3 dorms')
-    expect(screen.getByText('1 de 3 unidades - 100 a 123 m²')).toBeInTheDocument()
+    const floor = screen.getByRole('button', { name: /4º andar/ }).closest('[data-floor-tone]')
+    expect(floor).toHaveTextContent('4º pavimento')
+    expect(floor).toHaveTextContent('3 unidades')
 
     await openFloor(/4º andar/)
+
+    expect(screen.getAllByLabelText('2 dorms').length).toBeGreaterThan(0)
+    expect(screen.getByLabelText('3 dorms')).toBeInTheDocument()
+
 
     const sold = screen.getByText('Vendido').closest('[data-unit-status="sold"]')
     const reserved = screen.getByText('Reservado').closest('[data-unit-status="reserved"]')

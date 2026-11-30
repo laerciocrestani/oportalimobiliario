@@ -237,7 +237,7 @@ it('does not copy building amenities onto units when replacing the unit grid', f
         'name' => 'Torre A',
         'floors_count' => 1,
     ]);
-    Floor::factory()->for($tower)->create(['number' => 1]);
+    Floor::factory()->for($tower)->create(['number' => 2]);
     $shared = Amenity::factory()->create(['name' => 'Piscina', 'slug' => 'piscina']);
     $building->amenities()->attach($shared);
 
@@ -249,10 +249,10 @@ it('does not copy building amenities onto units when replacing the unit grid', f
                 'id' => $tower->id,
                 'floors' => [
                     [
-                        'number' => 1,
+                        'number' => 2,
                         'kind' => 'residential',
                         'units' => [
-                            ['code' => '101'],
+                            ['code' => '201'],
                         ],
                     ],
                 ],

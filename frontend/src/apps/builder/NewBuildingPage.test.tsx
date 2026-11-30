@@ -34,8 +34,8 @@ describe('NewBuildingPage', () => {
 
     expect(screen.getByRole('button', { name: 'Edifício' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Loteamento' })).toHaveAttribute('href', '/buildings/new/subdivision')
-    expect(screen.getByRole('button', { name: 'Casas com terreno' })).toBeDisabled()
-    expect(screen.getByText('O cadastro das casas entra na etapa seguinte.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Casas com terreno' })).toHaveAttribute('href', '/buildings/new/houses')
+    expect(screen.getByText('A casa e o terreno são vendidos juntos.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Edifício' }))
 

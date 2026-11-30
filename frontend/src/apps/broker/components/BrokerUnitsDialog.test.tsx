@@ -17,6 +17,9 @@ vi.mock('@/lib/api', () => ({
     createDraft: vi.fn(),
     createPreHold: vi.fn(),
     listUnits: vi.fn(),
+    listBuildingMedia: vi.fn(),
+    fetchBuildingMediaBlob: vi.fn(),
+    buildingMap: vi.fn(),
   },
   ApiRequestError: class ApiRequestError extends Error {
     status: number
@@ -1033,5 +1036,76 @@ describe('BrokerUnitsDialog', () => {
       expect(brokerApi.cancelReservation).toHaveBeenCalledWith(99, 'Cliente desistiu')
       expect(onReserved).toHaveBeenCalled()
     })
+  })
+
+  it('shows building info, images, a pdf catalog and the map', async () => {
+    const user = userEvent.setup()
+
+    vi.mocked(brokerApi.listBuildingMedia).mockResolvedValue([
+      {
+        id: 7,
+        building_id: 1,
+        category: 'external',
+        original_name: 'fachada.jpg',
+        mime_type: 'image/jpeg',
+        size_bytes: 1200,
+        published: true,
+        sort_order: 1,
+        url: '/broker/buildings/1/media/7/file',
+      },
+      {
+        id: 8,
+        building_id: 1,
+        category: 'floor_plan',
+        original_name: 'catalogo.pdf',
+        mime_type: 'application/pdf',
+        size_bytes: 2400,
+        published: false,
+        sort_order: 2,
+        url: '/broker/buildings/1/media/8/file',
+      },
+    ])
+    vi.mocked(brokerApi.fetchBuildingMediaBlob).mockResolvedValue(new Blob(['img'], { type: 'image/jpeg' }))
+    if (typeof URL.createObjectURL !== 'function') {
+      Object.assign(URL, {
+        createObjectURL: () => 'blob:fachada',
+        revokeObjectURL: () => {},
+      })
+    }
+    vi.mocked(brokerApi.buildingMap).mockResolvedValue({
+      latitude: -29.4669,
+      longitude: -51.9614,
+      label: 'Rua do Comércio, Lajeado',
+    })
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          description: 'Vista para o parque',
+          ceiling_type: 'plaster',
+          street: 'Rua do Comércio',
+          number: '100',
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    await user.click(screen.getByRole('tab', { name: 'Informações' }))
+
+    expect(await screen.findByText('Vista para o parque')).toBeInTheDocument()
+    expect(screen.getByText('Gesso')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: 'fachada.jpg' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'catalogo.pdf' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Localização' }))
+
+    expect(await screen.findByTitle('Mapa de Aurora')).toHaveAttribute(
+      'src',
+      expect.stringContaining('openstreetmap.org'),
+    )
+    expect(screen.getByText('Rua do Comércio, Lajeado')).toBeInTheDocument()
   })
 })

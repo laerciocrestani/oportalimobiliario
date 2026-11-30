@@ -102,7 +102,7 @@ describe('SubdivisionPage', () => {
       form: 'subdivision',
     }))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    fireEvent.mouseDown(await screen.findByRole('button', { name: 'Adicionar' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
     await user.click(screen.getByRole('button', { name: 'Adicionar lote' }))
 

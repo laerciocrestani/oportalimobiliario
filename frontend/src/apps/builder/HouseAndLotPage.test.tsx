@@ -115,7 +115,7 @@ describe('HouseAndLotPage', () => {
       form: 'house_and_lot',
     }))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    fireEvent.mouseDown(await screen.findByRole('button', { name: 'Adicionar' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
     await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')

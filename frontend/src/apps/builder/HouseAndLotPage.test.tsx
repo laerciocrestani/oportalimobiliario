@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,16 +115,25 @@ describe('HouseAndLotPage', () => {
       form: 'house_and_lot',
     }))
 
-    expect(await screen.findByRole('button', { name: 'Adicionar quadra simples' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
     await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    await user.click(screen.getByRole('button', { name: 'Lote 2' }))
 
-    expect(screen.getAllByLabelText('Categoria da casa')[1]).toHaveValue('semi_detached')
-    expect(screen.getAllByLabelText('Quartos')[1]).toHaveValue('3')
-    expect(screen.getAllByLabelText('Número do lote')[1]).toHaveValue('2')
+    expect(screen.getByLabelText('Categoria da casa')).toHaveValue('semi_detached')
+    expect(screen.getByLabelText('Quartos')).toHaveValue('3')
+    expect(screen.getByLabelText('Número do lote')).toHaveValue('2')
+
+    const quadra = screen.getByRole('button', { name: 'Quadra A' })
+    expect(quadra).toHaveAttribute('aria-expanded', 'true')
+    await user.click(quadra)
+    expect(quadra).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('Nome da quadra')).toHaveValue('Quadra A')
+    await user.click(quadra)
+    expect(quadra).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 

@@ -81,6 +81,8 @@ describe('ReservationProgressDialog', () => {
     await waitFor(() => {
       expect(screen.getByRole('dialog', { name: 'Andamento da reserva' })).toBeInTheDocument()
       expect(screen.getByText('Proposta em análise')).toBeVisible()
+      expect(listReservationMessages).toHaveBeenCalledWith(1)
+      expect(onTimelineRefresh).toHaveBeenCalled()
     })
 
     expect(screen.getByText('Andamento da reserva')).toBeVisible()
@@ -107,7 +109,5 @@ describe('ReservationProgressDialog', () => {
     expect(files.compareDocumentPosition(screen.getByText('Diálogo'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screen.queryByText('Aguardando sinal (48h)')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Abrir diálogo' })).not.toBeInTheDocument()
-    expect(listReservationMessages).toHaveBeenCalledWith(1)
-    expect(onTimelineRefresh).toHaveBeenCalled()
   })
 })

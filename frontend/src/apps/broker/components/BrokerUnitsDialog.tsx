@@ -465,7 +465,7 @@ function GarageSpotCard({
       className={cn(
         'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left disabled:cursor-not-allowed',
         blocked && !locked ? UNIT_CARD_TONE.blocked : UNIT_CARD_TONE.open,
-        checked && 'ring-2 ring-primary',
+        checked && 'ring-2 ring-primary ring-inset',
       )}
       onClick={() => {
         if (!blocked) {
@@ -839,7 +839,7 @@ export function BrokerUnitsDialog({
           }
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-w-4xl">
           <DialogHeader>
             <DialogTitle>Vagas de garagem</DialogTitle>
             <DialogDescription>
@@ -851,7 +851,7 @@ export function BrokerUnitsDialog({
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 py-1">
               <button
                 type="button"
                 role="radio"
@@ -861,7 +861,7 @@ export function BrokerUnitsDialog({
                 className={cn(
                   'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
                   UNIT_CARD_TONE.open,
-                  selectedGarageIds.length === 0 && 'ring-2 ring-primary',
+                  selectedGarageIds.length === 0 && 'ring-2 ring-primary ring-inset',
                 )}
                 onClick={() => setSelectedGarageIds([])}
               >

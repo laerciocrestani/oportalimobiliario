@@ -32,10 +32,10 @@
 
 ## Sessão atual
 
-- **Fase:** Execute de `building-floor-structure` commitado em `main`
+- **Fase:** `building-floor-structure` mergeada na `main`
 - **Branch:** `main`
-- **Última etapa concluída:** T1–T13. Rastreio em `TRACEABILITY.md`.
-- **Próxima etapa:** seed do banco de dev, sem `migrate:fresh`. Push só se pedido.
+- **Última etapa concluída:** T1–T13 (hall no térreo, estoque de vagas, fora de venda, vaga anexada).
+- **Próxima etapa:** seed do banco de dev, sem `migrate:fresh`.
 - **Spec:** `.specs/features/building-floor-structure/spec.md`
 - **Nota:** suíte Pest completa não fechou. `ReservationTest` (pending replies count) e `ProposalSignatureReminderTest` falharam; o processo estourou memória. Vitest: 355 passaram, 3 falharam em arquivos não alterados (`ReservationSituation`, `BuildingEditForm`). `UnitCode` legado ainda emite `L01`; a grade usa `FloorStructureRules`.
 

@@ -701,13 +701,13 @@ function UnitCardPrice({ unit }: { unit: StackUnit }) {
   const shown = incc ? (reais == null ? '—' : formatMoney(reais.toFixed(2))) : formatMoney(unit.priceBase)
 
   if (!incc || quantity === '') {
-    return <span className="text-sm font-bold tabular-nums whitespace-nowrap">{shown}</span>
+    return <span className="text-xs font-semibold tabular-nums whitespace-nowrap">{shown}</span>
   }
 
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<span title={`${quantity} INCC`} className="text-sm font-bold tabular-nums whitespace-nowrap" />}
+        render={<span title={`${quantity} INCC`} className="text-xs font-semibold tabular-nums whitespace-nowrap" />}
       >
         {shown}
       </TooltipTrigger>
@@ -766,7 +766,7 @@ function UnitFloorCard({
           aria-pressed={selected}
           aria-label={`Unidade ${unit.code}`}
           className={cn(
-            'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
+            'flex w-fit min-w-36 flex-col items-start gap-0.5 rounded-xl px-2.5 py-2 text-left text-xs',
             selected && UNIT_CARD_SELECTED,
             !selected && blocked && cn(NOT_SELLABLE_SURFACE, 'hover:bg-muted'),
             !selected && !blocked && UNIT_CARD_OPEN,
@@ -788,7 +788,7 @@ function UnitFloorCard({
       {(menu) => (
         <>
           <span className="flex w-full items-start justify-between gap-2">
-            <span className="text-sm font-bold tabular-nums">{unit.code}</span>
+            <span className="font-semibold tabular-nums">{unit.code}</span>
             <span
               className="shrink-0"
               onClick={(event) => event.stopPropagation()}
@@ -799,10 +799,10 @@ function UnitFloorCard({
           </span>
           {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
           <UnitCardPrice unit={unit} />
-          <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{formatArea(unit.areaM2)}</span>
-          {bedrooms ? <span className="text-xs text-muted-foreground">{bedrooms}</span> : null}
-          {bathrooms ? <span className="text-xs text-muted-foreground">{bathrooms}</span> : null}
-          {garageLabel ? <span className="text-xs text-muted-foreground">{garageLabel}</span> : null}
+          <span className="text-muted-foreground tabular-nums whitespace-nowrap">{formatArea(unit.areaM2)}</span>
+          {bedrooms ? <span className="text-muted-foreground">{bedrooms}</span> : null}
+          {bathrooms ? <span className="text-muted-foreground">{bathrooms}</span> : null}
+          {garageLabel ? <span className="text-muted-foreground">{garageLabel}</span> : null}
         </>
       )}
     </UnitActionsMenu>

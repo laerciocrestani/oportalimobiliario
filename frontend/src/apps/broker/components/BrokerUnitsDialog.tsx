@@ -804,7 +804,7 @@ export function BrokerUnitsDialog({
           <DialogBody>
           <Tabs value={section} onValueChange={setSection}>
             <TabsList className="w-full">
-              <TabsTrigger value="informacao">Informação</TabsTrigger>
+              <TabsTrigger value="informacao">Informações</TabsTrigger>
               <TabsTrigger value="unidades">Unidades</TabsTrigger>
               <TabsTrigger value="localizacao">Localização</TabsTrigger>
             </TabsList>

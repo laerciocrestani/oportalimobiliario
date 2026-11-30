@@ -17,7 +17,9 @@ use App\Enums\UserActivityAction;
 use App\Models\Building;
 use App\Models\BuildingMedia;
 use App\Models\Floor;
+use App\Models\FloorGarageStock;
 use App\Models\Tenant;
+use App\Models\UnitGarageAssignment;
 use App\Models\Tower;
 use App\Models\Unit;
 use App\Models\User;
@@ -192,6 +194,54 @@ it('shows building with towers units and summary', function () {
         ->assertJsonPath('towers.0.units_summary.available', 1)
         ->assertJsonPath('towers.1.units_summary.reserved', 1)
         ->assertJsonCount(2, 'units');
+});
+
+it('shows the garage choice the editor needs to save again', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create();
+    $tower = Tower::factory()->for($tenant)->for($building)->create(['name' => 'Torre A', 'sort_order' => 0]);
+    $basement = Floor::factory()->for($tower)->create([
+        'number' => -1,
+        'kind' => FloorKind::Garage,
+    ]);
+    $residential = Floor::factory()->for($tower)->create([
+        'number' => 2,
+        'kind' => FloorKind::Residential,
+    ]);
+    FloorGarageStock::factory()->create([
+        'floor_id' => $residential->id,
+        'garage_floor_id' => $basement->id,
+    ]);
+    $habitable = Unit::factory()->for($tenant)->for($building)->create([
+        'tower_id' => $tower->id,
+        'floor_id' => $residential->id,
+        'floor' => 2,
+        'code' => '201',
+        'role' => UnitRole::Habitable,
+        'no_garage' => true,
+    ]);
+    $garage = Unit::factory()->for($tenant)->for($building)->create([
+        'tower_id' => $tower->id,
+        'floor_id' => $basement->id,
+        'floor' => -1,
+        'code' => 'S1-01',
+        'role' => UnitRole::Garage,
+    ]);
+    UnitGarageAssignment::factory()->create([
+        'tenant_id' => $tenant->id,
+        'unit_id' => $habitable->id,
+        'garage_unit_id' => $garage->id,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->getJson("/api/builder/buildings/{$building->id}")
+        ->assertOk()
+        ->assertJsonPath('units.0.no_garage', true)
+        ->assertJsonPath('units.0.assigned_garage_units.0.code', 'S1-01')
+        ->assertJsonPath('towers.0.floors.1.garage_floor_numbers.0', -1)
+        ->assertJsonMissingPath('towers.0.floors.1.stock_links');
 });
 
 it('manages units nested under building', function () {

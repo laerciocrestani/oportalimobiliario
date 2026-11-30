@@ -924,6 +924,7 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             kind: 'residential' as const,
             customized: false,
           }))
+      const floorsById = new Map((tower.floors ?? []).map((floor) => [floor.id, floor.number]))
 
       return normalizeFloorsBelowHall({
         key: String(tower.id ?? `tower-${index}`),
@@ -944,10 +945,10 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             unitType: 'unit_type' in meta ? (meta.unit_type ?? null) : null,
             customized: meta.customized ?? false,
             notSellable: 'not_sellable' in meta ? meta.not_sellable === true : false,
-            garageFloorNumbers: [],
+            garageFloorNumbers: floorGarageNumbers(meta),
             units:
               existing.length > 0
-                ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex, fallbackRole))
+                ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex, fallbackRole, floorsById))
                 : meta.kind === 'hall'
                   ? []
                   : [emptyUnit(meta.number, 1, fallbackRole)],
@@ -957,20 +958,39 @@ export function stacksFromBuilding(building: Building): StackTower[] {
     })
 }
 
-function unitFromApi(unit: Unit, floorNumber: number, index: number, fallbackRole: UnitRole): StackUnit {
+function floorGarageNumbers(meta: { garage_floor_numbers?: number[] | null }): number[] {
+  if (!Array.isArray(meta.garage_floor_numbers)) {
+    return []
+  }
+
+  return meta.garage_floor_numbers.filter((number) => Number.isInteger(number))
+}
+
+function unitFromApi(
+  unit: Unit,
+  floorNumber: number,
+  index: number,
+  fallbackRole: UnitRole,
+  floorsById: Map<string, number>,
+): StackUnit {
   const role = unit.role === 'garage' || unit.is_garage === true
     ? 'garage'
     : unit.role === 'habitable'
       ? 'habitable'
       : fallbackRole
+  const garageFloorNumber = unit.garage_floor_id == null
+    ? null
+    : floorsById.get(String(unit.garage_floor_id)) ?? null
 
   return {
     key: String(unit.id ?? `u-${floorNumber}-${index + 1}`),
     code: unit.code,
     role,
-    noGarage: false,
-    garageFloorNumber: null,
-    assignedGarageCodes: [],
+    noGarage: unit.no_garage === true,
+    garageFloorNumber,
+    assignedGarageCodes: (unit.assigned_garage_units ?? [])
+      .map((spot) => spot.code)
+      .filter((code) => code.length > 0),
     areaM2: displayNumber(unit.private_area_m2 ?? unit.area_m2),
     bedrooms: unit.bedrooms != null ? String(unit.bedrooms) : '',
     bathrooms: unit.bathrooms != null ? String(unit.bathrooms) : '',

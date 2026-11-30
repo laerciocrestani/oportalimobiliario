@@ -15,8 +15,11 @@ use App\Enums\UnitRole;
 use App\Enums\UnitStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Building;
+use App\Models\Floor;
+use App\Models\FloorGarageStock;
 use App\Models\Tower;
 use App\Models\Unit;
+use App\Models\UnitGarageAssignment;
 use App\Services\AmenityAssignmentService;
 use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
@@ -206,12 +209,14 @@ class BuildingController extends Controller
         $building->load([
             'towers' => fn ($query) => $query->orderBy('sort_order')->orderBy('name'),
             'towers.floors' => fn ($query) => $query->orderBy('number'),
-            'towers.units' => fn ($query) => $query->with('reservation')->orderByDesc('floor')->orderBy('code'),
+            'towers.floors.stockLinks.garageFloor:id,number',
+            'towers.units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             'units.tower:id,name,building_id',
-            'units' => fn ($query) => $query->with('reservation')->orderByDesc('floor')->orderBy('code'),
+            'units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             ...AmenityPresentation::buildingEagerLoad(),
         ]);
 
+        $this->exposeGarageEditorFields($building);
         $building->setAttribute('units_summary', $building->computeUnitsSummary());
 
         $building->towers->each(function (Tower $tower): void {
@@ -219,6 +224,44 @@ class BuildingController extends Controller
         });
 
         return response()->json(AmenityPresentation::decorateBuilding($building));
+    }
+
+    private function exposeGarageEditorFields(Building $building): void
+    {
+        $building->towers->each(function (Tower $tower): void {
+            $tower->floors->each(function (Floor $floor): void {
+                $numbers = $floor->stockLinks
+                    ->map(fn (FloorGarageStock $link): ?int => $link->garageFloor?->number)
+                    ->filter(fn (mixed $number): bool => is_int($number))
+                    ->unique()
+                    ->sort()
+                    ->values()
+                    ->all();
+
+                $floor->setAttribute('garage_floor_numbers', $numbers);
+                $floor->unsetRelation('stockLinks');
+            });
+
+            $tower->units->each(fn (Unit $unit) => $this->exposeAssignedGarages($unit));
+        });
+
+        $building->units->each(fn (Unit $unit) => $this->exposeAssignedGarages($unit));
+    }
+
+    private function exposeAssignedGarages(Unit $unit): void
+    {
+        $spots = $unit->garageAssignments
+            ->map(fn (UnitGarageAssignment $assignment): array => [
+                'id' => (string) $assignment->garage_unit_id,
+                'code' => $assignment->garageUnit?->code,
+            ])
+            ->filter(fn (array $spot): bool => is_string($spot['code']) && $spot['code'] !== '')
+            ->sortBy('code')
+            ->values()
+            ->all();
+
+        $unit->setAttribute('assigned_garage_units', $spots);
+        $unit->unsetRelation('garageAssignments');
     }
 
     public function update(Request $request, Building $building, AmenityAssignmentService $amenities): JsonResponse

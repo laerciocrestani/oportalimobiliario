@@ -172,8 +172,9 @@ export type Floor = {
   number: number
   kind: FloorKind
   unit_type?: FloorUnitType | null
-  customized?: boolean
-  not_sellable?: boolean
+        customized?: boolean
+        not_sellable?: boolean
+        garage_floor_numbers?: number[]
 }
 
 export type Tower = {

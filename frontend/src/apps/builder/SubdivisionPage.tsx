@@ -198,7 +198,7 @@ export function SubdivisionPage() {
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
   const [quantity, setQuantity] = useState(1)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
-  const [selectedLotKey, setSelectedLotKey] = useState<string | null>(null)
+  const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
   const [isDraft, setIsDraft] = useState(true)
   const [updatingExisting, setUpdatingExisting] = useState(false)
@@ -469,18 +469,31 @@ export function SubdivisionPage() {
   }
 
   const priceModeLocked = blocks.some((block) => block.lots.some((lot) => lot.price.trim() !== ''))
+  const selectedLotKey = side?.kind === 'lot' ? side.key : null
   const selected = blocks
     .flatMap((block) => block.lots.map((lot) => ({ block, lot })))
     .find((item) => item.lot.key === selectedLotKey) ?? null
+  const selectedBlock = selected?.block
+    ?? blocks.find((block) => block.key === (side?.kind === 'block' ? side.key : null))
+    ?? null
 
   useEffect(() => {
-    const exists = blocks.some((block) => block.lots.some((lot) => lot.key === selectedLotKey))
-    if (exists) {
+    if (side?.kind === 'lot' && blocks.some((block) => block.lots.some((lot) => lot.key === side.key))) {
       return
     }
 
-    setSelectedLotKey(blocks[0]?.lots[0]?.key ?? null)
-  }, [blocks, selectedLotKey])
+    if (side?.kind === 'block' && blocks.some((block) => block.key === side.key)) {
+      return
+    }
+
+    const first = blocks[0]
+    if (!first) {
+      setSide(null)
+      return
+    }
+
+    setSide(first.lots[0] ? { kind: 'lot', key: first.lots[0].key } : { kind: 'block', key: first.key })
+  }, [blocks, side])
   const canContinue =
     currentStep === 1
       ? form.name.trim() !== ''
@@ -562,6 +575,7 @@ export function SubdivisionPage() {
               <PlotBlockStack
                 icon={LandPlotIcon}
                 selectedLotKey={selectedLotKey}
+                selectedBlockKey={selectedBlock?.key ?? null}
                 blocks={blocks.map((block) => ({
                   key: block.key,
                   name: block.name,
@@ -576,21 +590,16 @@ export function SubdivisionPage() {
                     locked: lot.locked,
                   })),
                 }))}
-                onSelectLot={setSelectedLotKey}
-                onRename={(blockKey, name) =>
-                  setBlocks((current) =>
-                    current.map((item) => (item.key === blockKey ? { ...item, name } : item)),
-                  )
-                }
+                onSelectLot={(lotKey) => setSide({ kind: 'lot', key: lotKey })}
+                onSelectBlock={(blockKey) => setSide({ kind: 'block', key: blockKey })}
                 onAddLot={addLot}
                 onRemoveBlock={removeBlock}
-              />
-              {selected ? (
-                <Card>
+                detail={selected ? (
+                <Card size="sm">
                   <CardHeader>
                     <CardTitle>Lote {selected.lot.code}</CardTitle>
                   </CardHeader>
-                  <CardContent className="grid gap-3 md:grid-cols-6">
+                  <CardContent className="grid gap-3 sm:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor={`${selected.lot.key}-code`}>Número do lote</FieldLabel>
                       <Input
@@ -661,7 +670,7 @@ export function SubdivisionPage() {
                       />
                       Esquina
                     </label>
-                    <div className="flex gap-2 md:col-span-5">
+                    <div className="flex gap-2 sm:col-span-2">
                       <Button type="button" variant="outline" onClick={() => duplicateLot(selected.block.key, selected.lot.key)}>
                         Duplicar
                       </Button>
@@ -676,7 +685,52 @@ export function SubdivisionPage() {
                     </div>
                   </CardContent>
                 </Card>
-              ) : null}
+              ) : selectedBlock ? (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>{selectedBlock.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3">
+                    <Field>
+                      <FieldLabel htmlFor={`${selectedBlock.key}-name`}>Nome da quadra</FieldLabel>
+                      <Input
+                        id={`${selectedBlock.key}-name`}
+                        value={selectedBlock.name}
+                        onChange={(event) =>
+                          setBlocks((current) =>
+                            current.map((item) =>
+                              item.key === selectedBlock.key ? { ...item, name: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" onClick={() => addLot(selectedBlock.key)}>
+                        Adicionar lote
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={selectedBlock.lots.some((lot) => lot.locked)}
+                        onClick={() => removeBlock(selectedBlock.key)}
+                      >
+                        Remover quadra
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>Lote</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">Selecione uma quadra ou um lote.</p>
+                  </CardContent>
+                </Card>
+              )}
+              />
             </div>
           ) : null}
 

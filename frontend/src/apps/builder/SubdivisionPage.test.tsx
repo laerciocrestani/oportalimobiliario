@@ -114,6 +114,14 @@ describe('SubdivisionPage', () => {
     expect(screen.getByLabelText('Número do lote')).toHaveValue('3')
     expect(screen.getByLabelText('Área (m²)')).toHaveValue('360')
 
+    const quadra = screen.getByRole('button', { name: 'Quadra A' })
+    expect(quadra).toHaveAttribute('aria-expanded', 'true')
+    await user.click(quadra)
+    expect(quadra).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText('Nome da quadra')).toHaveValue('Quadra A')
+    await user.click(quadra)
+    expect(quadra).toHaveAttribute('aria-expanded', 'true')
+
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(replaceSubdivision).toHaveBeenCalled())

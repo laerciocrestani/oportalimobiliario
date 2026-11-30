@@ -345,7 +345,7 @@ export function HouseAndLotPage() {
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
   const [quantity, setQuantity] = useState(1)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
-  const [selectedLotKey, setSelectedLotKey] = useState<string | null>(null)
+  const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
   const [isDraft, setIsDraft] = useState(true)
   const [updatingExisting, setUpdatingExisting] = useState(false)
@@ -634,15 +634,31 @@ export function HouseAndLotPage() {
   }
 
   const priceModeLocked = blocks.some((block) => block.lots.some((lot) => lot.price.trim() !== ''))
+  const selectedLotKey = side?.kind === 'lot' ? side.key : null
+  const selectedHouse = blocks
+    .flatMap((block) => block.lots.map((lot) => ({ block, lot })))
+    .find((item) => item.lot.key === selectedLotKey) ?? null
+  const selectedBlock = selectedHouse?.block
+    ?? blocks.find((block) => block.key === (side?.kind === 'block' ? side.key : null))
+    ?? null
 
   useEffect(() => {
-    const exists = blocks.some((block) => block.lots.some((lot) => lot.key === selectedLotKey))
-    if (exists) {
+    if (side?.kind === 'lot' && blocks.some((block) => block.lots.some((lot) => lot.key === side.key))) {
       return
     }
 
-    setSelectedLotKey(blocks[0]?.lots[0]?.key ?? null)
-  }, [blocks, selectedLotKey])
+    if (side?.kind === 'block' && blocks.some((block) => block.key === side.key)) {
+      return
+    }
+
+    const first = blocks[0]
+    if (!first) {
+      setSide(null)
+      return
+    }
+
+    setSide(first.lots[0] ? { kind: 'lot', key: first.lots[0].key } : { kind: 'block', key: first.key })
+  }, [blocks, side])
   const canContinue =
     currentStep === 1
       ? form.name.trim() !== ''
@@ -730,6 +746,7 @@ export function HouseAndLotPage() {
               <PlotBlockStack
                 icon={HomeIcon}
                 selectedLotKey={selectedLotKey}
+                selectedBlockKey={selectedBlock?.key ?? null}
                 blocks={blocks.map((block) => ({
                   key: block.key,
                   name: block.name,
@@ -744,59 +761,51 @@ export function HouseAndLotPage() {
                     locked: lot.locked,
                   })),
                 }))}
-                onSelectLot={setSelectedLotKey}
-                onRename={(blockKey, name) =>
-                  setBlocks((current) =>
-                    current.map((item) => (item.key === blockKey ? { ...item, name } : item)),
-                  )
-                }
+                onSelectLot={(lotKey) => setSide({ kind: 'lot', key: lotKey })}
+                onSelectBlock={(blockKey) => setSide({ kind: 'block', key: blockKey })}
                 onAddLot={addLot}
                 onRemoveBlock={removeBlock}
-              />
-              {blocks.map((block) =>
-                block.lots
-                  .filter((lot) => lot.key === selectedLotKey)
-                  .map((lot) => (
-                    <Card key={lot.key}>
+                detail={selectedHouse ? (
+                    <Card size="sm">
                       <CardHeader>
-                        <CardTitle>Lote {lot.code}</CardTitle>
+                        <CardTitle>Lote {selectedHouse.lot.code}</CardTitle>
                       </CardHeader>
-                      <CardContent className="grid gap-3 md:grid-cols-4">
+                      <CardContent className="grid gap-3 sm:grid-cols-2">
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-code`}>Número do lote</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-code`}>Número do lote</FieldLabel>
                               <Input
-                                id={`${lot.key}-code`}
-                                value={lot.code}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { code: event.target.value })}
+                                id={`${selectedHouse.lot.key}-code`}
+                                value={selectedHouse.lot.code}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, { code: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-area`}>Área do terreno (m²)</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-area`}>Área do terreno (m²)</FieldLabel>
                               <Input
-                                id={`${lot.key}-area`}
-                                value={lot.areaM2}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { areaM2: event.target.value })}
+                                id={`${selectedHouse.lot.key}-area`}
+                                value={selectedHouse.lot.areaM2}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, { areaM2: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-price`}>Preço</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-price`}>Preço</FieldLabel>
                               <Input
-                                id={`${lot.key}-price`}
-                                value={lot.price}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { price: event.target.value })}
+                                id={`${selectedHouse.lot.key}-price`}
+                                value={selectedHouse.lot.price}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, { price: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-status`}>Situação</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-status`}>Situação</FieldLabel>
                               <select
-                                id={`${lot.key}-status`}
+                                id={`${selectedHouse.lot.key}-status`}
                                 className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
-                                value={lot.status}
-                                disabled={lot.locked}
-                                onChange={(event) => updateLot(block.key, lot.key, { status: event.target.value })}
+                                value={selectedHouse.lot.status}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, { status: event.target.value })}
                               >
                                 {STATUSES.map(([value, label]) => (
                                   <option key={value} value={value}>
@@ -806,140 +815,184 @@ export function HouseAndLotPage() {
                               </select>
                             </Field>
                             <Choice
-                              id={`${lot.key}-category`}
+                              id={`${selectedHouse.lot.key}-category`}
                               label="Categoria da casa"
-                              value={lot.house.category}
-                              disabled={lot.locked}
+                              value={selectedHouse.lot.house.category}
+                              disabled={selectedHouse.lot.locked}
                               options={HOUSE_CATEGORIES.map(([value, label]) => ({ value, label }))}
-                              onChange={(value) => updateHouse(block.key, lot.key, { category: value as HouseCategoryKind })}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { category: value as HouseCategoryKind })}
                             />
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-built`}>Área construída (m²)</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-built`}>Área construída (m²)</FieldLabel>
                               <Input
-                                id={`${lot.key}-built`}
-                                value={lot.house.builtAreaM2}
-                                disabled={lot.locked}
-                                onChange={(event) => updateHouse(block.key, lot.key, { builtAreaM2: event.target.value })}
+                                id={`${selectedHouse.lot.key}-built`}
+                                value={selectedHouse.lot.house.builtAreaM2}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { builtAreaM2: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-bedrooms`}>Quartos</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-bedrooms`}>Quartos</FieldLabel>
                               <Input
-                                id={`${lot.key}-bedrooms`}
-                                value={lot.house.bedrooms}
-                                disabled={lot.locked}
-                                onChange={(event) => updateHouse(block.key, lot.key, { bedrooms: event.target.value })}
+                                id={`${selectedHouse.lot.key}-bedrooms`}
+                                value={selectedHouse.lot.house.bedrooms}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { bedrooms: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-suites`}>Suítes</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-suites`}>Suítes</FieldLabel>
                               <Input
-                                id={`${lot.key}-suites`}
-                                value={lot.house.suites}
-                                disabled={lot.locked}
-                                onChange={(event) => updateHouse(block.key, lot.key, { suites: event.target.value })}
+                                id={`${selectedHouse.lot.key}-suites`}
+                                value={selectedHouse.lot.house.suites}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { suites: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-bathrooms`}>Banheiros</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-bathrooms`}>Banheiros</FieldLabel>
                               <Input
-                                id={`${lot.key}-bathrooms`}
-                                value={lot.house.bathrooms}
-                                disabled={lot.locked}
-                                onChange={(event) => updateHouse(block.key, lot.key, { bathrooms: event.target.value })}
+                                id={`${selectedHouse.lot.key}-bathrooms`}
+                                value={selectedHouse.lot.house.bathrooms}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { bathrooms: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-powder`}>Lavabos</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-powder`}>Lavabos</FieldLabel>
                               <Input
-                                id={`${lot.key}-powder`}
-                                value={lot.house.powderRooms}
-                                disabled={lot.locked}
-                                onChange={(event) => updateHouse(block.key, lot.key, { powderRooms: event.target.value })}
+                                id={`${selectedHouse.lot.key}-powder`}
+                                value={selectedHouse.lot.house.powderRooms}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { powderRooms: event.target.value })}
                               />
                             </Field>
                             <Field>
-                              <FieldLabel htmlFor={`${lot.key}-balconies`}>Sacadas</FieldLabel>
+                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-balconies`}>Sacadas</FieldLabel>
                               <Input
-                                id={`${lot.key}-balconies`}
-                                value={lot.house.balconies}
-                                disabled={lot.locked}
-                                onChange={(event) => updateHouse(block.key, lot.key, { balconies: event.target.value })}
+                                id={`${selectedHouse.lot.key}-balconies`}
+                                value={selectedHouse.lot.house.balconies}
+                                disabled={selectedHouse.lot.locked}
+                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { balconies: event.target.value })}
                               />
                             </Field>
                             <Choice
-                              id={`${lot.key}-parking`}
+                              id={`${selectedHouse.lot.key}-parking`}
                               label="Vagas"
-                              value={lot.house.parkingSpaces}
-                              disabled={lot.locked}
+                              value={selectedHouse.lot.house.parkingSpaces}
+                              disabled={selectedHouse.lot.locked}
                               options={[
                                 { value: '1', label: '1' },
                                 { value: '2', label: '2' },
                               ]}
-                              onChange={(value) => updateHouse(block.key, lot.key, { parkingSpaces: value })}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { parkingSpaces: value })}
                             />
                             <Choice
-                              id={`${lot.key}-solar`}
+                              id={`${selectedHouse.lot.key}-solar`}
                               label="Posição solar"
-                              value={lot.house.solar}
+                              value={selectedHouse.lot.house.solar}
                               options={SOLAR_OPTIONS}
                               allowEmpty
-                              disabled={lot.locked}
-                              onChange={(value) => updateHouse(block.key, lot.key, { solar: value })}
+                              disabled={selectedHouse.lot.locked}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { solar: value })}
                             />
                             <Choice
-                              id={`${lot.key}-sun`}
+                              id={`${selectedHouse.lot.key}-sun`}
                               label="Sol"
-                              value={lot.house.sun}
+                              value={selectedHouse.lot.house.sun}
                               options={SUN_PERIOD_OPTIONS}
                               allowEmpty
-                              disabled={lot.locked}
-                              onChange={(value) => updateHouse(block.key, lot.key, { sun: value })}
+                              disabled={selectedHouse.lot.locked}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { sun: value })}
                             />
                             <Choice
-                              id={`${lot.key}-ceiling`}
+                              id={`${selectedHouse.lot.key}-ceiling`}
                               label="Forro"
-                              value={lot.house.ceiling}
+                              value={selectedHouse.lot.house.ceiling}
                               options={CEILING_OPTIONS}
                               allowEmpty
-                              disabled={lot.locked}
-                              onChange={(value) => updateHouse(block.key, lot.key, { ceiling: value })}
+                              disabled={selectedHouse.lot.locked}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { ceiling: value })}
                             />
                             <Choice
-                              id={`${lot.key}-opening`}
+                              id={`${selectedHouse.lot.key}-opening`}
                               label="Abertura"
-                              value={lot.house.opening}
+                              value={selectedHouse.lot.house.opening}
                               options={OPENING_OPTIONS}
                               allowEmpty
-                              disabled={lot.locked}
-                              onChange={(value) => updateHouse(block.key, lot.key, { opening: value })}
+                              disabled={selectedHouse.lot.locked}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { opening: value })}
                             />
                             <Choice
-                              id={`${lot.key}-flooring`}
+                              id={`${selectedHouse.lot.key}-flooring`}
                               label="Piso"
-                              value={lot.house.flooring}
+                              value={selectedHouse.lot.house.flooring}
                               options={FLOORING_OPTIONS}
                               allowEmpty
-                              disabled={lot.locked}
-                              onChange={(value) => updateHouse(block.key, lot.key, { flooring: value })}
+                              disabled={selectedHouse.lot.locked}
+                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { flooring: value })}
                             />
-                            <div className="flex gap-2 md:col-span-4">
-                              <Button type="button" variant="outline" onClick={() => duplicateLot(block.key, lot.key)}>
+                            <div className="flex gap-2 sm:col-span-2">
+                              <Button type="button" variant="outline" onClick={() => duplicateLot(selectedHouse.block.key, selectedHouse.lot.key)}>
                                 Duplicar
                               </Button>
                               <Button
                                 type="button"
                                 variant="outline"
-                                disabled={lot.locked}
-                                onClick={() => removeLot(block.key, lot.key)}
+                                disabled={selectedHouse.lot.locked}
+                                onClick={() => removeLot(selectedHouse.block.key, selectedHouse.lot.key)}
                               >
                                 Remover lote
                               </Button>
                             </div>
                       </CardContent>
                     </Card>
-                  )),
+              ) : selectedBlock ? (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>{selectedBlock.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="flex flex-col gap-3">
+                    <Field>
+                      <FieldLabel htmlFor={`${selectedBlock.key}-name`}>Nome da quadra</FieldLabel>
+                      <Input
+                        id={`${selectedBlock.key}-name`}
+                        value={selectedBlock.name}
+                        onChange={(event) =>
+                          setBlocks((current) =>
+                            current.map((item) =>
+                              item.key === selectedBlock.key ? { ...item, name: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" variant="outline" onClick={() => addLot(selectedBlock.key)}>
+                        Adicionar lote
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={selectedBlock.lots.some((lot) => lot.locked)}
+                        onClick={() => removeBlock(selectedBlock.key)}
+                      >
+                        Remover quadra
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card size="sm">
+                  <CardHeader>
+                    <CardTitle>Casa</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground">Selecione uma quadra ou um lote.</p>
+                  </CardContent>
+                </Card>
               )}
+              />
             </div>
           ) : null}
 

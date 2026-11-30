@@ -1,8 +1,36 @@
-import { type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  BanIcon,
+  ClipboardCopyIcon,
+  ClipboardPasteIcon,
+  Columns2Icon,
+  CopyPlusIcon,
+  EllipsisVerticalIcon,
+  PlusIcon,
+  Rows3Icon,
+  Trash2Icon,
+  type LucideIcon,
+} from 'lucide-react'
+import { ConfirmRemovalDialog } from '@/apps/builder/components/ConfirmRemovalDialog'
 import { unitStatusLabels, type UnitStatus } from '@/apps/builder/lib/unit-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { FloorStockRow } from '@/components/FloorStockRow'
 import { formatListedPrice } from '@/lib/unit-listing'
 import { cn } from '@/lib/utils'
@@ -24,6 +52,8 @@ export type PlotBlockCard = {
   lots: PlotLotCard[]
 }
 
+type BlockLayout = PlotBlockCard['layout']
+
 const LOT_CARD = 'bg-card ring-1 ring-foreground/10'
 
 function statusStamp(status: string): string | null {
@@ -34,26 +64,62 @@ function statusStamp(status: string): string | null {
   return status in unitStatusLabels ? unitStatusLabels[status as UnitStatus] : status
 }
 
+export function PlotAddBlockMenu({ onAdd }: { onAdd: (layout: BlockLayout) => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon" aria-label="Adicionar" />}>
+        <PlusIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={() => onAdd('single')}>
+            <Rows3Icon />
+            Adicionar quadra simples
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onAdd('double')}>
+            <Columns2Icon />
+            Adicionar quadra dupla
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function PlotBlockStack({
   blocks,
   icon: Icon,
   selectedLotKey,
   selectedBlockKey,
   detail,
+  canPaste,
   onSelectLot,
   onSelectBlock,
+  onAddBlock,
   onAddLot,
   onRemoveBlock,
+  onDuplicateLot,
+  onCopyLot,
+  onPasteLot,
+  onToggleSellable,
+  onRemoveLot,
 }: {
   blocks: PlotBlockCard[]
   icon: LucideIcon
   selectedLotKey: string | null
   selectedBlockKey: string | null
   detail: ReactNode
+  canPaste: boolean
   onSelectLot: (lotKey: string) => void
   onSelectBlock: (blockKey: string) => void
+  onAddBlock: (layout: BlockLayout) => void
   onAddLot: (blockKey: string) => void
   onRemoveBlock: (blockKey: string) => void
+  onDuplicateLot: (blockKey: string, lotKey: string) => void
+  onCopyLot: (blockKey: string, lotKey: string) => void
+  onPasteLot: (blockKey: string, lotKey: string) => void
+  onToggleSellable: (blockKey: string, lotKey: string) => void
+  onRemoveLot: (blockKey: string, lotKey: string) => void
 }) {
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set())
   const seen = useRef(new Set<string>())
@@ -93,77 +159,278 @@ export function PlotBlockStack({
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.85fr)]">
       <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <PlotAddBlockMenu onAdd={onAddBlock} />
+        </div>
         <p className="text-sm text-muted-foreground">
-          Clique na quadra para abrir ou fechar. Clique em um lote para editar à direita.
+          Clique na quadra para abrir ou fechar. Clique com o botão direito no lote para as ações.
         </p>
         {blocks.map((block) => {
           const expanded = openKeys.has(block.key)
           const count = block.lots.length
 
           return (
-            <FloorStockRow
-              key={block.key}
-              tone="residential"
-              selected={selectedBlockKey === block.key}
-              expanded={expanded}
-              unitsId={`plot-block-${block.key}`}
-              ariaLabel={block.name}
-              icon={Icon}
-              badgeLabel={block.name}
-              unitCountLabel={count === 1 ? '1 lote' : `${count} lotes`}
-              summary={<Badge variant="outline">{block.layout === 'single' ? 'Simples' : 'Duas colunas'}</Badge>}
-              onToggle={() => {
-                const willOpen = !expanded
-                toggle(block.key)
-                if (willOpen || selectedBlockKey === block.key) {
-                  onSelectBlock(block.key)
-                }
-              }}
-            >
-              {block.lots.length === 0 ? (
-                <p className="w-full text-sm text-muted-foreground">Nenhum lote nesta quadra.</p>
-              ) : (
-                block.lots.map((lot) => {
-                  const selected = lot.key === selectedLotKey
-                  const stamp = statusStamp(lot.status)
-
-                  return (
-                    <button
-                      key={lot.key}
-                      type="button"
-                      aria-pressed={selected}
-                      aria-label={`Lote ${lot.code}`}
-                      className={cn(
-                        'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
-                        LOT_CARD,
-                        selected && 'ring-2 ring-primary',
-                      )}
-                      onClick={() => onSelectLot(lot.key)}
-                    >
-                      <span className="text-sm font-bold tabular-nums">{lot.code}</span>
-                      {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
-                      {lot.locked ? <span className="text-xs text-muted-foreground">Bloqueado</span> : null}
-                      <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(lot.price)}</span>
-                      {lot.areaM2.trim() !== '' ? (
-                        <span className="text-xs text-muted-foreground tabular-nums">{lot.areaM2} m²</span>
-                      ) : null}
-                    </button>
-                  )
-                })
-              )}
-              <div className="flex w-full gap-2 pt-1">
-                <Button type="button" variant="outline" size="sm" onClick={() => onAddLot(block.key)}>
-                  Adicionar lote
-                </Button>
-                <Button type="button" variant="outline" size="sm" disabled={block.locked} onClick={() => onRemoveBlock(block.key)}>
-                  Remover quadra
-                </Button>
-              </div>
-            </FloorStockRow>
+            <ContextMenu key={block.key}>
+              <ContextMenuTrigger className="block w-full">
+                <FloorStockRow
+                  tone="residential"
+                  selected={selectedBlockKey === block.key}
+                  expanded={expanded}
+                  unitsId={`plot-block-${block.key}`}
+                  ariaLabel={block.name}
+                  icon={Icon}
+                  badgeLabel={block.name}
+                  unitCountLabel={count === 1 ? '1 lote' : `${count} lotes`}
+                  summary={<Badge variant="outline">{block.layout === 'single' ? 'Simples' : 'Duas colunas'}</Badge>}
+                  trailing={<BlockMenu block={block} onAddLot={onAddLot} onRemoveBlock={onRemoveBlock} />}
+                  onToggle={() => {
+                    const willOpen = !expanded
+                    toggle(block.key)
+                    if (willOpen || selectedBlockKey === block.key) {
+                      onSelectBlock(block.key)
+                    }
+                  }}
+                >
+                  {block.lots.length === 0 ? (
+                    <p className="w-full text-sm text-muted-foreground">Nenhum lote nesta quadra.</p>
+                  ) : (
+                    block.lots.map((lot) => (
+                      <LotCard
+                        key={lot.key}
+                        lot={lot}
+                        selected={lot.key === selectedLotKey}
+                        canPaste={canPaste}
+                        onSelect={() => onSelectLot(lot.key)}
+                        onDuplicate={() => onDuplicateLot(block.key, lot.key)}
+                        onCopy={() => onCopyLot(block.key, lot.key)}
+                        onPaste={() => onPasteLot(block.key, lot.key)}
+                        onToggleSellable={() => onToggleSellable(block.key, lot.key)}
+                        onRemove={() => onRemoveLot(block.key, lot.key)}
+                      />
+                    ))
+                  )}
+                  <div className="flex w-full gap-2 pt-1">
+                    <Button type="button" variant="outline" size="sm" onClick={() => onAddLot(block.key)}>
+                      Adicionar lote
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" disabled={block.locked} onClick={() => onRemoveBlock(block.key)}>
+                      Remover quadra
+                    </Button>
+                  </div>
+                </FloorStockRow>
+              </ContextMenuTrigger>
+              <ContextMenuContent className="w-56">
+                <ContextMenuGroup>
+                  <ContextMenuItem onClick={() => onAddLot(block.key)}>
+                    <PlusIcon />
+                    Adicionar lote
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem variant="destructive" disabled={block.locked} onClick={() => onRemoveBlock(block.key)}>
+                    <Trash2Icon />
+                    Remover quadra
+                  </ContextMenuItem>
+                </ContextMenuGroup>
+              </ContextMenuContent>
+            </ContextMenu>
           )
         })}
       </div>
       <div className="md:sticky md:top-4">{detail}</div>
     </div>
+  )
+}
+
+function BlockMenu({
+  block,
+  onAddLot,
+  onRemoveBlock,
+}: {
+  block: PlotBlockCard
+  onAddLot: (blockKey: string) => void
+  onRemoveBlock: (blockKey: string) => void
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Ações da quadra ${block.name}`} />}
+      >
+        <EllipsisVerticalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={() => onAddLot(block.key)}>
+            <PlusIcon />
+            Adicionar lote
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" disabled={block.locked} onClick={() => onRemoveBlock(block.key)}>
+            <Trash2Icon />
+            Remover quadra
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function LotCard({
+  lot,
+  selected,
+  canPaste,
+  onSelect,
+  onDuplicate,
+  onCopy,
+  onPaste,
+  onToggleSellable,
+  onRemove,
+}: {
+  lot: PlotLotCard
+  selected: boolean
+  canPaste: boolean
+  onSelect: () => void
+  onDuplicate: () => void
+  onCopy: () => void
+  onPaste: () => void
+  onToggleSellable: () => void
+  onRemove: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const stamp = statusStamp(lot.status)
+  const sellableLabel = lot.status === 'unavailable' ? 'Marcar como vendável' : 'Marcar como não vendável'
+
+  return (
+    <>
+      <ContextMenu>
+        <ContextMenuTrigger
+          className="block w-fit"
+          render={
+            <div
+              role="button"
+              tabIndex={0}
+              aria-pressed={selected}
+              aria-label={`Lote ${lot.code}`}
+              className={cn(
+                'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
+                LOT_CARD,
+                selected && 'ring-2 ring-primary',
+              )}
+              onClick={onSelect}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault()
+                  onSelect()
+                }
+              }}
+            />
+          }
+        >
+          <span className="flex w-full items-start justify-between gap-2">
+            <span className="text-sm font-bold tabular-nums">{lot.code}</span>
+            <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Ações do lote ${lot.code}`} />}
+                >
+                  <EllipsisVerticalIcon />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-72">
+                  <LotMenuItems
+                    Item={DropdownMenuItem}
+                    Separator={DropdownMenuSeparator}
+                    locked={lot.locked}
+                    canPaste={canPaste}
+                    sellableLabel={sellableLabel}
+                    onDuplicate={onDuplicate}
+                    onCopy={onCopy}
+                    onPaste={onPaste}
+                    onToggleSellable={onToggleSellable}
+                    onRemove={() => setConfirming(true)}
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </span>
+          </span>
+          {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
+          {lot.locked ? <span className="text-xs text-muted-foreground">Bloqueado</span> : null}
+          <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(lot.price)}</span>
+          {lot.areaM2.trim() !== '' ? (
+            <span className="text-xs text-muted-foreground tabular-nums">{lot.areaM2} m²</span>
+          ) : null}
+        </ContextMenuTrigger>
+        <ContextMenuContent className="w-72">
+          <LotMenuItems
+            Item={ContextMenuItem}
+            Separator={ContextMenuSeparator}
+            locked={lot.locked}
+            canPaste={canPaste}
+            sellableLabel={sellableLabel}
+            onDuplicate={onDuplicate}
+            onCopy={onCopy}
+            onPaste={onPaste}
+            onToggleSellable={onToggleSellable}
+            onRemove={() => setConfirming(true)}
+          />
+        </ContextMenuContent>
+      </ContextMenu>
+      <ConfirmRemovalDialog
+        open={confirming}
+        title={`Remover lote ${lot.code}?`}
+        description={`O lote ${lot.code} sai desta quadra.`}
+        onOpenChange={setConfirming}
+        onConfirm={onRemove}
+      />
+    </>
+  )
+}
+
+function LotMenuItems({
+  Item,
+  Separator,
+  locked,
+  canPaste,
+  sellableLabel,
+  onDuplicate,
+  onCopy,
+  onPaste,
+  onToggleSellable,
+  onRemove,
+}: {
+  Item: typeof DropdownMenuItem
+  Separator: typeof DropdownMenuSeparator
+  locked: boolean
+  canPaste: boolean
+  sellableLabel: string
+  onDuplicate: () => void
+  onCopy: () => void
+  onPaste: () => void
+  onToggleSellable: () => void
+  onRemove: () => void
+}) {
+  return (
+    <>
+      <Item onClick={onDuplicate}>
+        <CopyPlusIcon />
+        Duplicar lote
+      </Item>
+      <Item onClick={onCopy}>
+        <ClipboardCopyIcon />
+        Copiar características do lote
+      </Item>
+      <Item disabled={!canPaste || locked} onClick={onPaste}>
+        <ClipboardPasteIcon />
+        Colar características
+      </Item>
+      <Separator />
+      <Item disabled={locked} onClick={onToggleSellable}>
+        <BanIcon />
+        {sellableLabel}
+      </Item>
+      <Separator />
+      <Item variant="destructive" disabled={locked} onClick={onRemove}>
+        <Trash2Icon />
+        Remover lote
+      </Item>
+    </>
   )
 }

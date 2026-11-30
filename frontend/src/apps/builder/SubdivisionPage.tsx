@@ -64,7 +64,7 @@ const subdivisionGuide = {
   title: 'Do endereço aos lotes',
   blurb: 'Organize as quadras e os lotes para o corretor vender com clareza.',
   steps: [
-    { icon: LayersIcon, title: 'Monte as quadras', text: 'Escolha modelo simples ou duplo e a quantidade de lotes.' },
+    { icon: LayersIcon, title: 'Monte as quadras', text: 'Escolha quadra simples ou dupla e acrescente os lotes.' },
     { icon: CopyPlusIcon, title: 'Ajuste lote a lote', text: 'Área, frente, profundidade, esquina e preço.' },
     { icon: ListChecksIcon, title: 'Revise antes de publicar', text: 'Confira as quadras e os totais em um só lugar.' },
   ],
@@ -196,7 +196,7 @@ export function SubdivisionPage() {
   const location = useLocation()
   const fromState = (location.state as WizardLocationState | null)?.step
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
-  const [quantity, setQuantity] = useState(1)
+  const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'depthM' | 'corner' | 'price'> | null>(null)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
   const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
@@ -261,14 +261,13 @@ export function SubdivisionPage() {
   }
 
   function addBlock(layout: BlockLayout) {
-    const count = Math.min(200, Math.max(1, quantity))
     setBlocks((current) => [
       ...current,
       {
         key: nextKey(),
         name: blockName(current.length),
         layout,
-        lots: Array.from({ length: count }, (_, index) => blankLot(String(index + 1))),
+        lots: [blankLot('1')],
       },
     ])
   }
@@ -284,14 +283,20 @@ export function SubdivisionPage() {
   }
 
   function duplicateLot(blockKey: string, lotKey: string) {
+    const source = blocks.find((block) => block.key === blockKey)?.lots.find((lot) => lot.key === lotKey)
+    if (!source) {
+      return
+    }
+
+    const key = nextKey()
     setBlocks((current) =>
       current.map((block) => {
         if (block.key !== blockKey) {
           return block
         }
 
-        const source = block.lots.find((lot) => lot.key === lotKey)
-        if (!source) {
+        const origin = block.lots.find((lot) => lot.key === lotKey)
+        if (!origin) {
           return block
         }
 
@@ -300,8 +305,8 @@ export function SubdivisionPage() {
           lots: [
             ...block.lots,
             {
-              ...source,
-              key: nextKey(),
+              ...origin,
+              key,
               id: undefined,
               code: nextLotCode(block.lots),
               status: 'available',
@@ -311,6 +316,59 @@ export function SubdivisionPage() {
         }
       }),
     )
+    setSide({ kind: 'lot', key })
+  }
+
+  function copyLot(blockKey: string, lotKey: string) {
+    const lot = blocks.find((block) => block.key === blockKey)?.lots.find((item) => item.key === lotKey)
+    if (!lot) {
+      return
+    }
+
+    setClipboard({
+      areaM2: lot.areaM2,
+      frontageM: lot.frontageM,
+      depthM: lot.depthM,
+      corner: lot.corner,
+      price: lot.price,
+    })
+  }
+
+  function pasteLot(blockKey: string, lotKey: string) {
+    if (!clipboard) {
+      return
+    }
+
+    const patch = clipboard
+    setBlocks((current) =>
+      current.map((block) =>
+        block.key === blockKey
+          ? {
+              ...block,
+              lots: block.lots.map((lot) => (lot.key === lotKey && !lot.locked ? { ...lot, ...patch } : lot)),
+            }
+          : block,
+      ),
+    )
+    setSide({ kind: 'lot', key: lotKey })
+  }
+
+  function toggleSellable(blockKey: string, lotKey: string) {
+    setBlocks((current) =>
+      current.map((block) =>
+        block.key === blockKey
+          ? {
+              ...block,
+              lots: block.lots.map((lot) =>
+                lot.key === lotKey && !lot.locked
+                  ? { ...lot, status: lot.status === 'unavailable' ? 'available' : 'unavailable' }
+                  : lot,
+              ),
+            }
+          : block,
+      ),
+    )
+    setSide({ kind: 'lot', key: lotKey })
   }
 
   function updateLot(blockKey: string, lotKey: string, patch: Partial<LotDraft>) {
@@ -553,25 +611,6 @@ export function SubdivisionPage() {
                 <h2 className="text-base font-semibold">Estrutura</h2>
                 <p className="text-sm text-muted-foreground">Monte as quadras e os lotes do empreendimento.</p>
               </div>
-              <div className="flex flex-wrap items-end gap-3">
-                <Field className="w-40">
-                  <FieldLabel htmlFor="subdivision-quantity">Quantidade de lotes</FieldLabel>
-                  <Input
-                    id="subdivision-quantity"
-                    type="number"
-                    min={1}
-                    max={200}
-                    value={quantity}
-                    onChange={(event) => setQuantity(Number(event.target.value))}
-                  />
-                </Field>
-                <Button type="button" variant="outline" onClick={() => addBlock('single')}>
-                  Adicionar quadra simples
-                </Button>
-                <Button type="button" variant="outline" onClick={() => addBlock('double')}>
-                  Adicionar quadra dupla
-                </Button>
-              </div>
               <PlotBlockStack
                 icon={LandPlotIcon}
                 selectedLotKey={selectedLotKey}
@@ -590,10 +629,17 @@ export function SubdivisionPage() {
                     locked: lot.locked,
                   })),
                 }))}
+                canPaste={clipboard !== null}
                 onSelectLot={(lotKey) => setSide({ kind: 'lot', key: lotKey })}
                 onSelectBlock={(blockKey) => setSide({ kind: 'block', key: blockKey })}
+                onAddBlock={addBlock}
                 onAddLot={addLot}
                 onRemoveBlock={removeBlock}
+                onDuplicateLot={duplicateLot}
+                onCopyLot={copyLot}
+                onPasteLot={pasteLot}
+                onToggleSellable={toggleSellable}
+                onRemoveLot={removeLot}
                 detail={selected ? (
                 <Card size="sm">
                   <CardHeader>

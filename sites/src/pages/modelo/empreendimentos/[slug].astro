@@ -27,6 +27,7 @@ import {
   listPrice,
   normalizeUnit,
   phoneHref,
+  saleUnits,
 } from '@/lib/modelo'
 import {
   EXEMPLO_SLUG,
@@ -109,7 +110,9 @@ if (loadError) {
   Astro.response.status = 503
 }
 
-const units = isExample ? [] : (detail?.units ?? []).map((unit, index) => normalizeUnit(unit, index))
+const units = isExample
+  ? []
+  : saleUnits((detail?.units ?? []).map((unit, index) => normalizeUnit(unit, index)))
 const paragraphs = isExample ? exemploParagraphs() : descriptionParagraphs(detail?.description)
 const brief = isExample
   ? { facts: exemploFacts, extras: exemploExtras }
@@ -247,7 +250,16 @@ function companyBackHref(request: Request): string | null {
                 <p data-lightbox-caption>{detail.name}</p>
                 <button type="button" class="modelo-button modelo-button--quiet" data-close>Fechar</button>
               </div>
-              <img alt="" />
+              <div class="modelo-lightbox__stage">
+                <button type="button" class="modelo-lightbox__nav" data-lightbox-prev aria-label="Imagem anterior">
+                  ‹
+                </button>
+                <img alt="" data-lightbox-image />
+                <button type="button" class="modelo-lightbox__nav" data-lightbox-next aria-label="Próxima imagem">
+                  ›
+                </button>
+              </div>
+              <div class="modelo-lightbox__thumbs" data-lightbox-thumbs role="list" aria-label="Miniaturas da galeria"></div>
             </dialog>
           )
         }

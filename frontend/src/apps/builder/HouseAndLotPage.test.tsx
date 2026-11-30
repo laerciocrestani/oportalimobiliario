@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -115,8 +115,8 @@ describe('HouseAndLotPage', () => {
       form: 'house_and_lot',
     }))
 
-    expect(await screen.findByRole('button', { name: 'Adicionar quadra simples' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
     await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')

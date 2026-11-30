@@ -19,6 +19,7 @@ import {
 } from '@/apps/broker/lib/broker-floor-rows'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
 import { brokerApi, ApiRequestError, type FloorKind, type GarageUnit, type HouseCategoryKind, type Unit } from '@/lib/api'
+import { FloorRangeSpecs } from '@/components/FloorRangeSpecs'
 import { FloorStockRow, floorStockBadgeLabel, floorStockTone, floorStockUnitCountLabel } from '@/components/FloorStockRow'
 import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import {
@@ -355,6 +356,7 @@ function FloorMapRow({
       badgeLabel={badgeLabel}
       showGarageBadge={garage}
       unitCountLabel={floorStockUnitCountLabel(row.units.length, sellable, garage)}
+      summary={<FloorRangeSpecs units={row.units} />}
       onToggle={onToggle}
     >
       {row.units.map((unit) => (

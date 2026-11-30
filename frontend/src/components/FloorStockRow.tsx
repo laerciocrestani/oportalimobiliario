@@ -28,6 +28,7 @@ export function FloorStockRow({
   showGarageBadge = false,
   unitCountLabel,
   garageFloorsLabel = null,
+  summary = null,
   trailing = null,
   onToggle,
   children,
@@ -43,6 +44,7 @@ export function FloorStockRow({
   showGarageBadge?: boolean
   unitCountLabel: string
   garageFloorsLabel?: string | null
+  summary?: ReactNode
   trailing?: ReactNode
   onToggle: () => void
   children: ReactNode
@@ -81,6 +83,7 @@ export function FloorStockRow({
                 {garageFloorsLabel}
               </Badge>
             ) : null}
+            {summary}
           </span>
           <span className="pointer-events-auto relative z-10">
             {trailing ?? (

@@ -156,8 +156,8 @@ const seo = detail
         : 'Não foi possível carregar os lançamentos.',
     )
 
-if (detail && (heroUrl ?? photos[0] ?? coverUrl)) {
-  seo.ogImage = heroUrl ?? photos[0] ?? coverUrl
+if (detail && (heroUrl ?? coverUrl)) {
+  seo.ogImage = heroUrl ?? coverUrl
 }
 
 function listBackHref(request: Request): string {

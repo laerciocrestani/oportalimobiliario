@@ -110,10 +110,13 @@ const initial = builderName?.trim().slice(0, 1).toUpperCase() ?? 'C'
                 gallery.shots.map((shot, index) => (
                   <button
                     type="button"
+                    class:list={[gallery.kind === 'photo' && index >= 8 && 'theme-mosaic__deferred']}
                     data-lightbox-open
                     data-caption={shot.caption}
                     data-gallery-index={index}
                     aria-label={shot.caption}
+                    tabindex={gallery.kind === 'photo' && index >= 8 ? -1 : undefined}
+                    hidden={gallery.kind === 'photo' && index >= 8 ? true : undefined}
                   >
                     <img src={shot.url} alt="" width="960" height="640" loading="lazy" />
                   </button>

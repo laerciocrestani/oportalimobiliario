@@ -713,6 +713,11 @@
   cursor: zoom-in;
 }
 
+/* Mantém no DOM para o lightbox (prev/next/thumbs), fora da grade. */
+.theme-mosaic button.theme-mosaic__deferred[hidden] {
+  display: none;
+}
+
 .theme-mosaic img {
   aspect-ratio: 4 / 3;
 }

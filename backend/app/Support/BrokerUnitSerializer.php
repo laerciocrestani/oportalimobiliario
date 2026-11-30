@@ -44,6 +44,8 @@ class BrokerUnitSerializer
         unset($payload['reservation'], $payload['garage_assignments']);
 
         $payload['floor_kind'] = $unit->floorRecord?->kind?->value;
+        $payload['floor_not_sellable'] = (bool) ($unit->floorRecord?->not_sellable);
+        $payload['not_sellable'] = ! $unit->isForSale();
         $payload['is_garage'] = $unit->isGarage();
         $payload['no_garage'] = (bool) $unit->no_garage;
         $payload['garage_floor_id'] = $unit->garage_floor_id;

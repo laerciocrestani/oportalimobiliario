@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -58,7 +58,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { FloorKind, FloorUnitType } from '@/lib/api'
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
 type FloorFilter = 'all' | FloorKind
@@ -111,28 +110,6 @@ function countedSpec(value: string, singular: string, plural: string): string | 
   return `${count} ${count === 1 ? singular : plural}`
 }
 
-function unitSpecLine(unit: StackUnit): string {
-  const parts = [formatArea(unit.areaM2)]
-  const bedrooms = countedSpec(unit.bedrooms, 'dorm', 'dorms')
-  const bathrooms = countedSpec(unit.bathrooms, 'banheiro', 'banheiros')
-
-  if (bedrooms != null) {
-    parts.push(bedrooms)
-  }
-
-  if (bathrooms != null) {
-    parts.push(bathrooms)
-  }
-
-  if (unit.noGarage) {
-    parts.push('Sem vaga')
-  } else if (unit.assignedGarageCodes.length > 0) {
-    parts.push(unit.assignedGarageCodes.join(', '))
-  }
-
-  return parts.join(', ')
-}
-
 const FLOOR_ROW_TONE = {
   hall: 'bg-amber-100 dark:bg-amber-950/40',
   residential: 'bg-[#e4efe0] dark:bg-[#1c2b1e]',
@@ -141,8 +118,10 @@ const FLOOR_ROW_TONE = {
   basement: 'bg-violet-100 dark:bg-violet-950/40',
 } as const
 
-const UNIT_ROW_SELECTED =
-  'bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] hover:bg-[oklch(from_var(--primary)_0.9_calc(c*0.45)_h)] data-[state=selected]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] dark:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] dark:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.45)_h)] dark:data-[state=selected]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)]'
+const UNIT_CARD_SELECTED =
+  'bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] hover:bg-[oklch(from_var(--primary)_0.9_calc(c*0.45)_h)] data-[state=selected]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] dark:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] dark:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.45)_h)] dark:data-[state=selected]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] ring-1 ring-primary/40'
+
+const UNIT_CARD_OPEN = 'bg-card ring-1 ring-foreground/10'
 
 const NOT_SELLABLE_SURFACE = 'bg-muted text-muted-foreground'
 
@@ -689,23 +668,19 @@ function FloorRow({
                 {floor.kind === 'hall' ? 'O hall ainda não tem unidades.' : 'Nenhuma unidade neste pavimento.'}
               </p>
             ) : (
-              <div className="overflow-hidden rounded-lg border border-border bg-card">
-                <Table className="text-xs">
-                  <TableBody>
-                    {floor.units.toReversed().map((unit) => (
-                      <UnitTableRow
-                        key={unit.key}
-                        floor={floor}
-                        unit={unit}
-                        selected={selectedUnitKey === unit.key}
-                        copiedCharacteristics={copiedCharacteristics}
-                        onSelect={() => onSelectUnit(unit.key)}
-                        onSelectUnit={onSelectUnit}
-                        onCopyCharacteristics={() => onCopyCharacteristics(unit)}
-                      />
-                    ))}
-                  </TableBody>
-                </Table>
+              <div className="flex flex-wrap gap-2">
+                {floor.units.toReversed().map((unit) => (
+                  <UnitFloorCard
+                    key={unit.key}
+                    floor={floor}
+                    unit={unit}
+                    selected={selectedUnitKey === unit.key}
+                    copiedCharacteristics={copiedCharacteristics}
+                    onSelect={() => onSelectUnit(unit.key)}
+                    onSelectUnit={onSelectUnit}
+                    onCopyCharacteristics={() => onCopyCharacteristics(unit)}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -726,13 +701,13 @@ function UnitCardPrice({ unit }: { unit: StackUnit }) {
   const shown = incc ? (reais == null ? '—' : formatMoney(reais.toFixed(2))) : formatMoney(unit.priceBase)
 
   if (!incc || quantity === '') {
-    return <span className="text-xs tabular-nums whitespace-nowrap">{shown}</span>
+    return <span className="text-sm font-bold tabular-nums whitespace-nowrap">{shown}</span>
   }
 
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<span title={`${quantity} INCC`} className="text-xs tabular-nums whitespace-nowrap" />}
+        render={<span title={`${quantity} INCC`} className="text-sm font-bold tabular-nums whitespace-nowrap" />}
       >
         {shown}
       </TooltipTrigger>
@@ -741,7 +716,7 @@ function UnitCardPrice({ unit }: { unit: StackUnit }) {
   )
 }
 
-function UnitTableRow({
+function UnitFloorCard({
   floor,
   unit,
   selected,
@@ -760,9 +735,15 @@ function UnitTableRow({
 }) {
   const { actions } = useStructureEditor()
   const blocked = unitIsNotSellable(floor, unit)
+  const bedrooms = countedSpec(unit.bedrooms, 'dorm', 'dorms')
+  const bathrooms = countedSpec(unit.bathrooms, 'banheiro', 'banheiros')
+  const garageLabel = unit.noGarage
+    ? 'Sem vaga'
+    : unit.assignedGarageCodes.length > 0
+      ? unit.assignedGarageCodes.join(', ')
+      : null
 
-  function selectThisUnit(event: MouseEvent) {
-    event.stopPropagation()
+  function selectThisUnit() {
     actions.selectFloor(floor.number)
     onSelect()
   }
@@ -776,40 +757,52 @@ function UnitTableRow({
       onCopyCharacteristics={onCopyCharacteristics}
       triggerClassName=""
       render={
-        <TableRow
+        <div
           data-unit-row=""
           data-not-sellable={blocked ? 'true' : undefined}
           data-state={selected ? 'selected' : undefined}
+          role="button"
+          tabIndex={0}
+          aria-pressed={selected}
+          aria-label={`Unidade ${unit.code}`}
           className={cn(
-            'text-xs',
-            selected && UNIT_ROW_SELECTED,
+            'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
+            selected && UNIT_CARD_SELECTED,
             !selected && blocked && cn(NOT_SELLABLE_SURFACE, 'hover:bg-muted'),
-            !selected && !blocked && 'bg-card',
+            !selected && !blocked && UNIT_CARD_OPEN,
           )}
-          onClick={selectThisUnit}
+          onClick={(event) => {
+            event.stopPropagation()
+            selectThisUnit()
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              event.stopPropagation()
+              selectThisUnit()
+            }
+          }}
         />
       }
     >
       {(menu) => (
         <>
-          <TableCell className="px-2 py-1 whitespace-normal" onClick={selectThisUnit}>
-            <span className="flex items-center gap-1.5">
-              <button type="button" aria-pressed={selected} className="font-medium tabular-nums" onClick={selectThisUnit}>
-                {unit.code}
-              </button>
-              {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
+          <span className="flex w-full items-start justify-between gap-2">
+            <span className="text-sm font-bold tabular-nums">{unit.code}</span>
+            <span
+              className="shrink-0"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              {menu}
             </span>
-          </TableCell>
-          <TableCell className="px-2 py-1 whitespace-normal text-muted-foreground" onClick={selectThisUnit}>
-            <span className="inline-flex flex-wrap items-center gap-x-1">
-              <UnitCardPrice unit={unit} />
-              <span aria-hidden>—</span>
-              <span>{unitSpecLine(unit)}</span>
-            </span>
-          </TableCell>
-          <TableCell className="px-1 py-0.5 text-right" onClick={selectThisUnit}>
-            {menu}
-          </TableCell>
+          </span>
+          {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
+          <UnitCardPrice unit={unit} />
+          <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{formatArea(unit.areaM2)}</span>
+          {bedrooms ? <span className="text-xs text-muted-foreground">{bedrooms}</span> : null}
+          {bathrooms ? <span className="text-xs text-muted-foreground">{bathrooms}</span> : null}
+          {garageLabel ? <span className="text-xs text-muted-foreground">{garageLabel}</span> : null}
         </>
       )}
     </UnitActionsMenu>

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\Broker;
 
-use App\Enums\UnitStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BuildingAccess;
 use App\Models\Unit;
@@ -66,10 +65,6 @@ class UnitController extends Controller
                 if ($buildingIds->isEmpty() && $legacyUnitIds->isEmpty()) {
                     $query->whereRaw('0 = 1');
                 }
-            })
-            ->where(function ($query): void {
-                $query->where('status', '!=', UnitStatus::Available->value)
-                    ->orWhere(fn ($sale) => $sale->forSale());
             })
             ->orderBy('code')
             ->get();

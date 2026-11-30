@@ -105,12 +105,20 @@ const initial = builderName?.trim().slice(0, 1).toUpperCase() ?? 'C'
         galleries.map((gallery) => (
           <section id={gallery.id} class="theme-block" aria-label={gallery.title}>
             <h2 class="theme-display">{gallery.title}</h2>
-            <div class:list={['theme-mosaic', gallery.kind === 'plan' && 'theme-mosaic--plan']}>
+            <div class:list={['theme-mosaic', gallery.kind === 'plan' && 'theme-mosaic--plan']} data-gallery={gallery.id}>
               {
-                gallery.shots.map((shot) => (
-                  <button type="button" data-lightbox-open data-caption={shot.caption}>
-                    <img src={shot.url} alt={shot.caption} width="960" height="640" loading="lazy" />
-                    <span>{shot.caption}</span>
+                gallery.shots.map((shot, index) => (
+                  <button
+                    type="button"
+                    class:list={[gallery.kind === 'photo' && index >= 8 && 'theme-mosaic__deferred']}
+                    data-lightbox-open
+                    data-caption={shot.caption}
+                    data-gallery-index={index}
+                    aria-label={shot.caption}
+                    tabindex={gallery.kind === 'photo' && index >= 8 ? -1 : undefined}
+                    hidden={gallery.kind === 'photo' && index >= 8 ? true : undefined}
+                  >
+                    <img src={shot.url} alt="" width="960" height="640" loading="lazy" />
                   </button>
                 ))
               }
@@ -204,26 +212,6 @@ const initial = builderName?.trim().slice(0, 1).toUpperCase() ?? 'C'
         )
       }
 
-      <section class="theme-block" aria-labelledby="financiamento-titulo">
-        <h2 id="financiamento-titulo" class="theme-display">Financiamento estimado</h2>
-        <p class="theme-note">Tabela Price com taxa de exemplo de 0,99% ao mês. Não é proposta de banco.</p>
-        <form class="theme-finance__form" data-finance>
-          <label>
-            <span>Valor do imóvel</span>
-            <input name="valor" inputmode="numeric" value={price != null ? String(Math.round(price)) : ''} autocomplete="off" />
-          </label>
-          <label>
-            <span>Entrada (%)</span>
-            <input name="entrada" inputmode="numeric" value="20" autocomplete="off" />
-          </label>
-          <label>
-            <span>Prazo (meses)</span>
-            <input name="prazo" inputmode="numeric" value="360" autocomplete="off" />
-          </label>
-          <p data-finance-out>Informe o valor do imóvel.</p>
-        </form>
-      </section>
-
       {
         similar.length > 0 && (
           <section class="theme-block" aria-labelledby="similares-titulo">
@@ -236,40 +224,82 @@ const initial = builderName?.trim().slice(0, 1).toUpperCase() ?? 'C'
       }
     </div>
 
-    <aside class="theme-detail__contact" id="contato">
-      <p class="modelo-kicker">Contato</p>
-      <div class="theme-person">
-        <span aria-hidden="true">{initial}</span>
-        <strong>{builderName ?? 'Construtora'}</strong>
-      </div>
-      <dl>
+    <div class="theme-detail__side">
+      <aside class="theme-detail__contact" id="contato">
+        <p class="modelo-kicker">Contato</p>
+        <div class="theme-person">
+          <span aria-hidden="true">{initial}</span>
+          <strong>{builderName ?? 'Construtora'}</strong>
+        </div>
+        <dl>
+          {
+            builderPhone && builderPhoneHref && (
+              <>
+                <dt>Telefone</dt>
+                <dd><a href={builderPhoneHref}>{builderPhone}</a></dd>
+              </>
+            )
+          }
+          {
+            builderEmail && (
+              <>
+                <dt>E-mail</dt>
+                <dd><a href={`mailto:${builderEmail}`}>{builderEmail}</a></dd>
+              </>
+            )
+          }
+        </dl>
         {
-          builderPhone && builderPhoneHref && (
-            <>
-              <dt>Telefone</dt>
-              <dd><a href={builderPhoneHref}>{builderPhone}</a></dd>
-            </>
+          whatsapp && (
+            <a class="modelo-button modelo-button--whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 32 32" aria-hidden="true" width="20" height="20">
+                <path
+                  fill="currentColor"
+                  d="M16.01 3C9.39 3 4 8.3 4 14.8c0 2.55.82 4.9 2.22 6.84L4.7 28.1l6.68-1.74A12.1 12.1 0 0 0 16 26.6c6.62 0 12-5.3 12-11.8S22.63 3 16.01 3zm6.95 16.86c-.29.82-1.7 1.5-2.4 1.6-.62.08-1.4.12-2.26-.14-.52-.16-1.19-.39-2.05-.76-3.6-1.55-5.94-5.16-6.12-5.4-.18-.24-1.46-1.94-1.46-3.7s.93-2.62 1.26-2.98c.33-.36.72-.45.96-.45h.7c.22 0 .52-.08.81.62.29.72.99 2.48 1.08 2.66.09.18.14.39.03.62-.11.24-.17.39-.34.6-.17.21-.36.47-.51.63-.17.18-.35.37-.15.72.2.36.89 1.47 1.91 2.38 1.31 1.17 2.41 1.53 2.77 1.7.36.18.57.15.78-.09.21-.24.9-1.05 1.14-1.41.24-.36.48-.3.81-.18.33.12 2.1.99 2.46 1.17.36.18.6.27.69.42.09.15.09.87-.2 1.69z"
+                />
+              </svg>
+              <span>Quero informações no WhatsApp</span>
+            </a>
+          )
+        }
+        <button type="button" class="theme-detail__broker-link" data-contact-open>
+          É corretor? Solicite acesso para comercializar
+        </button>
+      </aside>
+
+      <section class="theme-detail__summary" aria-label="Resumo do empreendimento">
+        <a class="theme-back" href={backHref} data-modelo-back={restoreBack || undefined}>{backLabel}</a>
+        {kind && <p class="modelo-kicker">{kind}</p>}
+        <h2 class="theme-detail__summary-title">{name}</h2>
+        {address && <p class="theme-detail__address">{address}</p>}
+        {
+          builderName && (
+            <p class="theme-detail__by">Comercializado por {builderName}</p>
           )
         }
         {
-          builderEmail && (
-            <>
-              <dt>E-mail</dt>
-              <dd><a href={`mailto:${builderEmail}`}>{builderEmail}</a></dd>
-            </>
+          price != null && (
+            <p class="theme-detail__price">
+              <span>A partir de</span>
+              <strong>{formatBrl(price)}</strong>
+            </p>
           )
         }
-      </dl>
-      {
-        whatsapp && (
-          <a class="modelo-button" href={whatsapp} target="_blank" rel="noopener noreferrer">
-            Quero informações no WhatsApp
-          </a>
-        )
-      }
-      <button type="button" class="theme-detail__broker-link" data-contact-open>
-        É corretor? Solicite acesso para comercializar
-      </button>
-    </aside>
+        {
+          facts.length > 0 && (
+            <dl class="theme-facts">
+              {
+                facts.map((fact) => (
+                  <div>
+                    <dt>{fact.label}</dt>
+                    <dd>{fact.value}</dd>
+                  </div>
+                ))
+              }
+            </dl>
+          )
+        }
+      </section>
+    </div>
   </div>
 </article>

@@ -19,6 +19,7 @@ const building: Building = {
   seo_title: null,
   seo_description: null,
   price_mode: 'incc',
+  wizard_step: 2,
 }
 
 const structure: HouseAndLotStructure = {
@@ -86,18 +87,35 @@ describe('HouseAndLotPage', () => {
       permissions: ['buildings.view', 'buildings.manage'],
     })
     vi.spyOn(api.builderApi, 'pendingActionsCount').mockResolvedValue({ count: 0, witness_scope: false })
+    vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([])
   })
 
   it('creates houses with land and copies the house sheet onto a new lot', async () => {
     const user = userEvent.setup()
     const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(building)
     const replaceHouseAndLot = vi.spyOn(api.builderApi, 'replaceHouseAndLot').mockResolvedValue(structure)
     vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
-    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue(structure)
+    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'house-1',
+      blocks: [],
+    })
 
     renderHouses()
 
-    await user.type(screen.getByLabelText('Nome do empreendimento'), 'Casas do Parque')
+    expect(screen.getByRole('button', { name: '1. Dados básicos' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '4. Fotos e descritivo' })).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Casas do Parque')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(createBuilding).toHaveBeenCalled())
+    expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Casas do Parque',
+      form: 'house_and_lot',
+    }))
+
+    expect(await screen.findByRole('button', { name: 'Adicionar quadra simples' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar quadra simples' }))
     await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
@@ -108,13 +126,9 @@ describe('HouseAndLotPage', () => {
     expect(screen.getAllByLabelText('Quartos')[1]).toHaveValue('3')
     expect(screen.getAllByLabelText('Número do lote')[1]).toHaveValue('2')
 
-    await user.click(screen.getByRole('button', { name: 'Salvar casas com terreno' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
-    await waitFor(() => expect(createBuilding).toHaveBeenCalled())
-    expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
-      name: 'Casas do Parque',
-      form: 'house_and_lot',
-    }))
+    await waitFor(() => expect(replaceHouseAndLot).toHaveBeenCalled())
     const lots = replaceHouseAndLot.mock.calls[0][1].blocks[0].lots
     expect(lots).toHaveLength(2)
     expect(lots[0].house).toEqual(expect.objectContaining({
@@ -132,6 +146,7 @@ describe('HouseAndLotPage', () => {
       }),
     }))
     expect(lots[1]).not.toHaveProperty('id')
+    expect(await screen.findByRole('heading', { name: 'Revisão estrutural' })).toBeInTheDocument()
   })
 
   it('keeps a locked house read-only', async () => {

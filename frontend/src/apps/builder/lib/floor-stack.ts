@@ -936,7 +936,7 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             .filter((unit) => unit.floor === meta.number)
             .toSorted((left, right) => left.code.localeCompare(right.code, undefined, { numeric: true }))
 
-          const role = unitRoleForKind(meta.kind)
+          const fallbackRole = unitRoleForKind(meta.kind)
 
           return {
             number: meta.number,
@@ -947,17 +947,23 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             garageFloorNumbers: [],
             units:
               existing.length > 0
-                ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex, role))
+                ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex, fallbackRole))
                 : meta.kind === 'hall'
                   ? []
-                  : [emptyUnit(meta.number, 1, role)],
+                  : [emptyUnit(meta.number, 1, fallbackRole)],
           }
         }),
       })
     })
 }
 
-function unitFromApi(unit: Unit, floorNumber: number, index: number, role: UnitRole): StackUnit {
+function unitFromApi(unit: Unit, floorNumber: number, index: number, fallbackRole: UnitRole): StackUnit {
+  const role = unit.role === 'garage' || unit.is_garage === true
+    ? 'garage'
+    : unit.role === 'habitable'
+      ? 'habitable'
+      : fallbackRole
+
   return {
     key: String(unit.id ?? `u-${floorNumber}-${index + 1}`),
     code: unit.code,

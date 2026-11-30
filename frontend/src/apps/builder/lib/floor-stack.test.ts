@@ -661,6 +661,45 @@ describe('floor-stack', () => {
     })
   })
 
+  it('keeps garage spots on the residential hall so the grid can be saved', () => {
+    const [tower] = stacksFromBuilding({
+      category: 'residential',
+      towers: [
+        {
+          id: 'tower-1',
+          name: 'Torre A',
+          sort_order: 0,
+          floors: [
+            { id: 'floor-0', tower_id: 'tower-1', number: 0, kind: 'hall' },
+            { id: 'floor-2', tower_id: 'tower-1', number: 2, kind: 'residential' },
+          ],
+          units: [
+            {
+              id: 'spot-1',
+              code: 'V01',
+              floor: 0,
+              role: 'garage',
+              tower_id: 'tower-1',
+              area_m2: '12',
+              price: '32000',
+              status: 'available',
+            },
+          ],
+        },
+      ],
+      units: [],
+    } as unknown as Building)
+
+    expect(tower.floors.find((item) => item.number === 0)?.units[0]).toMatchObject({
+      code: 'V01',
+      role: 'garage',
+    })
+    expect(unitGridPayload([tower]).towers[0]?.floors.find((item) => item.number === 0)?.units[0]).toMatchObject({
+      code: 'V01',
+      role: 'garage',
+    })
+  })
+
   it('builds structure and unit-grid payloads compatible with the API', () => {
     const [draft] = buildSkeleton({
       towerCount: 1,

@@ -7,10 +7,28 @@ export function useBuilderPermissions() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
+
     void fetchMe()
-      .then(setUser)
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false))
+      .then((next) => {
+        if (active) {
+          setUser(next)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setUser(null)
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   const permissions = user?.permissions ?? []

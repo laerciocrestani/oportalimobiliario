@@ -34,7 +34,7 @@ Single database + `tenant_id`. `TenantContext` por request. Trait `BelongsToTena
 
 ## API host
 
-- Dev: `api.localhost:8000/api`
+- Dev: `api.localhost:8011/api`
 - Prefixos por perfil: `/builder/*`, `/broker/*`, `/admin/*`, `/public/*`
 
 ## Portais por subdomínio

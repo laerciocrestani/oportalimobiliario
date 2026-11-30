@@ -20,7 +20,7 @@ export function SessionBridgePage() {
     const code = new URLSearchParams(window.location.search).get('code')
 
     if (code) {
-      const api = import.meta.env.VITE_API_URL ?? 'http://api.localhost:8000/api'
+      const api = import.meta.env.VITE_API_URL ?? 'http://api.localhost:8011/api'
 
       void fetch(`${api.replace(/\/$/, '')}/auth/handoff/exchange`, {
         method: 'POST',

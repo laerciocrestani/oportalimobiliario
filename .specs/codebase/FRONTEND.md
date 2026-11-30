@@ -94,7 +94,7 @@ Item **Atividade** (`/activity`) existe nos três portais autenticados. No build
 | `adminApi` | admin | `/api/admin/*` |
 | `publicApi` | público | `/api/public/*` |
 
-- Base URL: `VITE_API_URL` (default `http://api.localhost:8000/api`)
+- Base URL: `VITE_API_URL` (default `http://api.localhost:8011/api`)
 - Token: `localStorage` key `opim_token` (isolado por origin/subdomínio)
 - Tipos TS (`Building`, `Unit`, `Reservation`, etc.) definidos neste arquivo
 

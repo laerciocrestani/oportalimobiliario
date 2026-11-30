@@ -12,19 +12,19 @@ Migrar o escopo de acesso de perfis de **paths** (`/construtora`, `/corretor`, `
 | Portal corretor | `corretor.localhost:5173` |
 | Portal admin | `admin.localhost:5173` |
 | Portal público | `www.localhost:5173` |
-| API dev | `api.localhost:8000/api` |
+| API dev | `api.localhost:8011/api` |
 | Auth | Bearer Sanctum + `localStorage` (sessão isolada por subdomínio) |
 
 ## Requisitos
 
 - `REQ-SUB-001`: Cada perfil autenticado acessível por subdomínio dedicado (`construtora`, `corretor`, `admin`)
 - `REQ-SUB-002`: Portal público em `www.localhost`
-- `REQ-SUB-003`: API centralizada em `api.localhost:8000/api`
+- `REQ-SUB-003`: API centralizada em `api.localhost:8011/api`
 - `REQ-SUB-004`: Bootstrap FE detecta perfil via `window.location.hostname`
 - `REQ-SUB-005`: Login em cada portal; pós-login valida `user.role === perfilDoHost`
 - `REQ-SUB-006`: Rotas internas por perfil na raiz (`/`, `/login`) — sem `/construtora`, `/corretor`, `/admin`
 - `REQ-SUB-007`: CORS backend permite origens dos 4 hosts FE
-- `REQ-SUB-008`: `VITE_API_URL` aponta para `http://api.localhost:8000/api`
+- `REQ-SUB-008`: `VITE_API_URL` aponta para `http://api.localhost:8011/api`
 - `REQ-SUB-009`: Docker Compose e `.env.example` documentam hosts de dev
 - `REQ-SUB-010`: Testes Vitest cobrem detecção de host e guard role↔host
 - `REQ-SUB-011`: Paths legados (`/construtora`, `/corretor`, `/admin`) exibem mensagem orientando o subdomínio correto
@@ -50,7 +50,7 @@ Migrar o escopo de acesso de perfis de **paths** (`/construtora`, `/corretor`, `
 - [x] `corretor.localhost:5173` monta portal corretor com login e dashboard
 - [x] `admin.localhost:5173` monta portal admin com login e dashboard
 - [x] `www.localhost:5173` monta portal público sem autenticação
-- [x] `api.localhost:8000/api/health` responde OK
+- [x] `api.localhost:8011/api/health` responde OK
 - [x] Login com role incorreta no host retorna erro claro (ex.: corretor em `construtora.localhost`)
 - [x] CORS permite requests dos 4 hosts FE para a API
 - [x] `pnpm test` e `php artisan test` passando

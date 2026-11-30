@@ -59,7 +59,7 @@ Subdomínios de dev permanecem em PT (`construtora.localhost`, `corretor.localho
 - Portal público SEO em `sites/` (Astro SSR, `www.localhost:4321`)
 - Cliente HTTP centralizado em `frontend/src/lib/api.ts` — tipos e funções por perfil (`builderApi`, `brokerApi`, `adminApi`, `publicApi`)
 - Auth via Sanctum: token em `localStorage` (`opim_token`), header `Authorization: Bearer`
-- `VITE_API_URL` aponta para `http://api.localhost:8000/api`
+- `VITE_API_URL` aponta para `http://api.localhost:8011/api`
 - Componentes UI: shadcn em `frontend/src/components/ui/`
 - Testes: Vitest + React Testing Library em `*.test.tsx`
 

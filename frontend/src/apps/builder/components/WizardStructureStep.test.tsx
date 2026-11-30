@@ -298,11 +298,11 @@ describe('WizardStructureStep', () => {
     expect(open).toHaveTextContent('R$ 445.889,98')
     expect(open).toHaveTextContent('41,41 m²')
     expect(open).not.toHaveTextContent('Disponível')
-    const unitRows = within(open as HTMLElement).getAllByRole('row')
+    const unitCards = within(open as HTMLElement).getAllByRole('button', { name: /Unidade/ })
 
-    expect(unitRows[0]).toHaveTextContent('202')
-    expect(unitRows[1]).toHaveTextContent('201')
-    expect(open?.querySelector('.border')).toBeTruthy()
+    expect(unitCards[0]).toHaveTextContent('202')
+    expect(unitCards[1]).toHaveTextContent('201')
+    expect(open?.querySelectorAll('[data-unit-row]')).toHaveLength(2)
     expect(open).toHaveTextContent('202')
     expect(open).toHaveTextContent('R$ 320.000,00')
     expect(open).toHaveTextContent('38,00 m²')
@@ -326,12 +326,12 @@ describe('WizardStructureStep', () => {
       throw new Error('Sanfona do pavimento ausente')
     }
 
-    const row201 = within(floor2).getByRole('row', { name: /201/ })
-    await user.click(within(row201).getAllByRole('cell')[2])
+    const card201 = within(floor2).getByRole('button', { name: 'Unidade 201' })
+    await user.click(card201)
 
     expect(screen.getByLabelText('Unidade')).toHaveValue('201')
-    expect(row201).toHaveAttribute('data-state', 'selected')
-    expect(row201.querySelector('.lucide-pencil')).not.toBeInTheDocument()
+    expect(card201).toHaveAttribute('data-state', 'selected')
+    expect(card201.querySelector('.lucide-pencil')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /3º pavimento/ }))
 
@@ -341,13 +341,13 @@ describe('WizardStructureStep', () => {
       throw new Error('Sanfona do 3º pavimento ausente')
     }
 
-    const row301 = within(floor3).getByRole('row', { name: /301/ })
-    await user.click(within(row301).getAllByRole('cell')[2])
+    const card301 = within(floor3).getByRole('button', { name: 'Unidade 301' })
+    await user.click(card301)
 
     expect(actions.setSelectedFloor).toHaveBeenCalledWith(3)
-    expect(row301).toHaveAttribute('data-state', 'selected')
-    expect(row301.querySelector('.lucide-pencil')).not.toBeInTheDocument()
-    expect(row201).not.toHaveAttribute('data-state', 'selected')
+    expect(card301).toHaveAttribute('data-state', 'selected')
+    expect(card301.querySelector('.lucide-pencil')).not.toBeInTheDocument()
+    expect(card201).not.toHaveAttribute('data-state', 'selected')
   })
 
   it('converts the INCC quantity to reais on the unit card', async () => {
@@ -445,9 +445,9 @@ describe('WizardStructureStep', () => {
   it('opens floor and unit actions from the context menu', async () => {
     const towers = buildSkeleton({ ...DEFAULT_SKELETON, towerCount: 1, floorsAbove: 1, unitsPerFloor: 1 })
     renderStep({}, towers, { selectedFloor: 2 })
-    const unitCard = document.getElementById('floor-units-2')?.querySelector('button')
+    const unitCard = document.getElementById('floor-units-2')?.querySelector('[data-unit-row]')
 
-    if (!unitCard) {
+    if (!(unitCard instanceof HTMLElement)) {
       throw new Error('Card da unidade ausente')
     }
 
@@ -526,7 +526,7 @@ describe('WizardStructureStep', () => {
       throw new Error('Sanfona do pavimento ausente')
     }
 
-    await user.click(open.querySelector('button') as HTMLButtonElement)
+    await user.click(within(open).getByRole('button', { name: 'Unidade 202' }))
 
     expect(screen.getByLabelText('Unidade')).toHaveValue('202')
     expect(open.parentElement).not.toHaveAttribute('aria-hidden')
@@ -537,7 +537,7 @@ describe('WizardStructureStep', () => {
     expect(screen.queryByLabelText('Unidade')).not.toBeInTheDocument()
     expect(open.parentElement).not.toHaveAttribute('aria-hidden')
 
-    await user.click(open.querySelector('button') as HTMLButtonElement)
+    await user.click(within(open).getByRole('button', { name: 'Unidade 202' }))
     await user.click(screen.getByRole('button', { name: /2º pavimento/ }))
 
     expect(screen.getByRole('group', { name: 'Finalidade' })).toBeInTheDocument()
@@ -555,7 +555,7 @@ describe('WizardStructureStep', () => {
       throw new Error('Sanfona do pavimento ausente')
     }
 
-    await user.click(open.querySelector('button') as HTMLButtonElement)
+    await user.click(within(open).getByRole('button', { name: 'Unidade 201' }))
 
     const unitKey = towers[0]?.floors.find((floor) => floor.number === 2)?.units[0]?.key
 
@@ -572,8 +572,8 @@ describe('WizardStructureStep', () => {
     expect(document.getElementById(`unit-more-${unitKey}`)).toHaveAttribute('aria-hidden', 'true')
     expect(screen.queryByRole('button', { name: 'Remover unidade' })).not.toBeInTheDocument()
     const editor = screen.getByLabelText('Unidade').closest('[data-slot="card"]')
-    expect(within(editor as HTMLElement).queryByRole('cell', { name: '201' })).not.toBeInTheDocument()
-    expect(within(open).getByRole('cell', { name: '201' })).toBeInTheDocument()
+    expect(within(editor as HTMLElement).queryByRole('button', { name: 'Unidade 201' })).not.toBeInTheDocument()
+    expect(within(open).getByRole('button', { name: 'Unidade 201' })).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Banheiros'), 'a2')
     await user.type(screen.getByLabelText('Valor (INCC)'), 'a3')
@@ -618,7 +618,7 @@ describe('WizardStructureStep', () => {
       throw new Error('Sanfona do subsolo ausente')
     }
 
-    await user.click(open.querySelector('button') as HTMLButtonElement)
+    await user.click(within(open).getByRole('button', { name: 'Unidade S1-01' }))
 
     expect(screen.getByLabelText('Área privativa')).toBeInTheDocument()
     expect(screen.getByLabelText('Valor (INCC)')).toBeInTheDocument()
@@ -783,7 +783,9 @@ describe('WizardStructureStep', () => {
     expect(within(floorRow).getByLabelText('Garagens: Subsolo 1, Térreo')).toHaveTextContent('Subsolo 1, Térreo')
     expect(floorRow.querySelector('.lucide-car')).toBeInTheDocument()
 
-    const blockedUnit = within(document.getElementById('floor-units-2') as HTMLElement).getByRole('row', { name: /201/ })
+    const blockedUnit = within(document.getElementById('floor-units-2') as HTMLElement).getByRole('button', {
+      name: 'Unidade 201',
+    })
     expect(blockedUnit).toHaveAttribute('data-not-sellable', 'true')
     expect(blockedUnit).toHaveClass('bg-muted')
 
@@ -793,7 +795,9 @@ describe('WizardStructureStep', () => {
     expect(blockedUnit.className).toContain('oklch(from_var(--primary)_0.93')
     expect(blockedUnit).not.toHaveClass('bg-muted')
 
-    const linkedUnit = within(document.getElementById('floor-units-2') as HTMLElement).getByRole('row', { name: /202/ })
+    const linkedUnit = within(document.getElementById('floor-units-2') as HTMLElement).getByRole('button', {
+      name: 'Unidade 202',
+    })
     expect(linkedUnit).toHaveTextContent('S1-01, S1-02')
     expect(linkedUnit).not.toHaveTextContent('Anexar vagas de garagem')
 

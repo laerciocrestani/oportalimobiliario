@@ -435,9 +435,11 @@ export type Unit = {
   opening_type?: string | null
   flooring_type?: string | null
   status: string
+  role?: 'habitable' | 'garage'
   is_garage?: boolean
   no_garage?: boolean
   not_sellable?: boolean
+  floor_not_sellable?: boolean
   garage_floor_id?: string | null
   garage_stock_floor_ids?: string[]
   assigned_garage_units?: Array<{ id: string; code: string }>

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BanIcon,
+  CheckIcon,
   ClipboardCopyIcon,
   ClipboardPasteIcon,
   Columns2Icon,
   CopyPlusIcon,
   EllipsisVerticalIcon,
+  EyeIcon,
+  EyeOffIcon,
+  ListFilterIcon,
   PlusIcon,
   Rows3Icon,
   Trash2Icon,
@@ -15,6 +19,7 @@ import { ConfirmRemovalDialog } from '@/apps/builder/components/ConfirmRemovalDi
 import { unitStatusLabels, type UnitStatus } from '@/apps/builder/lib/unit-status'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -28,6 +33,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -55,6 +61,27 @@ export type PlotBlockCard = {
 type BlockLayout = PlotBlockCard['layout']
 
 const LOT_CARD = 'bg-card ring-1 ring-foreground/10'
+const NOT_SELLABLE_SURFACE = 'bg-muted text-muted-foreground'
+
+type BlockFilter = 'all' | 'single' | 'double'
+
+const FILTERS: { value: BlockFilter; label: string }[] = [
+  { value: 'all', label: 'Todas as quadras' },
+  { value: 'single', label: 'Simples' },
+  { value: 'double', label: 'Duas colunas' },
+]
+
+function lotCountLabel(lots: PlotLotCard[]): string {
+  const total = lots.length
+  const sellable = lots.filter((lot) => lot.status !== 'unavailable').length
+  const noun = total === 1 ? 'lote' : 'lotes'
+
+  if (sellable === total) {
+    return `${total} ${noun}`
+  }
+
+  return `${total}/${sellable} ${noun}`
+}
 
 function statusStamp(status: string): string | null {
   if (status === 'available' || status === '') {
@@ -64,7 +91,15 @@ function statusStamp(status: string): string | null {
   return status in unitStatusLabels ? unitStatusLabels[status as UnitStatus] : status
 }
 
-export function PlotAddBlockMenu({ onAdd }: { onAdd: (layout: BlockLayout) => void }) {
+export function PlotAddBlockMenu({
+  allOpen,
+  onToggleLots,
+  onAdd,
+}: {
+  allOpen: boolean
+  onToggleLots: (open: boolean) => void
+  onAdd: (layout: BlockLayout) => void
+}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon" aria-label="Adicionar" />}>
@@ -72,6 +107,18 @@ export function PlotAddBlockMenu({ onAdd }: { onAdd: (layout: BlockLayout) => vo
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
+          {allOpen ? (
+            <DropdownMenuItem onClick={() => onToggleLots(false)}>
+              <EyeOffIcon />
+              Esconder lotes
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={() => onToggleLots(true)}>
+              <EyeIcon />
+              Mostrar lotes
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => onAdd('single')}>
             <Rows3Icon />
             Adicionar quadra simples
@@ -122,6 +169,7 @@ export function PlotBlockStack({
   onRemoveLot: (blockKey: string, lotKey: string) => void
 }) {
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set())
+  const [filter, setFilter] = useState<BlockFilter>('all')
   const seen = useRef(new Set<string>())
   const signature = blocks.map((block) => block.key).join('\0')
 
@@ -156,18 +204,53 @@ export function PlotBlockStack({
     })
   }
 
+  const visible = filter === 'all' ? blocks : blocks.filter((block) => block.layout === filter)
+  const allVisibleOpen = visible.length > 0 && visible.every((block) => openKeys.has(block.key))
+
+  function setVisibleOpen(open: boolean) {
+    setOpenKeys((current) => {
+      const next = new Set(current)
+      for (const block of visible) {
+        if (open) {
+          next.add(block.key)
+        } else {
+          next.delete(block.key)
+        }
+      }
+      return next
+    })
+  }
+
   return (
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.35fr)_minmax(16rem,0.85fr)]">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-end gap-2">
-          <PlotAddBlockMenu onAdd={onAddBlock} />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Clique na quadra para abrir ou fechar. Clique com o botão direito no lote para as ações.
-        </p>
-        {blocks.map((block) => {
+      <Card size="sm">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <PlotAddBlockMenu allOpen={allVisibleOpen} onToggleLots={setVisibleOpen} onAdd={onAddBlock} />
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+                <ListFilterIcon data-icon="inline-start" />
+                Filtros
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>Modelo da quadra</DropdownMenuLabel>
+                  {FILTERS.map((item) => (
+                    <DropdownMenuItem key={item.value} onClick={() => setFilter(item.value)}>
+                      {item.label}
+                      {filter === item.value ? <CheckIcon className="ml-auto" /> : null}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-1">
+        {visible.length === 0 ? (
+          <p className="py-6 text-sm text-muted-foreground">Nenhuma quadra nesse filtro.</p>
+        ) : visible.map((block) => {
           const expanded = openKeys.has(block.key)
-          const count = block.lots.length
 
           return (
             <ContextMenu key={block.key}>
@@ -180,7 +263,7 @@ export function PlotBlockStack({
                   ariaLabel={block.name}
                   icon={Icon}
                   badgeLabel={block.name}
-                  unitCountLabel={count === 1 ? '1 lote' : `${count} lotes`}
+                  unitCountLabel={lotCountLabel(block.lots)}
                   summary={<Badge variant="outline">{block.layout === 'single' ? 'Simples' : 'Duas colunas'}</Badge>}
                   trailing={<BlockMenu block={block} onAddLot={onAddLot} onRemoveBlock={onRemoveBlock} />}
                   onToggle={() => {
@@ -235,7 +318,8 @@ export function PlotBlockStack({
             </ContextMenu>
           )
         })}
-      </div>
+        </CardContent>
+      </Card>
       <div className="md:sticky md:top-4">{detail}</div>
     </div>
   )
@@ -296,8 +380,9 @@ function LotCard({
   onRemove: () => void
 }) {
   const [confirming, setConfirming] = useState(false)
-  const stamp = statusStamp(lot.status)
-  const sellableLabel = lot.status === 'unavailable' ? 'Marcar como vendável' : 'Marcar como não vendável'
+  const blocked = lot.status === 'unavailable'
+  const stamp = blocked ? null : statusStamp(lot.status)
+  const sellableLabel = blocked ? 'Marcar como vendável' : 'Marcar como não vendável'
 
   return (
     <>
@@ -310,10 +395,12 @@ function LotCard({
               tabIndex={0}
               aria-pressed={selected}
               aria-label={`Lote ${lot.code}`}
+              data-not-sellable={blocked ? 'true' : undefined}
               className={cn(
                 'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
-                LOT_CARD,
                 selected && 'ring-2 ring-primary',
+                !selected && blocked && cn(NOT_SELLABLE_SURFACE, 'hover:bg-muted'),
+                !selected && !blocked && LOT_CARD,
               )}
               onClick={onSelect}
               onKeyDown={(event) => {
@@ -351,6 +438,7 @@ function LotCard({
               </DropdownMenu>
             </span>
           </span>
+          {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
           {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
           {lot.locked ? <span className="text-xs text-muted-foreground">Bloqueado</span> : null}
           <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(lot.price)}</span>

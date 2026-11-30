@@ -38,6 +38,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { FloorStockRow } from '@/components/FloorStockRow'
+import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import { formatListedPrice } from '@/lib/unit-listing'
 import { cn } from '@/lib/utils'
 
@@ -48,6 +49,8 @@ export type PlotLotCard = {
   areaM2: string
   status: string
   locked: boolean
+  bedrooms?: string
+  bathrooms?: string
 }
 
 export type PlotBlockCard = {
@@ -61,6 +64,8 @@ export type PlotBlockCard = {
 type BlockLayout = PlotBlockCard['layout']
 
 const LOT_CARD = 'bg-card ring-1 ring-foreground/10'
+const LOT_CARD_SELECTED =
+  'bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] hover:bg-[oklch(from_var(--primary)_0.9_calc(c*0.45)_h)] data-[state=selected]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] dark:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] dark:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.45)_h)] dark:data-[state=selected]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] ring-1 ring-primary/40'
 const NOT_SELLABLE_SURFACE = 'bg-muted text-muted-foreground'
 
 type BlockFilter = 'all' | 'single' | 'double'
@@ -396,9 +401,10 @@ function LotCard({
               aria-pressed={selected}
               aria-label={`Lote ${lot.code}`}
               data-not-sellable={blocked ? 'true' : undefined}
+              data-state={selected ? 'selected' : undefined}
               className={cn(
-                'flex w-fit min-w-36 flex-col items-start gap-1 rounded-xl px-3 py-3 text-left',
-                selected && 'ring-2 ring-primary',
+                'flex w-fit min-w-36 flex-col items-start gap-0.5 rounded-xl px-2.5 py-2 text-left text-xs',
+                selected && LOT_CARD_SELECTED,
                 !selected && blocked && cn(NOT_SELLABLE_SURFACE, 'hover:bg-muted'),
                 !selected && !blocked && LOT_CARD,
               )}
@@ -413,7 +419,7 @@ function LotCard({
           }
         >
           <span className="flex w-full items-start justify-between gap-2">
-            <span className="text-sm font-bold tabular-nums">{lot.code}</span>
+            <span className="font-semibold tabular-nums">{lot.code}</span>
             <span onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -441,10 +447,8 @@ function LotCard({
           {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
           {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
           {lot.locked ? <span className="text-xs text-muted-foreground">Bloqueado</span> : null}
-          <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(lot.price)}</span>
-          {lot.areaM2.trim() !== '' ? (
-            <span className="text-xs text-muted-foreground tabular-nums">{lot.areaM2} m²</span>
-          ) : null}
+          <span className="text-xs font-semibold tabular-nums whitespace-nowrap">{formatListedPrice(lot.price)}</span>
+          <UnitCardSpecs areaM2={lot.areaM2} bedrooms={lot.bedrooms} bathrooms={lot.bathrooms} />
         </ContextMenuTrigger>
         <ContextMenuContent className="w-72">
           <LotMenuItems

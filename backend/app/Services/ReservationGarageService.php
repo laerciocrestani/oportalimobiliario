@@ -108,30 +108,31 @@ class ReservationGarageService
 
         $sourceIds = $this->stockSourceIds($primary);
 
-        if ($sourceIds === []) {
-            return [];
-        }
-
         if ($primary->garage_floor_id !== null) {
             $restricted = (string) $primary->garage_floor_id;
 
-            if (! in_array($restricted, $sourceIds, true)) {
+            if ($sourceIds !== [] && ! in_array($restricted, $sourceIds, true)) {
                 return [];
             }
 
             $sourceIds = [$restricted];
         }
 
-        return Unit::query()
+        $query = Unit::query()
             ->withoutGlobalScope('tenant')
             ->where('building_id', $primary->building_id)
             ->where('role', UnitRole::Garage)
             ->where('status', UnitStatus::Available)
             ->forSale()
-            ->whereIn('floor_id', $sourceIds)
             ->whereNotIn('id', UnitGarageAssignment::query()
                 ->withoutGlobalScope('tenant')
-                ->select('garage_unit_id'))
+                ->select('garage_unit_id'));
+
+        if ($sourceIds !== []) {
+            $query->whereIn('floor_id', $sourceIds);
+        }
+
+        return $query
             ->orderBy('id')
             ->pluck('id')
             ->map(fn (mixed $id): string => (string) $id)
@@ -180,11 +181,6 @@ class ReservationGarageService
         }
 
         $stockSourceIds = $this->stockSourceIds($primary);
-
-        if ($stockSourceIds === [] && $requestedIds !== []) {
-            abort(422, 'Este pavimento não possui estoque de garagem.');
-        }
-
         $assignedIds = $this->assignedGarageIds((string) $primary->id, lock: true);
         $missing = array_values(array_diff($assignedIds, $locked->keys()->all()));
 
@@ -263,7 +259,8 @@ class ReservationGarageService
             }
 
             if (! $assignedToPrimary) {
-                $onStock = in_array((string) $garage->floor_id, $stockSourceIds, true);
+                $onStock = $stockSourceIds === []
+                    || in_array((string) $garage->floor_id, $stockSourceIds, true);
 
                 if (! $onStock) {
                     abort(422, 'A vaga precisa pertencer ao estoque deste pavimento.');

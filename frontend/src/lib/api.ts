@@ -172,8 +172,9 @@ export type Floor = {
   number: number
   kind: FloorKind
   unit_type?: FloorUnitType | null
-  customized?: boolean
-  not_sellable?: boolean
+        customized?: boolean
+        not_sellable?: boolean
+        garage_floor_numbers?: number[]
 }
 
 export type Tower = {
@@ -921,6 +922,12 @@ export type ActivityListParams = {
 }
 
 export type BuildingMediaCategory = 'internal' | 'external' | 'floor_plan'
+
+export type BuildingMapPoint = {
+  latitude: number
+  longitude: number
+  label: string
+}
 
 export type BuildingMedia = {
   id: number
@@ -1800,8 +1807,12 @@ export const brokerApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }, false),
+  listBuildingMedia: (buildingId: string) =>
+    apiFetch<BuildingMedia[]>(`/broker/buildings/${buildingId}/media`),
   fetchBuildingMediaBlob: (buildingId: string, mediaId: number) =>
     fetchAuthenticatedBlob(`/broker/buildings/${buildingId}/media/${mediaId}/file`),
+  buildingMap: (buildingId: string) =>
+    apiFetch<BuildingMapPoint>(`/broker/buildings/${buildingId}/map`),
 }
 
 export type PublicCheapestUnit = {

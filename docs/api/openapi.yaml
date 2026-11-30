@@ -3000,6 +3000,24 @@ paths:
           description: Unauthenticated
         '403':
           description: Forbidden
+  /api/broker/buildings/{building}/map:
+    get:
+      summary: Geocode the building address for the broker map
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Latitude and longitude from OpenStreetMap
+        '403':
+          description: Forbidden
+        '404':
+          description: Address missing or not found
   /api/broker/buildings/{building}/media:
     get:
       summary: List building media for broker with access
@@ -5112,6 +5130,11 @@ components:
         not_sellable:
           type: boolean
           description: When true, every unit on this floor stays out of commercialization.
+        garage_floor_numbers:
+          type: array
+          description: Garage floor numbers this floor can draw spots from. The editor sends this list back on structure save.
+          items:
+            type: integer
     Tower:
       type: object
       properties:

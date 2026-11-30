@@ -16,9 +16,12 @@ const FIELDS: Array<[string, string]> = [
   ['code', 'Código'],
   ['floor', 'Andar'],
   ['area', 'Área privativa'],
+  ['frontage', 'Frente'],
+  ['category', 'Categoria'],
   ['bedrooms', 'Dormitórios'],
   ['suites', 'Suítes'],
   ['bathrooms', 'Banheiros'],
+  ['parking', 'Vagas'],
   ['amenities', 'Diferenciais'],
   ['price', 'Preço'],
   ['status', 'Status'],
@@ -531,7 +534,12 @@ export function initModeloDetail(): void {
 
     head.append(headRow)
 
-    for (const [field, label] of FIELDS) {
+    const areaLabel = document.querySelector('[data-unit-table]')?.getAttribute('data-area-label')
+    const fields = FIELDS.map(([field, label]): [string, string] => (
+      field === 'area' && areaLabel ? [field, areaLabel] : [field, label]
+    ))
+
+    for (const [field, label] of fields) {
       const values = rows.map((row) => fieldValue(row, field))
 
       if (values.every((value) => value.text === '')) {

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\BuildingCategory;
+use App\Enums\HouseCategory;
 use App\Enums\PartyKind;
 use App\Models\Building;
 use App\Models\Reservation;
@@ -22,7 +23,7 @@ final class PurchaseProposalClauses
      */
     public static function augment(array $values, Reservation $reservation, mixed $price): array
     {
-        $reservation->loadMissing(['unit.building', 'unit.tower', 'tenant', 'garageUnits']);
+        $reservation->loadMissing(['unit.building', 'unit.tower', 'unit.block', 'unit.plot', 'unit.house', 'tenant', 'garageUnits']);
         $proposal = $reservation->proposals->sortByDesc('version')->first();
         $building = $reservation->unit?->building;
         $unit = $reservation->unit;
@@ -47,14 +48,19 @@ final class PurchaseProposalClauses
             self::representative($reservation),
         );
         $values['nome_construtora'] = $builderName;
-        $values['tipo_unidade'] = self::unitKind($building?->category);
+        $isLot = $unit?->block_id !== null;
+        $values['tipo_unidade'] = $isLot
+            ? (self::houseKind($unit?->house?->category) ?: self::unitKind($building?->category))
+            : self::unitKind($building?->category);
         $values['endereco_empreendimento'] = $address;
         $values['texto_empreendimento'] = self::join([
             self::text($building?->name) !== '' ? 'denominado '.self::text($building?->name) : '',
             $address !== '' ? "situado à {$address}" : '',
         ]);
-        $values['vagas_garagem'] = self::garageLabel($reservation);
-        $values['dados_unidade'] = self::unitData($unit, $building, $address, $values['tipo_unidade'], $values['vagas_garagem']);
+        $values['vagas_garagem'] = $isLot ? self::lotParking($unit) : self::garageLabel($reservation);
+        $values['dados_unidade'] = $isLot
+            ? self::lotData($unit, $building, $address, $values['tipo_unidade'], $values['vagas_garagem'])
+            : self::unitData($unit, $building, $address, $values['tipo_unidade'], $values['vagas_garagem']);
         $values['indice_correcao'] = ($values['correcao_modo'] ?? 'incc') === 'fixed'
             ? 'Sem correção monetária'
             : 'INCC';
@@ -62,16 +68,18 @@ final class PurchaseProposalClauses
         $values['texto_foro'] = $place !== ''
             ? "As partes elegem o foro da comarca de {$place} para dirimir quaisquer dúvidas oriundas deste contrato."
             : 'As partes elegem o foro da comarca do imóvel para dirimir quaisquer dúvidas oriundas deste contrato.';
-        $values['descricao_imovel'] = self::property(
-            self::text($unit?->code),
-            self::text($building?->name),
-            $address,
-            self::area($unit?->private_area_m2 ?? $unit?->area_m2),
-            self::area($unit?->total_area_m2),
-            $unit?->bedrooms,
-            $unit?->suites,
-            $reservation->garageUnits->count(),
-        );
+        $values['descricao_imovel'] = $isLot
+            ? self::lotProperty($unit, self::text($building?->name), $address)
+            : self::property(
+                self::text($unit?->code),
+                self::text($building?->name),
+                $address,
+                self::area($unit?->private_area_m2 ?? $unit?->area_m2),
+                self::area($unit?->total_area_m2),
+                $unit?->bedrooms,
+                $unit?->suites,
+                $reservation->garageUnits->count(),
+            );
         $values['texto_matricula'] = 'Matrícula do Cartório de Registro de Imóveis'
             .($place !== '' ? " de {$place}" : '')
             .'.';
@@ -179,6 +187,90 @@ final class PurchaseProposalClauses
         }
 
         return $parts === [] ? '' : implode(', ', $parts).'.';
+    }
+
+    private static function houseKind(?HouseCategory $category): string
+    {
+        return match ($category) {
+            HouseCategory::House => 'Casa',
+            HouseCategory::TwoStory => 'Sobrado',
+            HouseCategory::SemiDetached => 'Geminada',
+            default => '',
+        };
+    }
+
+    private static function lotParking(?Unit $unit): string
+    {
+        $spaces = $unit?->house?->parking_spaces;
+
+        if ($spaces === null || $spaces < 1) {
+            return '';
+        }
+
+        return $spaces.' '.($spaces === 1 ? 'vaga' : 'vagas');
+    }
+
+    private static function lotData(?Unit $unit, ?Building $building, string $address, string $kind, string $parking): string
+    {
+        $land = self::area($unit?->plot?->area_m2 ?? $unit?->area_m2);
+        $frontage = self::area($unit?->plot?->frontage_m);
+        $depth = self::area($unit?->plot?->depth_m);
+        $built = self::area($unit?->house?->built_area_m2);
+        $rows = [
+            'Tipo de unidade' => $kind,
+            'Número do lote' => self::text($unit?->code),
+            'Quadra' => self::text($unit?->block?->name),
+            'Área do terreno' => $land !== '' ? "{$land} m²" : '',
+            'Frente' => $frontage !== '' ? "{$frontage} m" : '',
+            'Profundidade' => $depth !== '' ? "{$depth} m" : '',
+            'Esquina' => $unit?->plot === null ? '' : ($unit->plot->corner ? 'Sim' : 'Não'),
+            'Área construída' => $built !== '' ? "{$built} m²" : '',
+            'Quartos' => self::countLabel($unit?->house?->bedrooms, 'quarto', 'quartos'),
+            'Suítes' => self::countLabel($unit?->house?->suites, 'suíte', 'suítes'),
+            'Banheiros' => self::countLabel($unit?->house?->bathrooms, 'banheiro', 'banheiros'),
+            'Vagas' => $parking,
+            'Endereço do empreendimento' => $address,
+            'Empreendimento' => self::text($building?->name),
+        ];
+        $lines = ['**Dados da unidade**'];
+
+        foreach ($rows as $label => $value) {
+            if ($value === '') {
+                continue;
+            }
+
+            $lines[] = "- **{$label}:** {$value}";
+        }
+
+        return count($lines) === 1 ? '' : implode("\n", $lines);
+    }
+
+    private static function lotProperty(?Unit $unit, string $building, string $address): string
+    {
+        $code = self::text($unit?->code);
+        $intro = $code !== '' ? "lote nº {$code}" : 'lote';
+        $land = self::area($unit?->plot?->area_m2 ?? $unit?->area_m2);
+        $frontage = self::area($unit?->plot?->frontage_m);
+        $location = array_filter([
+            $intro,
+            ($unit?->plot?->corner ?? false) ? 'de esquina' : '',
+            $building !== '' ? "no empreendimento {$building}" : '',
+            $address !== '' ? "localizado à {$address}" : '',
+        ]);
+        $details = array_filter([
+            $land !== '' ? "área de terreno de {$land} m²" : '',
+            $frontage !== '' ? "frente de {$frontage} m" : '',
+            self::houseKind($unit?->house?->category),
+            self::countLabel($unit?->house?->bedrooms, 'quarto', 'quartos'),
+            self::countLabel($unit?->house?->parking_spaces, 'vaga', 'vagas'),
+        ]);
+        $text = 'Descrição: '.implode(', ', $location);
+
+        if ($details !== []) {
+            $text .= ', com '.implode(', ', $details);
+        }
+
+        return $text.'.';
     }
 
     private static function unitKind(?BuildingCategory $category): string

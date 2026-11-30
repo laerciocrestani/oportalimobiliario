@@ -5,8 +5,9 @@ import {
   floorStockSummary,
   floorTitle,
   groupUnitsByFloor,
+  rowTitle,
 } from '@/apps/broker/lib/broker-floor-rows'
-import type { Unit } from '@/lib/api'
+import type { HouseSheet, Unit } from '@/lib/api'
 
 function unit(partial: Partial<Unit> & Pick<Unit, 'id' | 'code'>): Unit {
   return {
@@ -31,6 +32,18 @@ describe('groupUnitsByFloor', () => {
     expect(rows[0]?.units.map((item) => item.code)).toEqual(['401', '402'])
     expect(rows[2]?.kind).toBe('garage')
   })
+
+  it('groups lots by quadra', () => {
+    const rows = groupUnitsByFloor([
+      unit({ id: '2', code: '2', block_id: 'b', block: { id: 'b', name: 'Quadra B' } }),
+      unit({ id: '1', code: '1', block_id: 'a', block: { id: 'a', name: 'Quadra A' } }),
+      unit({ id: '3', code: '3', block_id: 'a', block: { id: 'a', name: 'Quadra A' } }),
+    ])
+
+    expect(rows.map((row) => row.blockName)).toEqual(['Quadra A', 'Quadra B'])
+    expect(rows[0]?.units.map((item) => item.code)).toEqual(['1', '3'])
+    expect(rowTitle(rows[0]!, false)).toBe('Quadra A')
+  })
 })
 
 describe('floor summaries', () => {
@@ -50,6 +63,27 @@ describe('floor summaries', () => {
     expect(bedroomSummary(units)).toBe('2 e 3 dorms')
     expect(bedroomSummary([unit({ id: '1', code: '401', bedrooms: 2 })])).toBe('2 dorms')
     expect(bedroomSummary([unit({ id: '1', code: '401' })])).toBeNull()
+    expect(bedroomSummary([
+      unit({
+        id: '9',
+        code: '1',
+        house: {
+          category: 'semi_detached',
+          built_area_m2: '92',
+          bedrooms: 3,
+          suites: 1,
+          bathrooms: 2,
+          powder_rooms: 0,
+          balconies: 1,
+          parking_spaces: 2,
+          solar_position: null,
+          sun_period: null,
+          ceiling_type: null,
+          opening_type: null,
+          flooring_type: null,
+        } satisfies HouseSheet,
+      }),
+    ])).toBe('3 dorms')
   })
 
   it('summarizes available units against the floor total and the area span', () => {

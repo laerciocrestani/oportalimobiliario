@@ -23,6 +23,7 @@ class BrokerUnitSerializer
     public static function serialize(Unit $unit, int $brokerId): array
     {
         AmenityPresentation::decorateUnit($unit, $unit->building);
+        UnitLotSheet::expose($unit);
 
         $unit->loadMissing(['floorRecord.stockLinks', 'garageAssignments.garageUnit']);
 

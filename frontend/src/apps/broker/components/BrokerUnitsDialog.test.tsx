@@ -96,8 +96,16 @@ const building: BuildingWithUnits = {
   ],
 }
 
+async function revealUnits(user = userEvent.setup()) {
+  await user.click(screen.getByRole('tab', { name: 'Unidades' }))
+  await waitFor(() => {
+    expect(screen.queryByRole('status', { name: 'Carregando unidades' })).not.toBeInTheDocument()
+  })
+  return user
+}
+
 async function openFloor(name: RegExp) {
-  const user = userEvent.setup()
+  const user = await revealUnits()
   await user.click(screen.getByRole('button', { name }))
   return user
 }
@@ -107,9 +115,12 @@ describe('BrokerUnitsDialog', () => {
     vi.mocked(brokerApi.createPreHold).mockReset()
     vi.mocked(brokerApi.cancelReservation).mockReset()
     vi.mocked(brokerApi.listUnits).mockReset()
+    vi.mocked(brokerApi.listBuildingMedia).mockReset()
+    vi.mocked(brokerApi.listBuildingMedia).mockResolvedValue([])
+    vi.mocked(brokerApi.buildingMap).mockReset()
   })
 
-  it('asks to consult when the calculated price is missing', () => {
+  it('asks to consult when the calculated price is missing', async () => {
     render(
       <BrokerUnitsDialog
         open
@@ -132,6 +143,8 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits()
+
     const floor = screen.getByRole('button', { name: /13º andar/ }).closest('[data-floor-tone]')
     expect(floor).toHaveTextContent('13º pavimento')
     expect(floor).toHaveTextContent('1 unidade')
@@ -147,6 +160,8 @@ describe('BrokerUnitsDialog', () => {
         onReserved={() => {}}
       />,
     )
+
+    await revealUnits()
 
     const floor = screen.getByRole('button', { name: /12º andar/ }).closest('[data-floor-tone]')
     const header = floor?.querySelector('.pointer-events-none')
@@ -197,6 +212,8 @@ describe('BrokerUnitsDialog', () => {
         onReserved={() => {}}
       />,
     )
+
+    await revealUnits()
 
     const floor = screen.getByRole('button', { name: /3º andar/ }).closest('[data-floor-tone]')
     expect(floor).toHaveAttribute('data-not-sellable', 'true')
@@ -267,6 +284,8 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits()
+
     const floor = screen.getByRole('button', { name: /4º andar/ }).closest('[data-floor-tone]')
     expect(floor).toHaveTextContent('4º pavimento')
     expect(floor).toHaveTextContent('3 unidades')
@@ -325,6 +344,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /12º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
@@ -433,6 +453,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /12º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
@@ -507,6 +528,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
@@ -563,6 +585,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
@@ -642,6 +665,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /Quadra A/ }))
     expect(screen.getByText('Geminada · frente 12 m · 2 vagas · esquina')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
@@ -700,6 +724,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
@@ -762,6 +787,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
@@ -834,6 +860,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     expect(screen.getByText('Vaga V01')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
@@ -899,6 +926,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /2º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -986,6 +1014,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /Térreo/ }))
 
     const freeCard = screen.getByText('V02').closest('[data-unit-status]')
@@ -1024,6 +1053,7 @@ describe('BrokerUnitsDialog', () => {
       />,
     )
 
+    await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /12º andar/ }))
     await user.click(screen.getByRole('button', { name: 'Remover reserva' }))
 
@@ -1107,5 +1137,61 @@ describe('BrokerUnitsDialog', () => {
       expect.stringContaining('openstreetmap.org'),
     )
     expect(screen.getByText('Rua do Comércio, Lajeado')).toBeInTheDocument()
+  })
+
+  it('opens on informações and keeps a loader until each tab is ready', async () => {
+    const user = userEvent.setup()
+    let resolveMedia: (items: []) => void = () => {}
+    let resolveUnits: (items: undefined) => void = () => {}
+    let resolveMap: (point: { latitude: number; longitude: number; label: string }) => void = () => {}
+
+    vi.mocked(brokerApi.listBuildingMedia).mockReturnValue(
+      new Promise((resolve) => {
+        resolveMedia = resolve
+      }),
+    )
+    vi.mocked(brokerApi.listUnits).mockReturnValue(
+      new Promise((resolve) => {
+        resolveUnits = resolve as (items: undefined) => void
+      }),
+    )
+    vi.mocked(brokerApi.buildingMap).mockReturnValue(
+      new Promise((resolve) => {
+        resolveMap = resolve
+      }),
+    )
+
+    render(
+      <BrokerUnitsDialog
+        open
+        onOpenChange={() => {}}
+        building={{
+          ...building,
+          description: 'Vista para o parque',
+        }}
+        onReserved={() => {}}
+      />,
+    )
+
+    expect(screen.getByRole('tab', { name: 'Informações' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('status', { name: 'Carregando informações' })).toBeInTheDocument()
+    expect(screen.queryByText('Vista para o parque')).not.toBeInTheDocument()
+
+    resolveMedia([])
+    expect(await screen.findByText('Vista para o parque')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Unidades' }))
+    expect(screen.getByRole('status', { name: 'Carregando unidades' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /12º andar/ })).not.toBeInTheDocument()
+
+    resolveUnits(undefined)
+    expect(await screen.findByRole('button', { name: /12º andar/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Localização' }))
+    expect(screen.getByRole('status', { name: 'Carregando localização' })).toBeInTheDocument()
+    expect(screen.queryByTitle('Mapa de Aurora')).not.toBeInTheDocument()
+
+    resolveMap({ latitude: -29.46, longitude: -51.96, label: 'Lajeado' })
+    expect(await screen.findByTitle('Mapa de Aurora')).toBeInTheDocument()
   })
 })

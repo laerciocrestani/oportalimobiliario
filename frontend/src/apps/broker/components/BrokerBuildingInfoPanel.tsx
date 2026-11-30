@@ -2,6 +2,7 @@ import { FileTextIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
 import {
   CEILING_OPTIONS,
@@ -91,8 +92,8 @@ export function BrokerBuildingInfoPanel({ building }: { building: BuildingWithUn
   useEffect(() => {
     let cancelled = false
 
-    void brokerApi
-      .listBuildingMedia(buildingId)
+    void Promise.resolve()
+      .then(() => brokerApi.listBuildingMedia(buildingId))
       .then((items) => {
         if (!cancelled) {
           setMedia(items)
@@ -113,6 +114,15 @@ export function BrokerBuildingInfoPanel({ building }: { building: BuildingWithUn
     const blob = await brokerApi.fetchBuildingMediaBlob(buildingId, item.id)
     const url = URL.createObjectURL(blob)
     window.open(url, '_blank', 'noopener')
+  }
+
+  if (media === null && mediaError === null) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+        <Spinner aria-hidden={false} aria-label="Carregando informações" />
+        Carregando informações
+      </div>
+    )
   }
 
   return (
@@ -158,9 +168,6 @@ export function BrokerBuildingInfoPanel({ building }: { building: BuildingWithUn
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">Imagens</h3>
         {mediaError ? <p className="text-sm text-destructive">{mediaError}</p> : null}
-        {media === null && !mediaError ? (
-          <p className="text-sm text-muted-foreground">Carregando imagens...</p>
-        ) : null}
         {media !== null && images.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma imagem cadastrada.</p>
         ) : null}

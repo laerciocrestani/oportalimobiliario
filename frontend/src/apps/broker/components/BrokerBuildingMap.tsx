@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Spinner } from '@/components/ui/spinner'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
 import { ApiRequestError, brokerApi, type BuildingMapPoint } from '@/lib/api'
 
@@ -20,8 +21,8 @@ export function BrokerBuildingMap({ building }: { building: BuildingWithUnits })
   useEffect(() => {
     let cancelled = false
 
-    void brokerApi
-      .buildingMap(buildingId)
+    void Promise.resolve()
+      .then(() => brokerApi.buildingMap(buildingId))
       .then((next) => {
         if (!cancelled) {
           setPoint(next)
@@ -49,7 +50,12 @@ export function BrokerBuildingMap({ building }: { building: BuildingWithUnits })
   }
 
   if (!point) {
-    return <p className="text-sm text-muted-foreground">Localizando o endereço no mapa...</p>
+    return (
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
+        <Spinner aria-hidden={false} aria-label="Carregando localização" />
+        Carregando localização
+      </div>
+    )
   }
 
   return (

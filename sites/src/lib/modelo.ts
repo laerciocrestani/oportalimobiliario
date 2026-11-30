@@ -183,6 +183,31 @@ export function phoneHref(phone: string): string {
   return `tel:${digits || phone.trim()}`
 }
 
+/** Link wa.me com mensagem pronta nomeando o empreendimento (lead no clique). */
+export function whatsappLeadHref(phoneHrefValue: string | null, buildingName: string): string | null {
+  if (!phoneHrefValue) {
+    return null
+  }
+
+  const digits = phoneHrefValue.replace(/\D/g, '')
+  let number: string | null = null
+
+  if (digits.length >= 12) {
+    number = digits
+  } else if (digits.length === 10 || digits.length === 11) {
+    number = `55${digits}`
+  }
+
+  if (!number) {
+    return null
+  }
+
+  const name = buildingName.trim() || 'este empreendimento'
+  const text = `Olá, vi o empreendimento ${name} e quero mais informações.`
+
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`
+}
+
 export function formatFloor(floor: number): string {
   if (floor === 0) {
     return 'Térreo'

@@ -755,6 +755,44 @@
   width: 100%;
 }
 
+/* Themes load after modelo.css — keep filled CTA readable as an <a>. */
+.theme-detail__contact a.modelo-button {
+  color: #fff;
+  text-decoration: none;
+}
+
+.theme-detail__contact a.modelo-button:hover {
+  color: #fff;
+}
+
+.theme-dark .theme-detail__contact a.modelo-button,
+.theme-dark .theme-detail__contact a.modelo-button:hover {
+  color: #14200a;
+}
+
+.theme-detail__broker-link {
+  display: inline;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.15rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+  min-height: auto;
+}
+
+.theme-detail__broker-link:hover {
+  opacity: 0.82;
+}
+
 .theme-person {
   display: flex;
   align-items: center;

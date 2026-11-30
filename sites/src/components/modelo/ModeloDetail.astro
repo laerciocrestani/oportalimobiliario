@@ -1,7 +1,7 @@
 ---
 import ModeloCard from '@/components/modelo/ModeloCard.astro'
 import type { PublicBuildingListItem } from '@/lib/api'
-import { formatBrl, type Fact, type LandingGallery, type LandingHighlight } from '@/lib/modelo'
+import { formatBrl, whatsappLeadHref, type Fact, type LandingGallery, type LandingHighlight } from '@/lib/modelo'
 
 interface Props {
   name: string
@@ -54,26 +54,8 @@ const {
 } = Astro.props
 
 const photoHero = Boolean(heroUrl)
-const whatsapp = whatsappHref(builderPhoneHref)
+const whatsapp = whatsappLeadHref(builderPhoneHref, name)
 const initial = builderName?.trim().slice(0, 1).toUpperCase() ?? 'C'
-
-function whatsappHref(phoneHref: string | null): string | null {
-  if (!phoneHref) {
-    return null
-  }
-
-  const digits = phoneHref.replace(/\D/g, '')
-
-  if (digits.length >= 12) {
-    return `https://wa.me/${digits}`
-  }
-
-  if (digits.length === 10 || digits.length === 11) {
-    return `https://wa.me/55${digits}`
-  }
-
-  return null
-}
 ---
 
 <article class="theme-detail" data-modelo-building={slug}>
@@ -280,11 +262,13 @@ function whatsappHref(phoneHref: string | null): string | null {
       </dl>
       {
         whatsapp && (
-          <a class="modelo-button modelo-button--quiet" href={whatsapp} rel="noopener">WhatsApp</a>
+          <a class="modelo-button" href={whatsapp} target="_blank" rel="noopener noreferrer">
+            Quero informações no WhatsApp
+          </a>
         )
       }
-      <button type="button" class="modelo-button modelo-button--wrap" data-contact-open>
-        <span>Solicitar acesso para comercializar esse empreendimento</span>
+      <button type="button" class="theme-detail__broker-link" data-contact-open>
+        É corretor? Solicite acesso para comercializar
       </button>
     </aside>
   </div>

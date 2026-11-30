@@ -968,7 +968,7 @@ function unitFromApi(unit: Unit, floorNumber: number, index: number, fallbackRol
     key: String(unit.id ?? `u-${floorNumber}-${index + 1}`),
     code: unit.code,
     role,
-    noGarage: false,
+    noGarage: unit.no_garage === true,
     garageFloorNumber: null,
     assignedGarageCodes: [],
     areaM2: displayNumber(unit.private_area_m2 ?? unit.area_m2),

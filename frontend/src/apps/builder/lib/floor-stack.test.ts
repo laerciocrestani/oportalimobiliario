@@ -700,6 +700,48 @@ describe('floor-stack', () => {
     })
   })
 
+  it('keeps sem vaga when a saved building is loaded and sent again', () => {
+    const [tower] = stacksFromBuilding({
+      towers: [
+        {
+          id: 'tower-1',
+          name: 'Torre A',
+          sort_order: 0,
+          floors: [
+            { id: 'floor-0', tower_id: 'tower-1', number: 0, kind: 'hall' },
+            { id: 'floor-2', tower_id: 'tower-1', number: 2, kind: 'residential' },
+          ],
+          units: [
+            {
+              id: 'unit-201',
+              code: '201',
+              floor: 2,
+              role: 'habitable',
+              no_garage: true,
+              tower_id: 'tower-1',
+              area_m2: '72.50',
+              price: '400000',
+              bedrooms: 2,
+              status: 'available',
+            },
+          ],
+        },
+      ],
+      units: [],
+    } as unknown as Building)
+
+    expect(tower.floors.find((item) => item.number === 2)?.units[0]).toMatchObject({
+      code: '201',
+      noGarage: true,
+    })
+    expect(unitGridPayload([tower]).towers[0]?.floors.find((item) => item.number === 2)?.units[0]).toMatchObject({
+      code: '201',
+      no_garage: true,
+      private_area_m2: 72.5,
+      bedrooms: 2,
+    })
+  })
+
   it('builds structure and unit-grid payloads compatible with the API', () => {
     const [draft] = buildSkeleton({
       towerCount: 1,

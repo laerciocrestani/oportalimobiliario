@@ -104,7 +104,8 @@ describe('SubdivisionPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Adicionar' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
-    await user.click(screen.getByRole('button', { name: 'Adicionar lote' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ações da quadra Quadra A' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar lote' }))
 
     await user.type(screen.getByLabelText('Área (m²)'), '360')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
@@ -159,6 +160,7 @@ describe('SubdivisionPage', () => {
     expect(await screen.findByDisplayValue('360.00')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remover lote' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Duplicar' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Remover quadra' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Ações da quadra Quadra A' }))
+    expect(await screen.findByRole('menuitem', { name: 'Remover quadra' })).toHaveAttribute('aria-disabled', 'true')
   })
 })

@@ -297,14 +297,6 @@ export function PlotBlockStack({
                       />
                     ))
                   )}
-                  <div className="flex w-full gap-2 pt-1">
-                    <Button type="button" variant="outline" size="sm" onClick={() => onAddLot(block.key)}>
-                      Adicionar lote
-                    </Button>
-                    <Button type="button" variant="outline" size="sm" disabled={block.locked} onClick={() => onRemoveBlock(block.key)}>
-                      Remover quadra
-                    </Button>
-                  </div>
                 </FloorStockRow>
               </ContextMenuTrigger>
               <ContextMenuContent className="w-56">

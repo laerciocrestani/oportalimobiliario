@@ -26,12 +26,12 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "8000:8000"
+      - "8011:8000"
     command: php artisan serve --host=0.0.0.0 --port=8000
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_URL: http://api.localhost:8000
+      APP_URL: http://api.localhost:8011
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432
@@ -53,7 +53,7 @@ services:
     command: sh -c "corepack enable && pnpm install && pnpm dev --host 0.0.0.0 --port 5173"
     environment:
       NODE_ENV: development
-      VITE_API_URL: http://api.localhost:8000/api
+      VITE_API_URL: http://api.localhost:8011/api
     volumes:
       - ./frontend:/usr/src/app
       - frontend_node_modules:/usr/src/app/node_modules
@@ -72,7 +72,7 @@ services:
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_URL: http://api.localhost:8000
+      APP_URL: http://api.localhost:8011
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432
@@ -95,7 +95,7 @@ services:
     environment:
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_URL: http://api.localhost:8000
+      APP_URL: http://api.localhost:8011
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432

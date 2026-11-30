@@ -19,7 +19,7 @@ Provisionar ambiente de desenvolvimento local com Docker Compose, bootstrap Lara
 - [ ] `docker compose up -d` sobe os 3 serviços sem erro
 - [ ] `docker compose exec backend php artisan --version` responde
 - [ ] `docker compose exec frontend pnpm --version` responde
-- [ ] Backend acessível em http://localhost:8000
+- [ ] Backend acessível em http://localhost:8011
 - [ ] Frontend acessível em http://localhost:5173
 
 ## Fora de escopo

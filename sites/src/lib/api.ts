@@ -125,7 +125,7 @@ export class PublicApiError extends Error {
   }
 }
 
-const API_BASE = import.meta.env.PUBLIC_API_BASE_URL ?? 'http://api.localhost:8000/api'
+const API_BASE = import.meta.env.PUBLIC_API_BASE_URL ?? 'http://api.localhost:8011/api'
 
 async function fetchPublic<T>(path: string): Promise<T> {
   const base = API_BASE.replace(/\/$/, '')
@@ -155,7 +155,7 @@ export function browserApiUrl(path: string): string {
 
     if (url.hostname === 'backend') {
       url.hostname = 'api.localhost'
-      url.port = '8000'
+      url.port = '8011'
     }
 
     return url.toString()

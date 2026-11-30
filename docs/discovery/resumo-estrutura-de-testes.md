@@ -11,7 +11,7 @@ O objetivo é a mesma pirâmide do Acadesis, ajustada a este repositório: um do
 - Backend Laravel 13, API-only, Pest, Sanctum, Spatie Permission com teams. `docker compose exec backend php artisan test`. SQLite em memória forçado em `backend/tests/Pest.php` e `backend/phpunit.xml`, para o `RefreshDatabase` não atingir o Postgres de desenvolvimento. Cerca de 90 arquivos em `backend/tests`, Feature e Unit.
 - Frontend React 19, Vite, pnpm, Vitest 3 com `environment: 'jsdom'`, Testing Library e `*.test.tsx` já renderizando componente. Comando local: `docker compose exec frontend pnpm test`.
 - Portal público em `sites/` (Astro SSR, porta 4321). Script atual: `astro check`. Sem Vitest e sem Playwright.
-- Portais de dev: `construtora.localhost:5173` (builder), `corretor.localhost:5173` (broker), `admin.localhost:5173` (admin), `www.localhost:4321` (Astro), `api.localhost:8000`. Sessão por Bearer em `localStorage` isolado por subdomínio.
+- Portais de dev: `construtora.localhost:5173` (builder), `corretor.localhost:5173` (broker), `admin.localhost:5173` (admin), `www.localhost:4321` (Astro), `api.localhost:8011`. Sessão por Bearer em `localStorage` isolado por subdomínio.
 - Contrato publicado em `docs/api/openapi.yaml`. Feature test cobre happy path, 401/403, 422 e isolamento de tenant.
 - Compose local: Postgres 16, backend, frontend, queue, scheduler, sites. Não há `.github/workflows`.
 - Integrações já presentes no código: ViaCEP, busca de índice INCC, webhook de WhatsApp, e-mail e geração de PDF.

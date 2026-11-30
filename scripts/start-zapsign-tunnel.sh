@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Abre o Cloudflare Tunnel opim-dev para a ZapSign chamar o webhook local.
-# Roda no host (não no Docker): o destino é a porta 8000 publicada pelo backend.
+# Roda no host (não no Docker): o destino é a porta 8011 publicada pelo backend.
 set -euo pipefail
 
 if ! command -v cloudflared >/dev/null 2>&1; then
@@ -14,7 +14,7 @@ if [[ ! -f "${HOME}/.cloudflared/config.yml" ]]; then
 fi
 
 echo "Webhook: https://hooks-dev.oportalimobiliario.com.br/api/webhooks/zapsign"
-echo "Destino: http://127.0.0.1:8000"
+echo "Destino: http://127.0.0.1:8011"
 echo "Pare com Ctrl+C."
 
 exec cloudflared tunnel run opim-dev

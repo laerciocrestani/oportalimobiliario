@@ -1,6 +1,6 @@
 import { clearSharedToken, currentToken, writeSharedToken } from '@/lib/auth-token'
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://api.localhost:8000/api'
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://api.localhost:8011/api'
 
 export type AuthUser = {
   id: number

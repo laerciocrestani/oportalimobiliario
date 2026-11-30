@@ -24,8 +24,11 @@ test('corretor envia a proposta e a construtora aceita', async ({ browser }) => 
   await brokerPage.getByRole('link', { name: 'Empreendimentos' }).click()
   await brokerPage.getByRole('button', { name: /Residencial E2E/ }).click()
   const units = brokerPage.getByRole('dialog', { name: 'Residencial E2E' })
+  await units.getByRole('tab', { name: 'Unidades' }).click()
   await units.getByRole('button', { name: /Térreo/ }).click()
   await units.getByRole('button', { name: 'Reservar' }).click()
+  const garages = brokerPage.getByRole('dialog', { name: 'Vagas de garagem' })
+  await garages.getByRole('button', { name: 'Continuar' }).click()
 
   const proposal = brokerPage.getByRole('dialog', { name: 'Proposta' })
   await expect(proposal).toBeVisible()

@@ -8,7 +8,7 @@
 ## Fase B — Infra (REQ-SUB-008, REQ-SUB-009)
 
 - [x] [BE] `docker-compose.yml`: `APP_URL`, `CORS_ALLOWED_ORIGINS`, `SANCTUM_STATEFUL_DOMAINS`
-- [x] [FE] `docker-compose.yml`: `VITE_API_URL=http://api.localhost:8000/api`
+- [x] [FE] `docker-compose.yml`: `VITE_API_URL=http://api.localhost:8011/api`
 - [x] [ORCH] `.env.example` e `backend/.env.example` com hosts documentados
 - [x] [FE] `vite.config.ts`: `server.host` + `allowedHosts` para subdomínios
 - [x] [ORCH] README quick start com URLs por portal e `/etc/hosts` fallback
@@ -29,7 +29,7 @@
 - [x] [FE] Refatorar `App.tsx`: router condicional por host
 - [x] [FE] Ajustar `LoginPage.tsx`: validação role↔host, redirect `/`
 - [x] [FE] Atualizar `dashboard-nav.tsx`: URLs `/` em vez de paths por perfil
-- [x] [FE] `api.ts`: default `http://api.localhost:8000/api` + `fetchMe` + `clearToken`
+- [x] [FE] `api.ts`: default `http://api.localhost:8011/api` + `fetchMe` + `clearToken`
 - [x] [FE] `PortalGuidePage` + `LegacyPathNotice` para hosts/paths legados
 
 **Verificação:** cada subdomínio monta apenas seu app; login com role errada falha.
@@ -46,7 +46,7 @@
 - [ ] `http://corretor.localhost:5173/login` → `corretor@demo.com` / `password` → unidades
 - [ ] `http://admin.localhost:5173/login` → `admin@oportalimobiliario.com.br` / `password` → tenants
 - [ ] `http://www.localhost:5173` → listagem pública sem login
-- [ ] `http://api.localhost:8000/api/health` → `{ "status": "ok" }`
+- [ ] `http://api.localhost:8011/api/health` → `{ "status": "ok" }`
 - [ ] Login `corretor@demo.com` em `construtora.localhost` → erro "Conta não autorizada neste portal"
 - [ ] `http://localhost:5173` → página de orientação com links
 

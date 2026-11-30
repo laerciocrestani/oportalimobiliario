@@ -2,7 +2,7 @@
 
 ## API
 
-- Base URL dev: `http://api.localhost:8000/api` (legado: `http://localhost:8000/api`)
+- Base URL dev: `http://api.localhost:8011/api` (legado: `http://localhost:8011/api`)
 - Health: `GET /api/health`
 - OpenAPI: `docs/api/openapi.yaml`
 
@@ -17,7 +17,7 @@
 
 ## Frontend → API
 
-- Variável: `VITE_API_URL` (default `http://api.localhost:8000/api`)
+- Variável: `VITE_API_URL` (default `http://api.localhost:8011/api`)
 - Cliente: `frontend/src/lib/api.ts` (`builderApi`, `brokerApi`, `adminApi`, `publicApi`)
 - Prefixos API: `/api/builder/*`, `/api/broker/*`, `/api/admin/*`, `/api/public/buildings`
 - CORS: origens dos 4 hosts FE em `CORS_ALLOWED_ORIGINS`

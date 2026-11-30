@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { RESERVATION_BADGE_REFRESH_EVENT } from '@/lib/reservation-badge-events'
 import { builderApi, brokerApi } from '@/lib/api'
 
 export function useReservationNavBadge(profile: 'builder' | 'broker', enabled: boolean) {
   const [count, setCount] = useState(0)
   const [witnessScope, setWitnessScope] = useState(false)
+  const requestId = useRef(0)
 
   const refresh = useCallback(async () => {
+    const id = ++requestId.current
+
     if (!enabled) {
       setCount(0)
       setWitnessScope(false)
@@ -18,9 +21,18 @@ export function useReservationNavBadge(profile: 'builder' | 'broker', enabled: b
         profile === 'builder'
           ? await builderApi.pendingActionsCount()
           : await brokerApi.pendingActionsCount()
+
+      if (requestId.current !== id) {
+        return
+      }
+
       setCount(result.count)
       setWitnessScope(result.witness_scope)
     } catch {
+      if (requestId.current !== id) {
+        return
+      }
+
       setCount(0)
       setWitnessScope(false)
     }
@@ -28,6 +40,10 @@ export function useReservationNavBadge(profile: 'builder' | 'broker', enabled: b
 
   useEffect(() => {
     void refresh()
+
+    return () => {
+      requestId.current += 1
+    }
   }, [refresh])
 
   useEffect(() => {

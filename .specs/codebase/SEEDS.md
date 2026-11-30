@@ -101,7 +101,7 @@ Re-seed é idempotente: se `published` ou `wizard_completed_at` já existem, o s
 ## Login via API (debug)
 
 ```bash
-curl -s -X POST http://api.localhost:8000/api/auth/login \
+curl -s -X POST http://api.localhost:8011/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"construtora@alpha.demo","password":"password"}'
 ```

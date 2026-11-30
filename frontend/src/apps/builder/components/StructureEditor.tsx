@@ -59,6 +59,7 @@ import {
 import { canonicalDecimal, canonicalGroupedInteger, formatDecimalMask, formatGroupedInteger, maskInteger } from '@/apps/builder/lib/unit-input-mask'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Switch } from '@/components/ui/switch'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -703,44 +704,31 @@ function towerWithGarageStock(tower: StackTower, floorNumber: number, stock: num
   }
 }
 
-function spotsForUnit(tower: StackTower, stock: number[], unit: StackUnit): StackUnit[] {
-  const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
-  const allowed = spotCodesInStock(tower, stock, restrict)
-  const taken = new Set<string>()
+type SpotOwner = {
+  floorNumber: number
+  unitCode: string
+}
+
+function spotOwners(tower: StackTower, code: string, exceptUnitKey: string): SpotOwner[] {
+  const owners: SpotOwner[] = []
 
   for (const floor of tower.floors) {
     for (const other of floor.units) {
-      if (other.key === unit.key || other.noGarage) {
+      if (other.key === exceptUnitKey || other.noGarage || other.role === 'garage') {
         continue
       }
 
-      for (const code of other.assignedGarageCodes) {
-        taken.add(code)
+      if (other.assignedGarageCodes.includes(code)) {
+        owners.push({ floorNumber: floor.number, unitCode: other.code })
       }
     }
   }
 
-  const spots: StackUnit[] = []
+  return owners
+}
 
-  for (const floor of garageSourceFloors(tower)) {
-    if (!stock.includes(floor.number) || (restrict != null && floor.number !== restrict)) {
-      continue
-    }
-
-    for (const spot of floor.units) {
-      if (spot.role !== 'garage' || !allowed.has(spot.code)) {
-        continue
-      }
-
-      if (taken.has(spot.code) && !unit.assignedGarageCodes.includes(spot.code)) {
-        continue
-      }
-
-      spots.push(spot)
-    }
-  }
-
-  return spots
+function spotOwnerLabel(owner: SpotOwner): string {
+  return `${floorLabel(owner.floorNumber)}, unidade ${owner.unitCode}`
 }
 
 function GarageStockPicker() {
@@ -770,19 +758,29 @@ function GarageStockPicker() {
       {sources.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum pavimento de garagem nesta torre.</p>
       ) : (
-        <div className="flex flex-col gap-3">
-          {sources.map((source) => (
-            <Field key={source.number} orientation="horizontal">
-              <FieldLabel htmlFor={`garage-stock-${selectedFloor.number}-${source.number}`}>
-                {floorLabel(source.number)}
-              </FieldLabel>
-              <Switch
-                id={`garage-stock-${selectedFloor.number}-${source.number}`}
-                checked={selectedFloor.garageFloorNumbers.includes(source.number)}
-                onCheckedChange={(checked) => toggle(source.number, checked)}
-              />
-            </Field>
-          ))}
+        <div className="flex flex-wrap gap-2">
+          {sources.map((source) => {
+            const checked = selectedFloor.garageFloorNumbers.includes(source.number)
+            const label = floorLabel(source.number)
+
+            return (
+              <button
+                key={source.number}
+                type="button"
+                role="checkbox"
+                aria-checked={checked}
+                className={cn(
+                  'rounded-lg border px-2.5 py-1.5 text-xs font-medium',
+                  checked
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-card text-foreground hover:bg-muted',
+                )}
+                onClick={() => toggle(source.number, !checked)}
+              >
+                {label}
+              </button>
+            )
+          })}
         </div>
       )}
     </FieldSet>
@@ -793,10 +791,9 @@ function garageSpotGroups(
   tower: StackTower,
   stock: number[],
   unit: StackUnit,
-): Array<{ number: number; spots: StackUnit[] }> {
+): Array<{ number: number; spots: Array<{ spot: StackUnit; owners: SpotOwner[] }> }> {
   const restrict = restrictedFloorNumber(unit.garageFloorNumber, stock)
-  const available = new Set(spotsForUnit(tower, stock, unit).map((spot) => spot.key))
-  const groups: Array<{ number: number; spots: StackUnit[] }> = []
+  const groups: Array<{ number: number; spots: Array<{ spot: StackUnit; owners: SpotOwner[] }> }> = []
 
   for (const floor of garageSourceFloors(tower)) {
     if (!stock.includes(floor.number) || (restrict != null && floor.number !== restrict)) {
@@ -805,7 +802,13 @@ function garageSpotGroups(
 
     groups.push({
       number: floor.number,
-      spots: floor.units.filter((spot) => available.has(spot.key)),
+      spots: floor.units.flatMap((spot) => {
+        if (spot.role !== 'garage' || spot.code.trim() === '') {
+          return []
+        }
+
+        return [{ spot, owners: spotOwners(tower, spot.code, unit.key) }]
+      }),
     })
   }
 
@@ -819,7 +822,7 @@ function GarageFloorSpots({
   onToggle,
 }: {
   floorNumber: number
-  spots: StackUnit[]
+  spots: Array<{ spot: StackUnit; owners: SpotOwner[] }>
   assigned: string[]
   onToggle: (code: string, checked: boolean) => void
 }) {
@@ -846,29 +849,53 @@ function GarageFloorSpots({
       {open ? (
         <div id={panelId} className="flex flex-wrap gap-2 px-3 pb-3">
           {spots.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma vaga disponível neste pavimento.</p>
+            <p className="text-sm text-muted-foreground">Nenhuma vaga neste pavimento.</p>
           ) : (
-            spots.map((spot) => {
-              const checked = assigned.includes(spot.code)
+            <TooltipProvider>
+              {spots.map(({ spot, owners }) => {
+                const checked = assigned.includes(spot.code)
+                const taken = owners.length > 0
+                const hint = owners.map(spotOwnerLabel).join(' · ')
+                if (!taken) {
+                  return (
+                    <button
+                      key={spot.key}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={checked}
+                      className={cn(
+                        'rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums',
+                        checked
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-foreground hover:bg-muted',
+                      )}
+                      onClick={() => onToggle(spot.code, !checked)}
+                    >
+                      {spot.code}
+                    </button>
+                  )
+                }
 
-              return (
-                <button
-                  key={spot.key}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={checked}
-                  className={cn(
-                    'rounded-lg border px-2.5 py-1.5 text-xs font-medium tabular-nums',
-                    checked
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-card text-foreground hover:bg-muted',
-                  )}
-                  onClick={() => onToggle(spot.code, !checked)}
-                >
-                  {spot.code}
-                </button>
-              )
-            })
+                return (
+                  <Tooltip key={spot.key}>
+                    <TooltipTrigger render={<span className="inline-flex" />}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={false}
+                        aria-disabled="true"
+                        aria-label={`${spot.code}. ${hint}`}
+                        className="cursor-not-allowed rounded-lg border border-border bg-muted px-2.5 py-1.5 text-xs font-medium text-muted-foreground tabular-nums"
+                        onClick={(event) => event.preventDefault()}
+                      >
+                        {spot.code}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>{hint}</TooltipContent>
+                  </Tooltip>
+                )
+              })}
+            </TooltipProvider>
           )}
         </div>
       ) : null}
@@ -908,7 +935,7 @@ function HabitableGarageFields({ unit }: { unit: StackUnit }) {
   function toggleSpot(code: string, checked: boolean) {
     const allowed = spotCodesInStock(selectedTower, stock, restrict)
 
-    if (checked && !allowed.has(code)) {
+    if (checked && (!allowed.has(code) || spotOwners(selectedTower, code, unit.key).length > 0)) {
       return
     }
 

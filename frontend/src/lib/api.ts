@@ -297,6 +297,70 @@ export type SubdivisionStructurePayload = {
   }>
 }
 
+export type HouseCategoryKind = 'house' | 'two_story' | 'semi_detached'
+
+export type HouseSheet = {
+  category: HouseCategoryKind
+  built_area_m2: string | null
+  bedrooms: number | null
+  suites: number | null
+  bathrooms: number | null
+  powder_rooms: number | null
+  balconies: number | null
+  parking_spaces: number
+  solar_position: string | null
+  sun_period: string | null
+  ceiling_type: string | null
+  opening_type: string | null
+  flooring_type: string | null
+}
+
+export type HouseAndLotLot = SubdivisionLot & {
+  house: HouseSheet | null
+}
+
+export type HouseAndLotBlock = Omit<SubdivisionBlock, 'lots'> & {
+  lots: HouseAndLotLot[]
+}
+
+export type HouseAndLotStructure = {
+  building_id: string
+  blocks: HouseAndLotBlock[]
+}
+
+export type HouseAndLotStructurePayload = {
+  blocks: Array<{
+    id?: string
+    name: string
+    layout: BlockLayout
+    lots: Array<{
+      id?: string
+      code: string
+      area_m2: number | null
+      frontage_m: number | null
+      depth_m: number | null
+      corner: boolean
+      price: number | null
+      status: string
+      house: {
+        category: HouseCategoryKind
+        built_area_m2: number | null
+        bedrooms: number | null
+        suites: number | null
+        bathrooms: number | null
+        powder_rooms: number | null
+        balconies: number | null
+        parking_spaces: number
+        solar_position: string | null
+        sun_period: string | null
+        ceiling_type: string | null
+        opening_type: string | null
+        flooring_type: string | null
+      }
+    }>
+  }>
+}
+
 export type Building = {
   id: string
   slug: string
@@ -1055,6 +1119,12 @@ export const builderApi = {
   getSubdivision: (id: string) => apiFetch<SubdivisionStructure>(`/builder/buildings/${id}/lots`),
   replaceSubdivision: (id: string, data: SubdivisionStructurePayload) =>
     apiFetch<SubdivisionStructure>(`/builder/buildings/${id}/lots`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  getHouseAndLot: (id: string) => apiFetch<HouseAndLotStructure>(`/builder/buildings/${id}/houses`),
+  replaceHouseAndLot: (id: string, data: HouseAndLotStructurePayload) =>
+    apiFetch<HouseAndLotStructure>(`/builder/buildings/${id}/houses`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),

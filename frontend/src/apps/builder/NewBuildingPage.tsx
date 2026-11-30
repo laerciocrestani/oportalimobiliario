@@ -43,12 +43,15 @@ export function NewBuildingPage() {
         <Card>
           <CardHeader>
             <CardTitle>Casas com terreno</CardTitle>
-            <CardDescription>O cadastro das casas entra na etapa seguinte.</CardDescription>
+            <CardDescription>A casa e o terreno são vendidos juntos.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button type="button" disabled>
+            <Link
+              to="/buildings/new/houses"
+              className="inline-flex h-8 items-center justify-center rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground"
+            >
               Casas com terreno
-            </Button>
+            </Link>
           </CardContent>
         </Card>
       </div>

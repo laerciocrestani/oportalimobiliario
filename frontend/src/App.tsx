@@ -12,6 +12,8 @@ import { BuildingDetailPage } from '@/apps/builder/BuildingDetailPage'
 import { BuildingEditPage } from '@/apps/builder/BuildingEditPage'
 import { BuilderHome } from '@/apps/builder/BuilderHome'
 import { BuildingWizardPage } from '@/apps/builder/BuildingWizardPage'
+import { NewBuildingPage } from '@/apps/builder/NewBuildingPage'
+import { SubdivisionPage } from '@/apps/builder/SubdivisionPage'
 import { BuildingsPage } from '@/apps/builder/BuildingsPage'
 import { InvitesPage } from '@/apps/builder/InvitesPage'
 import { BrokersPage } from '@/apps/builder/BrokersPage'
@@ -75,7 +77,23 @@ function AuthenticatedPortal() {
               path="/buildings/new"
               element={
                 <ProfileGuard profile={profile}>
-                  <BuildingWizardPage />
+                  <NewBuildingPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/new/subdivision"
+              element={
+                <ProfileGuard profile={profile}>
+                  <SubdivisionPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/:buildingId/subdivision"
+              element={
+                <ProfileGuard profile={profile}>
+                  <SubdivisionPage />
                 </ProfileGuard>
               }
             />

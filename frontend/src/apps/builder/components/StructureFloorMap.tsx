@@ -57,6 +57,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import type { FloorKind, FloorUnitType } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -95,19 +96,6 @@ function attachedGarageLabel(numbers: readonly number[]): string | null {
     .toSorted((left, right) => left - right)
     .map((number) => floorLabel(number))
     .join(', ')
-}
-
-function countedSpec(value: string, singular: string, plural: string): string | null {
-  const normalized = value.trim()
-  const amount = Number(normalized)
-
-  if (normalized === '' || !Number.isFinite(amount)) {
-    return null
-  }
-
-  const count = Math.trunc(amount)
-
-  return `${count} ${count === 1 ? singular : plural}`
 }
 
 const FLOOR_ROW_TONE = {
@@ -207,17 +195,6 @@ function formatMoney(value: string): string {
   }
 
   return amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
-
-function formatArea(value: string): string {
-  const normalized = value.trim().replace(',', '.')
-  const amount = Number(normalized)
-
-  if (normalized === '' || !Number.isFinite(amount)) {
-    return '—'
-  }
-
-  return `${amount.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m²`
 }
 
 export function StructureFloorMap() {
@@ -735,8 +712,6 @@ function UnitFloorCard({
 }) {
   const { actions } = useStructureEditor()
   const blocked = unitIsNotSellable(floor, unit)
-  const bedrooms = countedSpec(unit.bedrooms, 'dorm', 'dorms')
-  const bathrooms = countedSpec(unit.bathrooms, 'banheiro', 'banheiros')
   const garageLabel = unit.noGarage
     ? 'Sem vaga'
     : unit.assignedGarageCodes.length > 0
@@ -799,9 +774,7 @@ function UnitFloorCard({
           </span>
           {blocked ? <Badge variant="outline">Não vendável</Badge> : null}
           <UnitCardPrice unit={unit} />
-          <span className="text-muted-foreground tabular-nums whitespace-nowrap">{formatArea(unit.areaM2)}</span>
-          {bedrooms ? <span className="text-muted-foreground">{bedrooms}</span> : null}
-          {bathrooms ? <span className="text-muted-foreground">{bathrooms}</span> : null}
+          <UnitCardSpecs areaM2={unit.areaM2} bedrooms={unit.bedrooms} bathrooms={unit.bathrooms} />
           {garageLabel ? <span className="text-muted-foreground">{garageLabel}</span> : null}
         </>
       )}

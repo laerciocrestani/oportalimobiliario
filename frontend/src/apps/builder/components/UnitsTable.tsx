@@ -17,12 +17,12 @@ import {
 } from '@/apps/broker/lib/broker-floor-rows'
 import { unitStatusLabels, unitStatusLegend, type UnitStatus } from '@/apps/builder/lib/unit-status'
 import { Button } from '@/components/ui/button'
+import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { FloorKind, Tower, Unit, UnitsSummary } from '@/lib/api'
 import {
   formatListedPrice,
   formatPriceCompetence,
-  formatUnitSpecSummary,
 } from '@/lib/unit-listing'
 import { cn } from '@/lib/utils'
 
@@ -104,10 +104,6 @@ function BuilderUnitCard({
 }) {
   const tone = unitCardTone(unit)
   const stamp = unitStatusStamp(unit)
-  const area = formatUnitSpecSummary({
-    private_area_m2: unit.private_area_m2,
-    area_m2: unit.area_m2,
-  })
   const competence = formatPriceCompetence(unit.price_competence)
 
   return (
@@ -118,7 +114,12 @@ function BuilderUnitCard({
       <span className="text-sm font-bold tabular-nums">{unit.code}</span>
       {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
       <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(unit.price)}</span>
-      {area ? <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{area}</span> : null}
+      <UnitCardSpecs
+        className="text-xs"
+        areaM2={unit.private_area_m2 || unit.area_m2}
+        bedrooms={unit.bedrooms}
+        bathrooms={unit.bathrooms}
+      />
       {unit.price && competence && priceMode !== 'fixed' ? (
         <span className="text-xs text-muted-foreground whitespace-nowrap">INCC-M · {competence}</span>
       ) : null}

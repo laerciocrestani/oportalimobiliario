@@ -151,7 +151,7 @@ describe('BrokerUnitsDialog', () => {
     await openFloor(/12º andar/)
 
     expect(screen.getByRole('button', { name: 'Reservar' })).toBeInTheDocument()
-    expect(screen.getAllByText('72 m²').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('72,00 m²').length).toBeGreaterThan(0)
   })
 
   it('shows a dashed reserved card for units held by another broker', async () => {

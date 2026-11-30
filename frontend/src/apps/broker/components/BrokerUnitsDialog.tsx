@@ -22,10 +22,10 @@ import {
 } from '@/apps/broker/lib/broker-floor-rows'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
 import { brokerApi, ApiRequestError, type FloorKind, type GarageUnit, type HouseCategoryKind, type Unit } from '@/lib/api'
+import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import {
   formatListedPrice,
   formatPriceCompetence,
-  formatUnitSpecSummary,
 } from '@/lib/unit-listing'
 import {
   buildStatusSnapshot,
@@ -424,12 +424,10 @@ function UnitFloorCard({
   const stamp = unitStatusStamp(unit)
   const hasOwnActions = Boolean(unit.reservation?.client?.name) || Boolean(unit.pre_hold?.held_by_me)
   const locked = tone !== 'open' && !hasOwnActions
-  const area = formatUnitSpecSummary({
-    private_area_m2: unit.private_area_m2,
-    area_m2: unit.area_m2,
-  })
   const caption = lotCaption(unit)
   const competence = formatPriceCompetence(unit.price_competence)
+  const bedrooms = unit.bedrooms ?? unit.house?.bedrooms ?? null
+  const bathrooms = unit.bathrooms ?? unit.house?.bathrooms ?? null
 
   return (
     <div
@@ -441,7 +439,12 @@ function UnitFloorCard({
       {caption ? <span className="text-xs text-muted-foreground">{caption}</span> : null}
       {stamp ? <span className="text-xs font-semibold tracking-wide uppercase">{stamp}</span> : null}
       <span className="text-sm font-bold tabular-nums whitespace-nowrap">{formatListedPrice(unit.price)}</span>
-      {area ? <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">{area}</span> : null}
+      <UnitCardSpecs
+        className="text-xs"
+        areaM2={unit.private_area_m2 || unit.area_m2}
+        bedrooms={bedrooms}
+        bathrooms={bathrooms}
+      />
       {unit.price && competence && priceMode !== 'fixed' ? (
         <span className="text-xs text-muted-foreground whitespace-nowrap">INCC-M · {competence}</span>
       ) : null}

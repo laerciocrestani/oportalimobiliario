@@ -52,8 +52,8 @@ describe('BuildingEditForm', () => {
 
     render(<BuildingEditForm building={building} onSaved={onSaved} />)
 
-    expect(screen.getByLabelText('CEP')).toHaveValue('01310-100')
-    expect(screen.getByLabelText('Logradouro')).toHaveValue('Avenida Paulista')
+    expect(screen.getByLabelText('CEP *')).toHaveValue('01310-100')
+    expect(screen.getByLabelText('Logradouro *')).toHaveValue('Avenida Paulista')
     expect(screen.getByText('Padrão do empreendimento')).toBeInTheDocument()
 
     await waitFor(() => {
@@ -95,8 +95,8 @@ describe('BuildingEditForm', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar CEP' }))
 
     await waitFor(() => {
-      expect(screen.getByLabelText('Logradouro')).toHaveValue('Rua Augusta')
-      expect(screen.getByLabelText('Bairro')).toHaveValue('Consolação')
+      expect(screen.getByLabelText('Logradouro *')).toHaveValue('Rua Augusta')
+      expect(screen.getByLabelText('Bairro *')).toHaveValue('Consolação')
     })
   })
 })

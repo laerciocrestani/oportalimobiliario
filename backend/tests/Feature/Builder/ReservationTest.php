@@ -79,11 +79,13 @@ it('returns pending replies count for builder', function () {
         BuilderPermissions::CANCEL_RESERVATIONS,
     ])->for($tenant)->create();
     $broker = User::factory()->broker()->create();
-    $unit = Unit::factory()->for($tenant)->create(['status' => UnitStatus::Reserved]);
-    $reservation = Reservation::factory()->create([
+    $client = BrokerClient::factory()->for($broker, 'broker')->create();
+    $unit = Unit::factory()->for($tenant)->create(['status' => UnitStatus::PreReserved]);
+    $reservation = Reservation::factory()->preHold()->create([
         'tenant_id' => $tenant->id,
         'unit_id' => $unit->id,
         'broker_id' => $broker->id,
+        'client_id' => $client->id,
     ]);
 
     ReservationMessage::factory()->create([

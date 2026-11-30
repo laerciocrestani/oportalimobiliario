@@ -102,6 +102,31 @@ function garageLinkLabel(unit: Unit, owners: Map<string, string>): string | null
   return owner ? `Vinculada à ${owner}` : 'Vinculada'
 }
 
+function predefinedGarageLabel(unit: Unit): string | null {
+  if (isGarageUnit(unit)) {
+    return null
+  }
+
+  const codes = (unit.assigned_garage_units ?? [])
+    .map((spot) => spot.code)
+    .filter((code) => code.length > 0)
+
+  if (codes.length === 0) {
+    return null
+  }
+
+  return codes.length === 1 ? `Vaga ${codes[0]}` : `Vagas ${codes.join(', ')}`
+}
+
+function draftGarageIds(unit: Unit, selectedIds: Unit['id'][]): Unit['id'][] {
+  const assigned = (unit.assigned_garage_units ?? []).map((spot) => spot.id)
+  const extras = selectedIds.filter(
+    (id) => !assigned.some((assignedId) => sameUnitId(assignedId, id)),
+  )
+
+  return [...assigned, ...extras]
+}
+
 type PickerGarage = {
   id: Unit['id']
   code: string
@@ -116,9 +141,10 @@ function sameUnitId(left: Unit['id'], right: Unit['id']): boolean {
 
 function pickerGarages(primary: Unit, units: Unit[]): PickerGarage[] {
   const owners = garageOwnerCodes(units)
-  const allowedFloors = new Set(
-    primary.garage_floor_id ? [primary.garage_floor_id] : (primary.garage_stock_floor_ids ?? []),
-  )
+  const restrictedFloor = primary.garage_floor_id ?? null
+  const stockFloors = primary.garage_stock_floor_ids ?? []
+  const unrestricted = restrictedFloor == null && stockFloors.length === 0
+  const allowedFloors = new Set(restrictedFloor ? [restrictedFloor] : stockFloors)
   const unitsById = new Map(units.map((unit) => [String(unit.id), unit]))
   const lockedIds = new Set<string>()
 
@@ -144,7 +170,7 @@ function pickerGarages(primary: Unit, units: Unit[]): PickerGarage[] {
       return []
     }
 
-    if (unit.floor_id == null || !allowedFloors.has(unit.floor_id)) {
+    if (!unrestricted && (unit.floor_id == null || !allowedFloors.has(unit.floor_id))) {
       return []
     }
 
@@ -406,6 +432,7 @@ function UnitFloorCard({
   const competence = formatPriceCompetence(unit.price_competence)
   const bedrooms = unit.bedrooms ?? unit.house?.bedrooms ?? null
   const bathrooms = unit.bathrooms ?? unit.house?.bathrooms ?? null
+  const garageLabel = predefinedGarageLabel(unit)
 
   return (
     <div
@@ -423,6 +450,7 @@ function UnitFloorCard({
         bedrooms={bedrooms}
         bathrooms={bathrooms}
       />
+      {garageLabel ? <span className="text-xs text-muted-foreground">{garageLabel}</span> : null}
       {unit.price && competence && priceMode !== 'fixed' ? (
         <span className="text-xs text-muted-foreground whitespace-nowrap">INCC-M · {competence}</span>
       ) : null}
@@ -566,11 +594,6 @@ export function BrokerUnitsDialog({
     setError(null)
 
     if (isLot(unit) || unit.no_garage || isGarageUnit(unit)) {
-      void submitDraft(unit, [])
-      return
-    }
-
-    if (pickerGarages(unit, units).length === 0) {
       void submitDraft(unit, [])
       return
     }
@@ -734,15 +757,34 @@ export function BrokerUnitsDialog({
           <DialogHeader>
             <DialogTitle>Vagas de garagem</DialogTitle>
             <DialogDescription>
-              Opcional: escolha 0 ou mais vagas disponíveis para a unidade{' '}
+              Escolha sem vaga ou uma vaga liberada para a unidade{' '}
               {garagePickerUnit?.code ?? ''}.
               {pickerSpots.some((spot) => spot.locked)
-                ? ' Vagas vinculadas já entram na reserva.'
+                ? ' A vaga já definida entra na reserva.'
                 : ''}
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
             <ul className="space-y-3">
+              <li className="flex items-center gap-3">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={selectedGarageIds.length === 0}
+                  aria-label="Sem vaga de garagem"
+                  className="flex size-4 shrink-0 items-center justify-center rounded-full border border-input text-xs data-[checked=true]:border-primary data-[checked=true]:bg-primary data-[checked=true]:text-primary-foreground"
+                  data-checked={selectedGarageIds.length === 0 ? 'true' : 'false'}
+                  onClick={() => setSelectedGarageIds([])}
+                >
+                  {selectedGarageIds.length === 0 ? '✓' : null}
+                </button>
+                <span className="text-sm font-medium">Sem vaga de garagem</span>
+              </li>
+              {pickerSpots.length === 0 ? (
+                <li className="text-sm text-muted-foreground">
+                  Nenhuma vaga liberada para esta unidade.
+                </li>
+              ) : null}
               {pickerSpots.map((garage) => {
                 const checked = garage.locked || selectedGarageIds.some((id) => sameUnitId(id, garage.id))
 
@@ -795,7 +837,7 @@ export function BrokerUnitsDialog({
               disabled={garagePickerUnit === null || holdingUnitId !== null}
               onClick={() => {
                 if (garagePickerUnit) {
-                  void submitDraft(garagePickerUnit, selectedGarageIds)
+                  void submitDraft(garagePickerUnit, draftGarageIds(garagePickerUnit, selectedGarageIds))
                 }
               }}
             >

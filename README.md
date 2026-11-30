@@ -25,7 +25,7 @@ Para a ZapSign devolver o webhook nesta máquina, suba o túnel no host (deixe o
 ./scripts/start-zapsign-tunnel.sh
 ```
 
-A URL pública é `https://hooks-dev.oportalimobiliario.com.br/api/webhooks/zapsign`, encaminhada para `http://127.0.0.1:8000`. Pare com `Ctrl+C`.
+A URL pública é `https://hooks-dev.oportalimobiliario.com.br/api/webhooks/zapsign`, encaminhada para `http://127.0.0.1:8011`. Pare com `Ctrl+C`.
 
 ### URLs
 
@@ -35,8 +35,8 @@ A URL pública é `https://hooks-dev.oportalimobiliario.com.br/api/webhooks/zaps
 | Corretor | http://corretor.localhost:5173 |
 | Admin SaaS | http://admin.localhost:5173 |
 | Público | http://www.localhost:4321 |
-| API | http://api.localhost:8000 |
-| API health | http://api.localhost:8000/api/health |
+| API | http://api.localhost:8011 |
+| API health | http://api.localhost:8011/api/health |
 
 Chrome resolve `*.localhost` automaticamente. Em outros browsers, adicione ao `/etc/hosts`:
 

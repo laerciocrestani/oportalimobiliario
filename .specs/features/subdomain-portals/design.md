@@ -31,7 +31,7 @@ flowchart LR
 | `corretor.localhost:5173` | `broker` | `BrokerHome` | Sim |
 | `admin.localhost:5173` | admin | `AdminHome` | Sim |
 | `www.localhost:5173` | `public` | `PublicHome` | Não |
-| `api.localhost:8000` | — | Laravel API | — |
+| `api.localhost:8011` | — | Laravel API | — |
 
 ## Componentes novos (frontend)
 
@@ -80,7 +80,7 @@ Cada subdomínio monta **apenas** as rotas do seu perfil:
 ### `LoginPage.tsx` — fluxo revisado
 
 1. Usuário acessa `{perfil}.localhost:5173/login`
-2. `POST api.localhost:8000/api/auth/login`
+2. `POST api.localhost:8011/api/auth/login`
 3. Se `!isRoleAllowedOnProfile(user.role, profile)` → erro "Conta não autorizada neste portal"
 4. Se OK → `saveToken` + `navigate('/')` no mesmo host
 
@@ -98,7 +98,7 @@ Cada subdomínio monta **apenas** as rotas do seu perfil:
 
 - Chrome resolve `*.localhost` → `127.0.0.1` nativamente
 - Mesmo container Vite (`:5173`) atende todos os hosts FE via header `Host`
-- Backend `php artisan serve` (`:8000`) atende `api.localhost`
+- Backend `php artisan serve` (container `:8000`, host `api.localhost:8011`) atende a API
 
 ### `/etc/hosts` (fallback)
 
@@ -114,12 +114,12 @@ Cada subdomínio monta **apenas** as rotas do seu perfil:
 
 ```yaml
 backend:
-  APP_URL: http://api.localhost:8000
+  APP_URL: http://api.localhost:8011
   CORS_ALLOWED_ORIGINS: "http://construtora.localhost:5173,http://corretor.localhost:5173,http://admin.localhost:5173,http://www.localhost:5173"
   SANCTUM_STATEFUL_DOMAINS: "construtora.localhost,corretor.localhost,admin.localhost,www.localhost,api.localhost"
 
 frontend:
-  VITE_API_URL: http://api.localhost:8000/api
+  VITE_API_URL: http://api.localhost:8011/api
 ```
 
 ### Vite

@@ -56,7 +56,7 @@ bash scripts/e2e.sh
 | `corretor.localhost:5173` | `broker` | `/api/broker/*` |
 | `admin.localhost:5173` | `admin` | `/api/admin/*` |
 | `www.localhost:5173` | — | `/api/public/*` |
-| `api.localhost:8000` | — | `/api/*` |
+| `api.localhost:8011` | — | `/api/*` |
 
 ## Skills a ativar
 

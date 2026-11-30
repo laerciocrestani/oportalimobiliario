@@ -19,7 +19,7 @@ Chrome resolve `*.localhost` automaticamente. Em outros browsers:
 | Corretor | http://corretor.localhost:5173 |
 | Admin SaaS | http://admin.localhost:5173 |
 | Público | http://www.localhost:5173 |
-| API | http://api.localhost:8000 |
+| API | http://api.localhost:8011 |
 
 ## Webhook ZapSign (túnel local)
 
@@ -69,7 +69,7 @@ docker compose exec backend php artisan db:seed
 ## Login via API (debug)
 
 ```bash
-curl -s -X POST http://api.localhost:8000/api/auth/login \
+curl -s -X POST http://api.localhost:8011/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"email":"construtora@alpha.demo","password":"password"}'
 ```

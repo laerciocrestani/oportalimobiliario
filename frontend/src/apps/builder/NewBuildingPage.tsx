@@ -37,8 +37,8 @@ const choices: FormChoice[] = [
     action: { to: '/buildings/new/subdivision' },
   },
   {
-    title: 'Casas com terreno',
-    description: 'A casa e o terreno são vendidos juntos.',
+    title: 'Geminados',
+    description: 'Casas ou sobrados',
     icon: HomeIcon,
     action: { to: '/buildings/new/houses' },
   },

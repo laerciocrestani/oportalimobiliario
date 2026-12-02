@@ -4754,7 +4754,7 @@ components:
         house:
           type: object
           nullable: true
-          description: Casa do lote. Presente só na forma casas com terreno.
+          description: Casa do lote. Presente só na forma geminados.
           properties:
             category:
               type: string

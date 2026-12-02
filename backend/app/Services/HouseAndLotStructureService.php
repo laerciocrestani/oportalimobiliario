@@ -32,7 +32,7 @@ class HouseAndLotStructureService
     {
         if ($building->form !== BuildingForm::HouseAndLot) {
             throw ValidationException::withMessages([
-                'form' => 'Este cadastro é só de casas com terreno.',
+                'form' => 'Este cadastro é só de geminados.',
             ]);
         }
 
@@ -141,7 +141,7 @@ class HouseAndLotStructureService
         foreach ($lots as $lotIndex => $lotData) {
             if (! is_array($lotData['house'] ?? null)) {
                 throw ValidationException::withMessages([
-                    "blocks.{$blockIndex}.lots.{$lotIndex}.house" => 'Cada lote de casas com terreno precisa da ficha da casa.',
+                    "blocks.{$blockIndex}.lots.{$lotIndex}.house" => 'Cada lote de geminados precisa da ficha da casa.',
                 ]);
             }
 

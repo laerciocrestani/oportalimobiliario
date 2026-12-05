@@ -631,7 +631,7 @@ describe('BrokerUnitsDialog', () => {
               price: '480000',
               status: 'available',
               garage_stock_floor_ids: ['floor-s1'],
-              plot: { area_m2: '360', frontage_m: '12', depth_m: '30', corner: true },
+              plot: { area_m2: '360', frontage_m: '12', rear_m: '12', left_side_m: '30', right_side_m: '30', corner: true },
               house: {
                 category: 'semi_detached',
                 built_area_m2: '92',

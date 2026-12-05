@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BanIcon,
-  CheckIcon,
   ClipboardCopyIcon,
   ClipboardPasteIcon,
-  Columns2Icon,
   CopyPlusIcon,
   EllipsisVerticalIcon,
   EyeIcon,
   EyeOffIcon,
-  ListFilterIcon,
   PlusIcon,
-  Rows3Icon,
   Trash2Icon,
   type LucideIcon,
 } from 'lucide-react'
@@ -33,7 +29,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -56,25 +51,14 @@ export type PlotLotCard = {
 export type PlotBlockCard = {
   key: string
   name: string
-  layout: 'single' | 'double'
   locked: boolean
   lots: PlotLotCard[]
 }
-
-type BlockLayout = PlotBlockCard['layout']
 
 const LOT_CARD = 'bg-card ring-1 ring-foreground/10'
 const LOT_CARD_SELECTED =
   'bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] hover:bg-[oklch(from_var(--primary)_0.9_calc(c*0.45)_h)] data-[state=selected]:bg-[oklch(from_var(--primary)_0.93_calc(c*0.4)_h)] dark:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] dark:hover:bg-[oklch(from_var(--primary)_0.35_calc(c*0.45)_h)] dark:data-[state=selected]:bg-[oklch(from_var(--primary)_0.3_calc(c*0.4)_h)] ring-1 ring-primary/40'
 const NOT_SELLABLE_SURFACE = 'bg-muted text-muted-foreground'
-
-type BlockFilter = 'all' | 'single' | 'double'
-
-const FILTERS: { value: BlockFilter; label: string }[] = [
-  { value: 'all', label: 'Todas as quadras' },
-  { value: 'single', label: 'Simples' },
-  { value: 'double', label: 'Duas colunas' },
-]
 
 function lotCountLabel(lots: PlotLotCard[]): string {
   const total = lots.length
@@ -103,7 +87,7 @@ export function PlotAddBlockMenu({
 }: {
   allOpen: boolean
   onToggleLots: (open: boolean) => void
-  onAdd: (layout: BlockLayout) => void
+  onAdd: () => void
 }) {
   return (
     <DropdownMenu>
@@ -124,13 +108,9 @@ export function PlotAddBlockMenu({
             </DropdownMenuItem>
           )}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => onAdd('single')}>
-            <Rows3Icon />
-            Adicionar quadra simples
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onAdd('double')}>
-            <Columns2Icon />
-            Adicionar quadra dupla
+          <DropdownMenuItem onClick={onAdd}>
+            <PlusIcon />
+            Adicionar quadra
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -164,7 +144,7 @@ export function PlotBlockStack({
   canPaste: boolean
   onSelectLot: (lotKey: string) => void
   onSelectBlock: (blockKey: string) => void
-  onAddBlock: (layout: BlockLayout) => void
+  onAddBlock: () => void
   onAddLot: (blockKey: string) => void
   onRemoveBlock: (blockKey: string) => void
   onDuplicateLot: (blockKey: string, lotKey: string) => void
@@ -174,7 +154,6 @@ export function PlotBlockStack({
   onRemoveLot: (blockKey: string, lotKey: string) => void
 }) {
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set())
-  const [filter, setFilter] = useState<BlockFilter>('all')
   const seen = useRef(new Set<string>())
   const signature = blocks.map((block) => block.key).join('\0')
 
@@ -209,13 +188,12 @@ export function PlotBlockStack({
     })
   }
 
-  const visible = filter === 'all' ? blocks : blocks.filter((block) => block.layout === filter)
-  const allVisibleOpen = visible.length > 0 && visible.every((block) => openKeys.has(block.key))
+  const allOpen = blocks.length > 0 && blocks.every((block) => openKeys.has(block.key))
 
-  function setVisibleOpen(open: boolean) {
+  function setAllOpen(open: boolean) {
     setOpenKeys((current) => {
       const next = new Set(current)
-      for (const block of visible) {
+      for (const block of blocks) {
         if (open) {
           next.add(block.key)
         } else {
@@ -231,30 +209,13 @@ export function PlotBlockStack({
       <Card size="sm">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <PlotAddBlockMenu allOpen={allVisibleOpen} onToggleLots={setVisibleOpen} onAdd={onAddBlock} />
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
-                <ListFilterIcon data-icon="inline-start" />
-                Filtros
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Modelo da quadra</DropdownMenuLabel>
-                  {FILTERS.map((item) => (
-                    <DropdownMenuItem key={item.value} onClick={() => setFilter(item.value)}>
-                      {item.label}
-                      {filter === item.value ? <CheckIcon className="ml-auto" /> : null}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <PlotAddBlockMenu allOpen={allOpen} onToggleLots={setAllOpen} onAdd={onAddBlock} />
           </div>
         </CardHeader>
         <CardContent className="flex flex-col gap-1">
-        {visible.length === 0 ? (
-          <p className="py-6 text-sm text-muted-foreground">Nenhuma quadra nesse filtro.</p>
-        ) : visible.map((block) => {
+        {blocks.length === 0 ? (
+          <p className="py-6 text-sm text-muted-foreground">Nenhuma quadra.</p>
+        ) : blocks.map((block) => {
           const expanded = openKeys.has(block.key)
 
           return (
@@ -269,7 +230,6 @@ export function PlotBlockStack({
                   icon={Icon}
                   badgeLabel={block.name}
                   unitCountLabel={lotCountLabel(block.lots)}
-                  summary={<Badge variant="outline">{block.layout === 'single' ? 'Simples' : 'Duas colunas'}</Badge>}
                   trailing={<BlockMenu block={block} onAddLot={onAddLot} onRemoveBlock={onRemoveBlock} />}
                   onToggle={() => {
                     const willOpen = !expanded

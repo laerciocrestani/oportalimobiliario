@@ -371,6 +371,10 @@ paths:
                   nullable: true
                 published:
                   type: boolean
+                block_naming:
+                  type: string
+                  enum: [letters, numbers]
+                  description: Block labels for house-and-lot. letters is Quadra A, B, C. numbers is Quadra 01, 02.
                 wizard_step:
                   type: integer
                   minimum: 1
@@ -537,6 +541,10 @@ paths:
                 published:
                   type: boolean
                   description: false keeps the wizard draft; true publishes and sets wizard_completed_at
+                block_naming:
+                  type: string
+                  enum: [letters, numbers]
+                  description: Block labels for house-and-lot. letters is Quadra A, B, C. numbers is Quadra 01, 02.
                 wizard_step:
                   type: integer
                   minimum: 1
@@ -764,7 +772,13 @@ paths:
                             frontage_m:
                               type: number
                               nullable: true
-                            depth_m:
+                            rear_m:
+                              type: number
+                              nullable: true
+                            left_side_m:
+                              type: number
+                              nullable: true
+                            right_side_m:
                               type: number
                               nullable: true
                             corner:
@@ -869,7 +883,13 @@ paths:
                             frontage_m:
                               type: number
                               nullable: true
-                            depth_m:
+                            rear_m:
+                              type: number
+                              nullable: true
+                            left_side_m:
+                              type: number
+                              nullable: true
+                            right_side_m:
                               type: number
                               nullable: true
                             corner:
@@ -4746,7 +4766,13 @@ components:
             frontage_m:
               type: string
               nullable: true
-            depth_m:
+            rear_m:
+              type: string
+              nullable: true
+            left_side_m:
+              type: string
+              nullable: true
+            right_side_m:
               type: string
               nullable: true
             corner:
@@ -4849,6 +4875,9 @@ components:
         price_mode:
           type: string
           enum: [incc, fixed]
+        block_naming:
+          type: string
+          enum: [letters, numbers]
         category:
           type: string
           enum: [residential, commercial, mixed]
@@ -4942,7 +4971,13 @@ components:
                     frontage_m:
                       type: string
                       nullable: true
-                    depth_m:
+                    rear_m:
+                      type: string
+                      nullable: true
+                    left_side_m:
+                      type: string
+                      nullable: true
+                    right_side_m:
                       type: string
                       nullable: true
                     corner:
@@ -5049,7 +5084,13 @@ components:
                     frontage_m:
                       type: string
                       nullable: true
-                    depth_m:
+                    rear_m:
+                      type: string
+                      nullable: true
+                    left_side_m:
+                      type: string
+                      nullable: true
+                    right_side_m:
                       type: string
                       nullable: true
                     corner:

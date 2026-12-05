@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,7 +38,9 @@ const structure: SubdivisionStructure = {
           sort_order: 0,
           area_m2: '360.00',
           frontage_m: '12.00',
-          depth_m: '30.00',
+          rear_m: '12.00',
+          left_side_m: '30.00',
+          right_side_m: '30.00',
           corner: false,
           price: '250000.00',
           status: 'available',
@@ -100,21 +102,23 @@ describe('SubdivisionPage', () => {
     expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Loteamento das Palmeiras',
       form: 'subdivision',
+      block_naming: 'letters',
     }))
 
-    fireEvent.mouseDown(await screen.findByRole('button', { name: 'Adicionar' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ações da quadra Quadra A' }))
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
+    await user.click(screen.getByRole('button', { name: 'Ações da quadra Quadra A' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar lote' }))
 
-    await user.type(screen.getByLabelText('Área (m²)'), '360')
+    await user.type(screen.getByLabelText('Área total (m²)'), '360')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
     await user.click(screen.getByRole('button', { name: 'Lote 3' }))
 
     expect(screen.getByLabelText('Número do lote')).toHaveValue('3')
-    expect(screen.getByLabelText('Área (m²)')).toHaveValue('360')
+    expect(screen.getByLabelText('Área total (m²)')).toHaveValue('360')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ações do lote 3' }))
+    await user.click(screen.getByRole('button', { name: 'Ações do lote 3' }))
     expect(await screen.findByRole('menuitem', { name: 'Duplicar lote' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Copiar características do lote' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Colar características' })).toBeInTheDocument()
@@ -151,7 +155,35 @@ describe('SubdivisionPage', () => {
     expect(await screen.findByRole('heading', { name: 'Revisão estrutural' })).toBeInTheDocument()
   })
 
+  it('names the next block with numbers when that pattern is selected', async () => {
+    const user = userEvent.setup()
+    const numbered = { ...building, block_naming: 'numbers' as const }
+    const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(numbered)
+    vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(numbered)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(numbered)
+    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue({
+      building_id: 'lot-1',
+      blocks: [],
+    })
+
+    renderSubdivision()
+
+    await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Loteamento das Palmeiras')
+    await user.click(screen.getByRole('radio', { name: 'Quadra 01, 02, ...' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
+      block_naming: 'numbers',
+    })))
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
+
+    expect(screen.getByRole('button', { name: 'Quadra 01' })).toBeInTheDocument()
+  })
+
   it('keeps a locked lot read-only', async () => {
+    const user = userEvent.setup()
     vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
     vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue(structure)
 
@@ -160,7 +192,7 @@ describe('SubdivisionPage', () => {
     expect(await screen.findByDisplayValue('360.00')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remover lote' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Duplicar' })).toBeEnabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Ações da quadra Quadra A' }))
+    await user.click(screen.getByRole('button', { name: 'Ações da quadra Quadra A' }))
     expect(await screen.findByRole('menuitem', { name: 'Remover quadra' })).toHaveAttribute('aria-disabled', 'true')
   })
 })

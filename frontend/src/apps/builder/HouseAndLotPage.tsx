@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   BuildingWizardIdentityStep,
   emptyIdentityForm,
+  type BlockNaming,
   type BuildingIdentityForm,
 } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizardMediaStep'
@@ -11,6 +12,7 @@ import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboar
 import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
 import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
+import { PlotLandFields } from '@/apps/builder/components/PlotLandFields'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import {
   CEILING_OPTIONS,
@@ -56,7 +58,9 @@ type LotDraft = {
   code: string
   areaM2: string
   frontageM: string
-  depthM: string
+  rearM: string
+  leftSideM: string
+  rightSideM: string
   corner: boolean
   price: string
   status: string
@@ -95,7 +99,7 @@ const housesGuide = {
   title: 'Do endereço às casas',
   blurb: 'Cada lote já nasce com a ficha da casa para o corretor vender o pacote completo.',
   steps: [
-    { icon: LayersIcon, title: 'Monte as quadras', text: 'Escolha quadra simples ou dupla e acrescente os lotes com casa.' },
+    { icon: LayersIcon, title: 'Monte as quadras', text: 'Acrescente as quadras e os lotes com casa.' },
     { icon: CopyPlusIcon, title: 'Copie a ficha', text: 'Duplique lotes preservando a casa, com número novo.' },
     { icon: ListChecksIcon, title: 'Revise antes de publicar', text: 'Confira quadras, casas e preços em um só lugar.' },
   ],
@@ -132,7 +136,9 @@ function blankLot(code: string): LotDraft {
     code,
     areaM2: '',
     frontageM: '',
-    depthM: '',
+    rearM: '',
+    leftSideM: '',
+    rightSideM: '',
     corner: false,
     price: '',
     status: 'available',
@@ -151,10 +157,20 @@ function nextLotCode(lots: LotDraft[]): string {
   return String(highest + 1)
 }
 
-function blockName(index: number): string {
+function blockName(index: number, naming: BlockNaming): string {
+  if (naming === 'numbers') {
+    return `Quadra ${String(index + 1).padStart(2, '0')}`
+  }
+
   const letter = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index]
 
   return letter ? `Quadra ${letter}` : `Quadra ${index + 1}`
+}
+
+function followsBlockPattern(name: string, index: number): boolean {
+  const trimmed = name.trim()
+
+  return trimmed === blockName(index, 'letters') || trimmed === blockName(index, 'numbers')
 }
 
 function text(value: string | number | null | undefined): string {
@@ -173,7 +189,9 @@ function fromApi(block: HouseAndLotBlock): BlockDraft {
       code: lot.code,
       areaM2: lot.area_m2 ?? '',
       frontageM: lot.frontage_m ?? '',
-      depthM: lot.depth_m ?? '',
+      rearM: lot.rear_m ?? '',
+      leftSideM: lot.left_side_m ?? '',
+      rightSideM: lot.right_side_m ?? '',
       corner: lot.corner,
       price: lot.price ?? '',
       status: lot.status,
@@ -277,7 +295,9 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
 
       const area = numberOrNull(lot.areaM2)
       const frontage = numberOrNull(lot.frontageM)
-      const depth = numberOrNull(lot.depthM)
+      const rear = numberOrNull(lot.rearM)
+      const leftSide = numberOrNull(lot.leftSideM)
+      const rightSide = numberOrNull(lot.rightSideM)
       const price = numberOrNull(lot.price)
       const built = numberOrNull(lot.house.builtAreaM2)
       const bedrooms = intOrNull(lot.house.bedrooms)
@@ -288,7 +308,7 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
       const parking = Number(lot.house.parkingSpaces)
 
       if (
-        [area, frontage, depth, price, built, bedrooms, suites, bathrooms, powderRooms, balconies].some((value) =>
+        [area, frontage, rear, leftSide, rightSide, price, built, bedrooms, suites, bathrooms, powderRooms, balconies].some((value) =>
           Number.isNaN(value),
         )
       ) {
@@ -304,7 +324,9 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
         code: lot.code.trim(),
         area_m2: area,
         frontage_m: frontage,
-        depth_m: depth,
+        rear_m: rear,
+        left_side_m: leftSide,
+        right_side_m: rightSide,
         corner: lot.corner,
         price,
         status: lot.status,
@@ -343,7 +365,8 @@ export function HouseAndLotPage() {
   const location = useLocation()
   const fromState = (location.state as WizardLocationState | null)?.step
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
-  const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'depthM' | 'corner' | 'price' | 'house'> | null>(null)
+  const [blockNaming, setBlockNaming] = useState<BlockNaming>('letters')
+  const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'rearM' | 'leftSideM' | 'rightSideM' | 'corner' | 'price' | 'house'> | null>(null)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
   const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
@@ -378,6 +401,7 @@ export function HouseAndLotPage() {
         }
 
         setForm(identityFromBuilding(building))
+        setBlockNaming(building.block_naming === 'numbers' ? 'numbers' : 'letters')
         setDescription(building.description ?? '')
         setIsDraft(!building.published)
         setUpdatingExisting(Boolean(building.wizard_completed_at) || building.published)
@@ -407,13 +431,22 @@ export function HouseAndLotPage() {
     setMaxReachable((current) => Math.max(current, step))
   }
 
-  function addBlock(layout: BlockLayout) {
+  function chooseBlockNaming(naming: BlockNaming) {
+    setBlockNaming(naming)
+    setBlocks((current) =>
+      current.map((block, index) =>
+        followsBlockPattern(block.name, index) ? { ...block, name: blockName(index, naming) } : block,
+      ),
+    )
+  }
+
+  function addBlock() {
     setBlocks((current) => [
       ...current,
       {
         key: nextKey(),
-        name: blockName(current.length),
-        layout,
+        name: blockName(current.length, blockNaming),
+        layout: 'single',
         lots: [blankLot('1')],
       },
     ])
@@ -492,7 +525,9 @@ export function HouseAndLotPage() {
     setClipboard({
       areaM2: lot.areaM2,
       frontageM: lot.frontageM,
-      depthM: lot.depthM,
+      rearM: lot.rearM,
+      leftSideM: lot.leftSideM,
+      rightSideM: lot.rightSideM,
       corner: lot.corner,
       price: lot.price,
       house: { ...lot.house },
@@ -599,6 +634,7 @@ export function HouseAndLotPage() {
     const payload = {
       ...identityUpdatePayload(form),
       form: 'house_and_lot' as const,
+      block_naming: blockNaming,
       published: false,
       wizard_step: 1,
     }
@@ -776,6 +812,7 @@ export function HouseAndLotPage() {
               subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
               priceLegend="Valor dos lotes"
               guide={housesGuide}
+              blockNaming={{ value: blockNaming, onChange: chooseBlockNaming }}
             />
           ) : null}
 
@@ -792,7 +829,6 @@ export function HouseAndLotPage() {
                 blocks={blocks.map((block) => ({
                   key: block.key,
                   name: block.name,
-                  layout: block.layout,
                   locked: block.lots.some((lot) => lot.locked),
                   lots: block.lots.map((lot) => ({
                     key: lot.key,
@@ -831,15 +867,12 @@ export function HouseAndLotPage() {
                                 onChange={(event) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, { code: event.target.value })}
                               />
                             </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-area`}>Área do terreno (m²)</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-area`}
-                                value={selectedHouse.lot.areaM2}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, { areaM2: event.target.value })}
-                              />
-                            </Field>
+                            <PlotLandFields
+                              lotKey={selectedHouse.lot.key}
+                              lot={selectedHouse.lot}
+                              disabled={selectedHouse.lot.locked}
+                              onChange={(patch) => updateLot(selectedHouse.block.key, selectedHouse.lot.key, patch)}
+                            />
                             <Field>
                               <FieldLabel htmlFor={`${selectedHouse.lot.key}-price`}>Preço</FieldLabel>
                               <Input

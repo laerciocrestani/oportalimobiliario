@@ -40,7 +40,7 @@ final class UnitLotSheet
     }
 
     /**
-     * @return array{area_m2: mixed, frontage_m: mixed, depth_m: mixed, corner: bool}|null
+     * @return array{area_m2: mixed, frontage_m: mixed, rear_m: mixed, left_side_m: mixed, right_side_m: mixed, corner: bool}|null
      */
     private static function plot(?UnitPlot $plot): ?array
     {
@@ -51,7 +51,9 @@ final class UnitLotSheet
         return [
             'area_m2' => $plot->area_m2,
             'frontage_m' => $plot->frontage_m,
-            'depth_m' => $plot->depth_m,
+            'rear_m' => $plot->rear_m,
+            'left_side_m' => $plot->left_side_m,
+            'right_side_m' => $plot->right_side_m,
             'corner' => (bool) $plot->corner,
         ];
     }

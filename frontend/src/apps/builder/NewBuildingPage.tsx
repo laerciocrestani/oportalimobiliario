@@ -32,7 +32,7 @@ const choices: FormChoice[] = [
   },
   {
     title: 'Loteamento',
-    description: 'Quadras simples ou duplas, com um lote por item.',
+    description: 'Quadras e lotes.',
     icon: LandPlotIcon,
     action: { to: '/buildings/new/subdivision' },
   },

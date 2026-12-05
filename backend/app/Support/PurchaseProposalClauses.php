@@ -214,15 +214,19 @@ final class PurchaseProposalClauses
     {
         $land = self::area($unit?->plot?->area_m2 ?? $unit?->area_m2);
         $frontage = self::area($unit?->plot?->frontage_m);
-        $depth = self::area($unit?->plot?->depth_m);
+        $rear = self::area($unit?->plot?->rear_m);
+        $leftSide = self::area($unit?->plot?->left_side_m);
+        $rightSide = self::area($unit?->plot?->right_side_m);
         $built = self::area($unit?->house?->built_area_m2);
         $rows = [
             'Tipo de unidade' => $kind,
             'Número do lote' => self::text($unit?->code),
             'Quadra' => self::text($unit?->block?->name),
-            'Área do terreno' => $land !== '' ? "{$land} m²" : '',
-            'Frente' => $frontage !== '' ? "{$frontage} m" : '',
-            'Profundidade' => $depth !== '' ? "{$depth} m" : '',
+            'Área total' => $land !== '' ? "{$land} m²" : '',
+            'Testada' => $frontage !== '' ? "{$frontage} m" : '',
+            'Fundos' => $rear !== '' ? "{$rear} m" : '',
+            'Lateral esquerda' => $leftSide !== '' ? "{$leftSide} m" : '',
+            'Lateral direita' => $rightSide !== '' ? "{$rightSide} m" : '',
             'Esquina' => $unit?->plot === null ? '' : ($unit->plot->corner ? 'Sim' : 'Não'),
             'Área construída' => $built !== '' ? "{$built} m²" : '',
             'Quartos' => self::countLabel($unit?->house?->bedrooms, 'quarto', 'quartos'),

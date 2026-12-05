@@ -57,7 +57,9 @@ export type PublicAmenity = {
 export type PublicLotPlot = {
   area_m2: string | null
   frontage_m: string | null
-  depth_m: string | null
+  rear_m: string | null
+  left_side_m: string | null
+  right_side_m: string | null
   corner: boolean
 }
 

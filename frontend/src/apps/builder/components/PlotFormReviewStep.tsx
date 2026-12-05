@@ -6,7 +6,6 @@ import { Separator } from '@/components/ui/separator'
 
 export type PlotReviewBlock = {
   name: string
-  layout: 'single' | 'double'
   lots: Array<{ code: string; price: string; locked: boolean }>
 }
 
@@ -67,7 +66,7 @@ export function PlotFormReviewStep({
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-semibold">{blocks.length}</p>
-            <p className="text-xs text-muted-foreground">simples e duplas</p>
+            <p className="text-xs text-muted-foreground">cadastradas</p>
           </CardContent>
         </Card>
         <Card size="sm">
@@ -122,7 +121,6 @@ export function PlotFormReviewStep({
               <div key={block.name} className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-medium">{block.name}</p>
-                  <Badge variant="secondary">{block.layout === 'single' ? 'Simples' : 'Duas colunas'}</Badge>
                   <span className="text-xs text-muted-foreground">
                     {block.lots.length} {block.lots.length === 1 ? 'lote' : 'lotes'}
                   </span>

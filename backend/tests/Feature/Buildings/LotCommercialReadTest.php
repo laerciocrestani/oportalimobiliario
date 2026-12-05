@@ -43,7 +43,9 @@ function sellableLot(Building $building, Tenant $tenant): Unit
     UnitPlot::factory()->for($tenant)->for($lot)->create([
         'area_m2' => 360,
         'frontage_m' => 12,
-        'depth_m' => 30,
+        'rear_m' => 12,
+        'left_side_m' => 30,
+        'right_side_m' => 30,
         'corner' => true,
     ]);
     UnitHouse::factory()->for($tenant)->for($lot)->create([

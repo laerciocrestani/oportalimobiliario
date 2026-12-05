@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -38,7 +38,9 @@ const structure: HouseAndLotStructure = {
           sort_order: 0,
           area_m2: '360.00',
           frontage_m: '12.00',
-          depth_m: '30.00',
+          rear_m: '12.00',
+          left_side_m: '30.00',
+          right_side_m: '30.00',
           corner: false,
           price: '480000.00',
           status: 'available',
@@ -113,10 +115,12 @@ describe('HouseAndLotPage', () => {
     expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Casas do Parque',
       form: 'house_and_lot',
+      block_naming: 'letters',
     }))
 
-    fireEvent.mouseDown(await screen.findByRole('button', { name: 'Adicionar' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra simples' }))
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
     await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')
@@ -156,6 +160,33 @@ describe('HouseAndLotPage', () => {
     }))
     expect(lots[1]).not.toHaveProperty('id')
     expect(await screen.findByRole('heading', { name: 'Revisão estrutural' })).toBeInTheDocument()
+  })
+
+  it('names the next block with numbers when that pattern is selected', async () => {
+    const user = userEvent.setup()
+    const numbered = { ...building, block_naming: 'numbers' as const }
+    const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(numbered)
+    vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(numbered)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(numbered)
+    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'house-1',
+      blocks: [],
+    })
+
+    renderHouses()
+
+    await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Casas do Parque')
+    await user.click(screen.getByRole('radio', { name: 'Quadra 01, 02, ...' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
+      block_naming: 'numbers',
+    })))
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
+
+    expect(screen.getByRole('button', { name: 'Quadra 01' })).toBeInTheDocument()
   })
 
   it('keeps a locked house read-only', async () => {

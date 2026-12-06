@@ -21,7 +21,9 @@ class UnitPlotFactory extends Factory
             'unit_id' => Unit::factory(),
             'area_m2' => fake()->randomFloat(2, 150, 450),
             'frontage_m' => fake()->randomFloat(2, 8, 20),
-            'depth_m' => fake()->randomFloat(2, 20, 40),
+            'rear_m' => fake()->randomFloat(2, 8, 20),
+            'left_side_m' => fake()->randomFloat(2, 20, 40),
+            'right_side_m' => fake()->randomFloat(2, 20, 40),
             'corner' => false,
         ];
     }

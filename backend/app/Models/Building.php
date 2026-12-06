@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BlockNaming;
 use App\Enums\BuildingCategory;
 use App\Enums\BuildingForm;
 use App\Enums\BuildingMediaCategory;
@@ -46,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'sun_period',
     'published',
     'price_mode',
+    'block_naming',
     'wizard_step',
     'wizard_completed_at',
     'seo_title',
@@ -60,6 +62,7 @@ class Building extends Model
         'category' => 'residential',
         'form' => 'vertical',
         'price_mode' => 'incc',
+        'block_naming' => 'letters',
     ];
 
     protected function casts(): array
@@ -69,6 +72,7 @@ class Building extends Model
             'category' => BuildingCategory::class,
             'form' => BuildingForm::class,
             'price_mode' => PriceMode::class,
+            'block_naming' => BlockNaming::class,
             'wizard_step' => 'integer',
             'wizard_completed_at' => 'datetime',
             'ceiling_type' => CeilingType::class,

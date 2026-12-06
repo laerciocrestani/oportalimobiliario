@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { PlusIcon } from 'lucide-react'
+import { ArrowDownToLineIcon, Building2Icon, LandPlotIcon, LayersIcon, PlusIcon, type LucideIcon } from 'lucide-react'
 import { BuildingFloorsDialog } from '@/apps/builder/components/BuildingFloorsDialog'
 import {
   buildingCategoryLabels,
@@ -34,11 +34,24 @@ function buildingHref(building: Building): string {
   return `/buildings/${building.id}`
 }
 
-function CardFact({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+function StructureFact({
+  icon: Icon,
+  label,
+  value,
+  spread = false,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string
+  spread?: boolean
+}) {
   return (
-    <div className={wide ? 'col-span-2 min-w-0' : 'min-w-0'}>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-sm font-medium tabular-nums">{value}</dd>
+    <div className={`flex min-w-0 flex-col items-center gap-1 text-center ${spread ? 'flex-1' : ''}`}>
+      <dt className="flex items-center gap-1 text-xs leading-tight text-muted-foreground">
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+        {label}
+      </dt>
+      <dd className="text-sm font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }
@@ -80,25 +93,33 @@ function BuildingCard({ building }: { building: Building }) {
         {address ? <CardDescription>{address}</CardDescription> : null}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <dl className="flex items-start gap-2">
           {form === 'vertical' ? (
             <>
-              <CardFact label="Torres" value={String(card?.towers_count ?? 0)} />
-              <CardFact
+              <StructureFact spread icon={Building2Icon} label="Torres" value={String(card?.towers_count ?? 0)} />
+              <StructureFact
+                spread
+                icon={LayersIcon}
                 label="Pavimentos"
                 value={card?.floors_above ? formatCountRange(card.floors_above) : '—'}
               />
-              <CardFact label="Subsolos" value={card?.basements ? formatCountRange(card.basements) : '—'} />
+              <StructureFact
+                spread
+                icon={ArrowDownToLineIcon}
+                label="Subsolos"
+                value={card?.basements ? formatCountRange(card.basements) : '—'}
+              />
             </>
           ) : (
-            <CardFact label="Quadras" value={String(card?.blocks_count ?? 0)} />
+            <StructureFact icon={LandPlotIcon} label="Quadras" value={String(card?.blocks_count ?? 0)} />
           )}
-          <CardFact
-            wide
-            label="Faixa de valor"
-            value={formatPriceRange(card?.price_min ?? null, card?.price_max ?? null)}
-          />
         </dl>
+        <p className="text-sm">
+          <span className="text-muted-foreground">Faixa de valor </span>
+          <span className="font-medium tabular-nums">
+            {formatPriceRange(card?.price_min ?? null, card?.price_max ?? null)}
+          </span>
+        </p>
 
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">{summary?.total ?? 0} unidades no total</p>

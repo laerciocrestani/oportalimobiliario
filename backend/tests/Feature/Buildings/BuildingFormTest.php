@@ -52,6 +52,47 @@ it('stores subdivision and house and lot forms', function (string $form) {
     'casas com terreno' => 'house_and_lot',
 ]);
 
+it('stores letters as the block naming when it is omitted', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+
+    Sanctum::actingAs($user);
+
+    $this->postJson('/api/builder/buildings', [
+        'name' => 'Casas do Parque',
+        'form' => 'house_and_lot',
+    ])
+        ->assertCreated()
+        ->assertJsonPath('block_naming', 'letters');
+});
+
+it('stores a numeric block naming', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create(['form' => 'house_and_lot']);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'block_naming' => 'numbers',
+    ])
+        ->assertOk()
+        ->assertJsonPath('block_naming', 'numbers');
+});
+
+it('rejects an unknown block naming', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+
+    Sanctum::actingAs($user);
+
+    $this->postJson('/api/builder/buildings', [
+        'name' => 'Casas do Parque',
+        'form' => 'house_and_lot',
+        'block_naming' => 'roman',
+    ])->assertUnprocessable()->assertJsonValidationErrors('block_naming');
+});
+
 it('rejects an unknown form', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
@@ -162,7 +203,9 @@ it('stores a lot with its plot and house beside the unit', function () {
     UnitPlot::factory()->for($tenant)->for($unit)->create([
         'area_m2' => 360,
         'frontage_m' => 12,
-        'depth_m' => 30,
+        'rear_m' => 12,
+        'left_side_m' => 30,
+        'right_side_m' => 30,
         'corner' => true,
     ]);
     UnitHouse::factory()->for($tenant)->for($unit)->create([

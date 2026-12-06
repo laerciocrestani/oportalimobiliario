@@ -281,7 +281,9 @@ class SubdivisionStructureService
         $plot = [
             'area_m2' => $lotData['area_m2'] ?? null,
             'frontage_m' => $lotData['frontage_m'] ?? null,
-            'depth_m' => $lotData['depth_m'] ?? null,
+            'rear_m' => $lotData['rear_m'] ?? null,
+            'left_side_m' => $lotData['left_side_m'] ?? null,
+            'right_side_m' => $lotData['right_side_m'] ?? null,
             'corner' => (bool) ($lotData['corner'] ?? false),
         ];
 
@@ -327,7 +329,9 @@ class SubdivisionStructureService
             && $this->sameDecimal($lotData['price'] ?? null, $unit->price)
             && $this->sameDecimal($lotData['area_m2'] ?? null, $plot?->area_m2)
             && $this->sameDecimal($lotData['frontage_m'] ?? null, $plot?->frontage_m)
-            && $this->sameDecimal($lotData['depth_m'] ?? null, $plot?->depth_m)
+            && $this->sameDecimal($lotData['rear_m'] ?? null, $plot?->rear_m)
+            && $this->sameDecimal($lotData['left_side_m'] ?? null, $plot?->left_side_m)
+            && $this->sameDecimal($lotData['right_side_m'] ?? null, $plot?->right_side_m)
             && (bool) ($lotData['corner'] ?? false) === (bool) ($plot?->corner ?? false);
     }
 
@@ -382,7 +386,9 @@ class SubdivisionStructureService
             'sort_order' => $unit->sort_order,
             'area_m2' => $unit->plot?->area_m2,
             'frontage_m' => $unit->plot?->frontage_m,
-            'depth_m' => $unit->plot?->depth_m,
+            'rear_m' => $unit->plot?->rear_m,
+            'left_side_m' => $unit->plot?->left_side_m,
+            'right_side_m' => $unit->plot?->right_side_m,
             'corner' => (bool) ($unit->plot?->corner ?? false),
             'price' => $unit->price,
             'status' => $unit->status->value,

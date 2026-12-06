@@ -45,7 +45,9 @@ function lotPayload(string $code, array $extra = []): array
         'code' => $code,
         'area_m2' => 360,
         'frontage_m' => 12,
-        'depth_m' => 30,
+        'rear_m' => 12,
+        'left_side_m' => 30,
+        'right_side_m' => 30,
         'corner' => false,
         'price' => 250000,
         'status' => 'available',
@@ -99,6 +101,9 @@ it('stores a single block and a double block with positions from the array order
         ->and($lot->area_m2)->toBe('360.00')
         ->and($lot->private_area_m2)->toBe('360.00')
         ->and($lot->plot->frontage_m)->toBe('12.00')
+        ->and($lot->plot->rear_m)->toBe('12.00')
+        ->and($lot->plot->left_side_m)->toBe('30.00')
+        ->and($lot->plot->right_side_m)->toBe('30.00')
         ->and($lot->plot->corner)->toBeTrue()
         ->and($lot->house)->toBeNull();
 

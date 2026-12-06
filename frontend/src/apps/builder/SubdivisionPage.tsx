@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   BuildingWizardIdentityStep,
   emptyIdentityForm,
+  type BlockNaming,
   type BuildingIdentityForm,
 } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizardMediaStep'
@@ -11,6 +12,7 @@ import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboar
 import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
 import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
+import { PlotLandFields } from '@/apps/builder/components/PlotLandFields'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import { resumeWizardUiStep, WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
 import { Badge } from '@/components/ui/badge'
@@ -32,7 +34,9 @@ type LotDraft = {
   code: string
   areaM2: string
   frontageM: string
-  depthM: string
+  rearM: string
+  leftSideM: string
+  rightSideM: string
   corner: boolean
   price: string
   status: string
@@ -64,8 +68,8 @@ const subdivisionGuide = {
   title: 'Do endereço aos lotes',
   blurb: 'Organize as quadras e os lotes para o corretor vender com clareza.',
   steps: [
-    { icon: LayersIcon, title: 'Monte as quadras', text: 'Escolha quadra simples ou dupla e acrescente os lotes.' },
-    { icon: CopyPlusIcon, title: 'Ajuste lote a lote', text: 'Área, frente, profundidade, esquina e preço.' },
+    { icon: LayersIcon, title: 'Monte as quadras', text: 'Acrescente as quadras e os lotes.' },
+    { icon: CopyPlusIcon, title: 'Ajuste lote a lote', text: 'Área total, testada, fundos, laterais, esquina e preço.' },
     { icon: ListChecksIcon, title: 'Revise antes de publicar', text: 'Confira as quadras e os totais em um só lugar.' },
   ],
 }
@@ -83,7 +87,9 @@ function blankLot(code: string): LotDraft {
     code,
     areaM2: '',
     frontageM: '',
-    depthM: '',
+    rearM: '',
+    leftSideM: '',
+    rightSideM: '',
     corner: false,
     price: '',
     status: 'available',
@@ -101,10 +107,20 @@ function nextLotCode(lots: LotDraft[]): string {
   return String(highest + 1)
 }
 
-function blockName(index: number): string {
+function blockName(index: number, naming: BlockNaming): string {
+  if (naming === 'numbers') {
+    return `Quadra ${String(index + 1).padStart(2, '0')}`
+  }
+
   const letter = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[index]
 
   return letter ? `Quadra ${letter}` : `Quadra ${index + 1}`
+}
+
+function followsBlockPattern(name: string, index: number): boolean {
+  const trimmed = name.trim()
+
+  return trimmed === blockName(index, 'letters') || trimmed === blockName(index, 'numbers')
 }
 
 function fromApi(block: SubdivisionBlock): BlockDraft {
@@ -119,7 +135,9 @@ function fromApi(block: SubdivisionBlock): BlockDraft {
       code: lot.code,
       areaM2: lot.area_m2 ?? '',
       frontageM: lot.frontage_m ?? '',
-      depthM: lot.depth_m ?? '',
+      rearM: lot.rear_m ?? '',
+      leftSideM: lot.left_side_m ?? '',
+      rightSideM: lot.right_side_m ?? '',
       corner: lot.corner,
       price: lot.price ?? '',
       status: lot.status,
@@ -160,10 +178,12 @@ function buildStructurePayload(blocks: BlockDraft[]): SubdivisionStructurePayloa
 
       const area = numberOrNull(lot.areaM2)
       const frontage = numberOrNull(lot.frontageM)
-      const depth = numberOrNull(lot.depthM)
+      const rear = numberOrNull(lot.rearM)
+      const leftSide = numberOrNull(lot.leftSideM)
+      const rightSide = numberOrNull(lot.rightSideM)
       const price = numberOrNull(lot.price)
 
-      if ([area, frontage, depth, price].some((value) => Number.isNaN(value))) {
+      if ([area, frontage, rear, leftSide, rightSide, price].some((value) => Number.isNaN(value))) {
         return `O lote ${lot.code} tem um número inválido.`
       }
 
@@ -172,7 +192,9 @@ function buildStructurePayload(blocks: BlockDraft[]): SubdivisionStructurePayloa
         code: lot.code.trim(),
         area_m2: area,
         frontage_m: frontage,
-        depth_m: depth,
+        rear_m: rear,
+        left_side_m: leftSide,
+        right_side_m: rightSide,
         corner: lot.corner,
         price,
         status: lot.status,
@@ -196,7 +218,8 @@ export function SubdivisionPage() {
   const location = useLocation()
   const fromState = (location.state as WizardLocationState | null)?.step
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
-  const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'depthM' | 'corner' | 'price'> | null>(null)
+  const [blockNaming, setBlockNaming] = useState<BlockNaming>('letters')
+  const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'rearM' | 'leftSideM' | 'rightSideM' | 'corner' | 'price'> | null>(null)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
   const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
@@ -231,6 +254,7 @@ export function SubdivisionPage() {
         }
 
         setForm(identityFromBuilding(building))
+        setBlockNaming(building.block_naming === 'numbers' ? 'numbers' : 'letters')
         setDescription(building.description ?? '')
         setIsDraft(!building.published)
         setUpdatingExisting(Boolean(building.wizard_completed_at) || building.published)
@@ -260,13 +284,22 @@ export function SubdivisionPage() {
     setMaxReachable((current) => Math.max(current, step))
   }
 
-  function addBlock(layout: BlockLayout) {
+  function chooseBlockNaming(naming: BlockNaming) {
+    setBlockNaming(naming)
+    setBlocks((current) =>
+      current.map((block, index) =>
+        followsBlockPattern(block.name, index) ? { ...block, name: blockName(index, naming) } : block,
+      ),
+    )
+  }
+
+  function addBlock() {
     setBlocks((current) => [
       ...current,
       {
         key: nextKey(),
-        name: blockName(current.length),
-        layout,
+        name: blockName(current.length, blockNaming),
+        layout: 'single',
         lots: [blankLot('1')],
       },
     ])
@@ -328,7 +361,9 @@ export function SubdivisionPage() {
     setClipboard({
       areaM2: lot.areaM2,
       frontageM: lot.frontageM,
-      depthM: lot.depthM,
+      rearM: lot.rearM,
+      leftSideM: lot.leftSideM,
+      rightSideM: lot.rightSideM,
       corner: lot.corner,
       price: lot.price,
     })
@@ -431,6 +466,7 @@ export function SubdivisionPage() {
     const payload = {
       ...identityUpdatePayload(form),
       form: 'subdivision' as const,
+      block_naming: blockNaming,
       published: false,
       wizard_step: 1,
     }
@@ -602,6 +638,7 @@ export function SubdivisionPage() {
               subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
               priceLegend="Valor dos lotes"
               guide={subdivisionGuide}
+              blockNaming={{ value: blockNaming, onChange: chooseBlockNaming }}
             />
           ) : null}
 
@@ -618,7 +655,6 @@ export function SubdivisionPage() {
                 blocks={blocks.map((block) => ({
                   key: block.key,
                   name: block.name,
-                  layout: block.layout,
                   locked: block.lots.some((lot) => lot.locked),
                   lots: block.lots.map((lot) => ({
                     key: lot.key,
@@ -655,33 +691,12 @@ export function SubdivisionPage() {
                         onChange={(event) => updateLot(selected.block.key, selected.lot.key, { code: event.target.value })}
                       />
                     </Field>
-                    <Field>
-                      <FieldLabel htmlFor={`${selected.lot.key}-area`}>Área (m²)</FieldLabel>
-                      <Input
-                        id={`${selected.lot.key}-area`}
-                        value={selected.lot.areaM2}
-                        disabled={selected.lot.locked}
-                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { areaM2: event.target.value })}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor={`${selected.lot.key}-frontage`}>Frente (m)</FieldLabel>
-                      <Input
-                        id={`${selected.lot.key}-frontage`}
-                        value={selected.lot.frontageM}
-                        disabled={selected.lot.locked}
-                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { frontageM: event.target.value })}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor={`${selected.lot.key}-depth`}>Profundidade (m)</FieldLabel>
-                      <Input
-                        id={`${selected.lot.key}-depth`}
-                        value={selected.lot.depthM}
-                        disabled={selected.lot.locked}
-                        onChange={(event) => updateLot(selected.block.key, selected.lot.key, { depthM: event.target.value })}
-                      />
-                    </Field>
+                    <PlotLandFields
+                      lotKey={selected.lot.key}
+                      lot={selected.lot}
+                      disabled={selected.lot.locked}
+                      onChange={(patch) => updateLot(selected.block.key, selected.lot.key, patch)}
+                    />
                     <Field>
                       <FieldLabel htmlFor={`${selected.lot.key}-price`}>Preço</FieldLabel>
                       <Input

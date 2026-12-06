@@ -15,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'unit_id',
     'area_m2',
     'frontage_m',
-    'depth_m',
+    'rear_m',
+    'left_side_m',
+    'right_side_m',
     'corner',
 ])]
 class UnitPlot extends Model
@@ -32,7 +34,9 @@ class UnitPlot extends Model
         return [
             'area_m2' => 'decimal:2',
             'frontage_m' => 'decimal:2',
-            'depth_m' => 'decimal:2',
+            'rear_m' => 'decimal:2',
+            'left_side_m' => 'decimal:2',
+            'right_side_m' => 'decimal:2',
             'corner' => 'boolean',
         ];
     }

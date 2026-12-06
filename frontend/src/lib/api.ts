@@ -260,7 +260,9 @@ export type SubdivisionLot = {
   sort_order: number
   area_m2: string | null
   frontage_m: string | null
-  depth_m: string | null
+  rear_m: string | null
+  left_side_m: string | null
+  right_side_m: string | null
   corner: boolean
   price: string | null
   status: string
@@ -290,7 +292,9 @@ export type SubdivisionStructurePayload = {
       code: string
       area_m2: number | null
       frontage_m: number | null
-      depth_m: number | null
+      rear_m: number | null
+      left_side_m: number | null
+      right_side_m: number | null
       corner: boolean
       price: number | null
       status: string
@@ -339,7 +343,9 @@ export type HouseAndLotStructurePayload = {
       code: string
       area_m2: number | null
       frontage_m: number | null
-      depth_m: number | null
+      rear_m: number | null
+      left_side_m: number | null
+      right_side_m: number | null
       corner: boolean
       price: number | null
       status: string
@@ -387,6 +393,7 @@ export type Building = {
   seo_title: string | null
   seo_description: string | null
   price_mode?: 'incc' | 'fixed'
+  block_naming?: 'letters' | 'numbers'
   units_count?: number
   units_summary?: UnitsSummary
   cover_image?: CoverImage | null
@@ -451,7 +458,9 @@ export type Unit = {
   plot?: {
     area_m2: string | null
     frontage_m: string | null
-    depth_m: string | null
+    rear_m: string | null
+    left_side_m: string | null
+    right_side_m: string | null
     corner: boolean
   } | null
   house?: HouseSheet | null

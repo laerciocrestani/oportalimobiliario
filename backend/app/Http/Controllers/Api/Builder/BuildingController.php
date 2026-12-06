@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Builder;
 
+use App\Enums\BlockNaming;
 use App\Enums\BuildingCategory;
 use App\Enums\BuildingForm;
 use App\Enums\CeilingType;
@@ -84,6 +85,7 @@ class BuildingController extends Controller
             'sun_period' => ['nullable', Rule::enum(SunPeriod::class)],
             'published' => ['sometimes', 'boolean'],
             'price_mode' => ['sometimes', Rule::enum(PriceMode::class)],
+            'block_naming' => ['sometimes', Rule::enum(BlockNaming::class)],
             'wizard_step' => ['sometimes', 'integer', 'min:1', 'max:4'],
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string', 'max:500'],

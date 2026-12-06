@@ -153,6 +153,18 @@ export type UnitsSummary = {
   unavailable: number
 }
 
+export type CountRange = { min: number; max: number }
+
+/** Only on GET /builder/buildings. */
+export type BuildingListCard = {
+  towers_count: number
+  blocks_count: number
+  floors_above: CountRange | null
+  basements: CountRange | null
+  price_min: string | null
+  price_max: string | null
+}
+
 export type FloorKind = 'residential' | 'commercial' | 'garage' | 'hall'
 
 export type FloorUnitType =
@@ -396,6 +408,7 @@ export type Building = {
   block_naming?: 'letters' | 'numbers'
   units_count?: number
   units_summary?: UnitsSummary
+  list_card?: BuildingListCard
   cover_image?: CoverImage | null
   towers?: Tower[]
   units?: Unit[]
@@ -454,7 +467,7 @@ export type Unit = {
   tower_id?: string
   tower?: Pick<Tower, 'id' | 'name'>
   block_id?: string | null
-  block?: { id: string; name: string } | null
+  block?: { id: string; name: string; sort_order?: number } | null
   plot?: {
     area_m2: string | null
     frontage_m: string | null

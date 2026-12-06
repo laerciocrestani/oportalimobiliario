@@ -4344,6 +4344,40 @@ components:
           type: integer
         unavailable:
           type: integer
+    CountRange:
+      type: object
+      nullable: true
+      required: [min, max]
+      properties:
+        min:
+          type: integer
+        max:
+          type: integer
+    BuildingListCard:
+      type: object
+      description: Card data on GET /api/builder/buildings only. Floor counts are null outside vertical buildings or before the structure exists. Price range covers sellable habitable units, with INCC prices resolved at read time.
+      required: [towers_count, blocks_count, floors_above, basements, price_min, price_max]
+      properties:
+        towers_count:
+          type: integer
+        blocks_count:
+          type: integer
+        floors_above:
+          description: Floors above the entrance hall, min and max across towers.
+          allOf:
+            - $ref: '#/components/schemas/CountRange'
+        basements:
+          description: Floors below the entrance hall, min and max across towers.
+          allOf:
+            - $ref: '#/components/schemas/CountRange'
+        price_min:
+          type: string
+          nullable: true
+          example: '100000.00'
+        price_max:
+          type: string
+          nullable: true
+          example: '443000.00'
     UnitResolvedDefaults:
       type: object
       properties:
@@ -4383,6 +4417,18 @@ components:
             - $ref: '#/components/schemas/FloorKind'
           nullable: true
           description: Kind of the floor this unit belongs to. A garage spot is `is_garage`, including a hall spot.
+        block:
+          type: object
+          nullable: true
+          description: Block of a subdivision or house-and-lot unit, on GET /api/builder/buildings/{id}.
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+            sort_order:
+              type: integer
         is_garage:
           type: boolean
           description: True when the unit role is garage. A linked garage cannot be reserved alone.
@@ -4918,6 +4964,8 @@ components:
             $ref: '#/components/schemas/Amenity'
         units_summary:
           $ref: '#/components/schemas/UnitsSummary'
+        list_card:
+          $ref: '#/components/schemas/BuildingListCard'
         units:
           type: array
           items:

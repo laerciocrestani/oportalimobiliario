@@ -26,6 +26,7 @@ use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
 use App\Support\AmenityPresentation;
 use App\Support\BuildingCoverImage;
+use App\Support\BuildingListCard;
 use App\Support\BuildingSlug;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
@@ -144,7 +145,7 @@ class BuildingController extends Controller
         return $ids;
     }
 
-    public function index(): JsonResponse
+    public function index(BuildingListCard $listCard): JsonResponse
     {
         $this->authorize('viewAny', Building::class);
 
@@ -153,14 +154,17 @@ class BuildingController extends Controller
                 'coverMedia',
                 'amenities' => fn ($query) => $query->orderBy('name'),
             ])
+            ->withCount(['towers', 'blocks'])
             ->orderBy('name')
             ->get();
 
         $summaries = $this->summariesForBuildings($buildings->pluck('id'));
+        $cards = $listCard->forBuildings($buildings);
 
-        $buildings->each(function (Building $building) use ($summaries): void {
+        $buildings->each(function (Building $building) use ($summaries, $cards): void {
             $counts = $summaries->get($building->id, collect());
             $building->setAttribute('units_summary', UnitsSummary::fromCounts($counts));
+            $building->setAttribute('list_card', $cards->get($building->id));
             $building->setAttribute(
                 'cover_image',
                 BuildingCoverImage::serialize(
@@ -214,6 +218,7 @@ class BuildingController extends Controller
             'towers.floors.stockLinks.garageFloor:id,number',
             'towers.units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             'units.tower:id,name,building_id',
+            'units.block:id,name,sort_order',
             'units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             ...AmenityPresentation::buildingEagerLoad(),
         ]);

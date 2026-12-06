@@ -3,6 +3,7 @@ import { ListIcon } from 'lucide-react'
 import { floorKindLabel, floorLabel } from '@/apps/builder/lib/floor-stack'
 import { unitStatusLegend, type UnitStatus } from '@/apps/builder/lib/unit-status'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import {
   Dialog,
   DialogBody,
@@ -135,7 +136,15 @@ function StatusTable({ firstColumn, rows }: { firstColumn: string; rows: StatusR
   )
 }
 
-export function BuildingFloorsDialog({ building }: { building: Building }) {
+export function BuildingFloorsDialog({
+  building,
+  label = 'Detalhes',
+  buttonClassName,
+}: {
+  building: Building
+  label?: string
+  buttonClassName?: string
+}) {
   const [open, setOpen] = useState(false)
   const [detail, setDetail] = useState<Building | null>(null)
   const [error, setError] = useState(false)
@@ -170,12 +179,12 @@ export function BuildingFloorsDialog({ building }: { building: Building }) {
         type="button"
         variant="outline"
         size="sm"
-        className="mt-auto self-start"
-        aria-label={`Detalhes de ${building.name}`}
+        className={cn('mt-auto self-start', buttonClassName)}
+        aria-label={`${label} de ${building.name}`}
         onClick={() => handleOpenChange(true)}
       >
         <ListIcon />
-        Detalhes
+        {label}
       </Button>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>

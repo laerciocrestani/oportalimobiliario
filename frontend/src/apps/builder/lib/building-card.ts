@@ -39,3 +39,22 @@ export function formatBuildingAddress(building: Building): string {
 
   return [street, building.neighborhood, cityState].filter(Boolean).join(' · ')
 }
+
+export function priceModeLabel(mode: Building['price_mode']): string {
+  return mode === 'fixed' ? 'Valor fixo' : 'Correção pelo INCC'
+}
+
+export function countPhrase(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+export function rangePhrase(range: CountRange | null | undefined, singular: string, plural: string): string {
+  if (!range) return '—'
+
+  const noun = range.max === 1 ? singular : plural
+  return `${formatCountRange(range)} ${noun}`
+}
+
+export function floorsConfigured(range: CountRange | null | undefined): boolean {
+  return range != null && (range.min > 0 || range.max > 0)
+}

@@ -208,6 +208,28 @@ describe('BuildingsPage', () => {
     expect(screen.queryByText('Detalhe aberto')).not.toBeInTheDocument()
   })
 
+  it('switches to the dark row and keeps one building per line', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([verticalBuilding])
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('radio', { name: 'Painel escuro' }))
+
+    expect(screen.getByRole('radio', { name: 'Painel escuro' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('2 torres')).toBeInTheDocument()
+    expect(screen.getByText('8 a 12 pavimentos')).toBeInTheDocument()
+    expect(screen.getByText('2 subsolos')).toBeInTheDocument()
+    expect(screen.getByText('Correção pelo INCC')).toBeInTheDocument()
+    expect(screen.getByText('1 de 2 disponível')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver unidades de Residencial Aurora' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Detalhes de Residencial Aurora' })).not.toBeInTheDocument()
+  })
+
   it('sends the header plus button to the create wizard', async () => {
     vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([])
     vi.spyOn(api.builderApi, 'createBuilding')

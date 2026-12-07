@@ -271,7 +271,8 @@ body.has-hero .site-main {
   letter-spacing: -0.01em;
 }
 
-.building-card__location {
+.building-card__location,
+.building-card__delivery {
   margin: 0.25rem 0 0;
   color: var(--color-muted);
   font-size: 0.875rem;

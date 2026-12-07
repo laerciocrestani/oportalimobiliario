@@ -644,6 +644,7 @@ select {
 }
 
 .modelo-card__place,
+.modelo-card__delivery,
 .modelo-card__text,
 .modelo-card__meta,
 .modelo-card__note {
@@ -704,7 +705,8 @@ select {
 }
 
 .modelo-page > p,
-.modelo-page .modelo-card__place {
+.modelo-page .modelo-card__place,
+.modelo-page .modelo-card__delivery {
   margin-top: 0.75rem;
   max-width: 40rem;
 }

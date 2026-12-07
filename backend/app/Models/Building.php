@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'solar_position',
     'sun_period',
     'published',
+    'deactivated_at',
     'price_mode',
     'block_naming',
     'wizard_step',
@@ -73,6 +74,7 @@ class Building extends Model
     {
         return [
             'published' => 'boolean',
+            'deactivated_at' => 'datetime',
             'category' => BuildingCategory::class,
             'form' => BuildingForm::class,
             'price_mode' => PriceMode::class,

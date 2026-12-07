@@ -11,9 +11,9 @@ import {
   identityFromBuilding,
   identityUpdatePayload,
 } from '@/apps/builder/lib/building-form'
+import { listingStatus, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { type BuildingDefaultsForm } from '@/apps/builder/lib/unit-spec'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiRequestError, builderApi, type Amenity, type Building } from '@/lib/api'
@@ -26,7 +26,7 @@ type BuildingEditFormProps = {
 type MetaForm = {
   description: string
   slug: string
-  published: boolean
+  status: ListingStatus
   seo_title: string
   seo_description: string
 }
@@ -35,7 +35,7 @@ function metaFromBuilding(building: Building): MetaForm {
   return {
     description: building.description ?? '',
     slug: building.slug ?? '',
-    published: building.published,
+    status: listingStatus(building),
     seo_title: building.seo_title ?? '',
     seo_description: building.seo_description ?? '',
   }
@@ -126,7 +126,8 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
         ...defaultsUpdatePayload(defaults),
         description: meta.description || null,
         slug: meta.slug || null,
-        published: meta.published,
+        published: meta.status === 'published',
+        deactivated: meta.status === 'inactive',
         ...(showDelivery
           ? {
               delivery_month: deliveryMonth || null,
@@ -199,13 +200,22 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
         </p>
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <Checkbox
-          checked={meta.published}
-          onCheckedChange={(checked) => setMeta({ ...meta, published: checked === true })}
-        />
-        Empreendimento publicado no portal
-      </label>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="building-listing-status">Situação</Label>
+        <select
+          id="building-listing-status"
+          className="h-8 w-full max-w-xs rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          value={meta.status}
+          onChange={(event) => setMeta({ ...meta, status: event.target.value as ListingStatus })}
+        >
+          <option value="draft">Rascunho</option>
+          <option value="published">Publicado</option>
+          <option value="inactive">Inativo</option>
+        </select>
+        <p className="text-xs text-muted-foreground">
+          Inativo tira o empreendimento do portal. Vender as unidades não muda a situação.
+        </p>
+      </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="building-seo-title">Título SEO</Label>

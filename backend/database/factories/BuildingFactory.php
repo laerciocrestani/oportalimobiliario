@@ -33,6 +33,17 @@ class BuildingFactory extends Factory
 
     public function published(): static
     {
-        return $this->state(fn () => ['published' => true]);
+        return $this->state(fn () => [
+            'published' => true,
+            'deactivated_at' => null,
+        ]);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn () => [
+            'published' => false,
+            'deactivated_at' => now(),
+        ]);
     }
 }

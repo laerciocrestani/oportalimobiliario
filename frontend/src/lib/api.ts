@@ -196,6 +196,9 @@ export type Tower = {
   building_id?: string
   floors_count?: number
   reference_floor?: number | null
+  delivery_month?: string | null
+  ready_to_move?: boolean
+  delivery_label?: string | null
   floors?: Floor[]
   units_summary?: UnitsSummary
   units?: Unit[]
@@ -407,6 +410,9 @@ export type Building = {
   seo_description: string | null
   price_mode?: 'incc' | 'fixed'
   block_naming?: 'letters' | 'numbers'
+  delivery_month?: string | null
+  ready_to_move?: boolean
+  delivery_label?: string | null
   units_count?: number
   units_summary?: UnitsSummary
   list_card?: BuildingListCard

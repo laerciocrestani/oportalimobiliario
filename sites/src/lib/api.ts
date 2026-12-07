@@ -45,6 +45,7 @@ export type PublicBuildingListItem = {
   cheapest_unit: CheapestUnit | null
   cover_image: CoverImage | null
   builder?: PublicBuilder | null
+  delivery_label?: string | null
 }
 
 export type PublicAmenity = {

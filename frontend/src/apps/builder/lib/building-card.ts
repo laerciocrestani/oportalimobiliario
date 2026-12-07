@@ -6,6 +6,18 @@ export const buildingFormLabels: Record<BuildingFormKind, string> = {
   house_and_lot: 'Geminados',
 }
 
+export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): string {
+  if (building.form === 'subdivision') {
+    return `/buildings/${building.id}/subdivision`
+  }
+
+  if (building.form === 'house_and_lot') {
+    return `/buildings/${building.id}/houses`
+  }
+
+  return `/buildings/${building.id}/edit`
+}
+
 export const buildingCategoryLabels: Record<NonNullable<Building['category']>, string> = {
   residential: 'Residencial',
   commercial: 'Comercial',

@@ -7,14 +7,17 @@ use App\Services\UnitPriceCalculator;
 
 class PublicBuildingList
 {
-    public function __construct(private UnitPriceCalculator $prices) {}
+    public function __construct(
+        private UnitPriceCalculator $prices,
+        private BuildingDelivery $delivery,
+    ) {}
 
     /**
      * @return list<array<string, mixed>>
      */
     public function published(?int $tenantId = null): array
     {
-        return Building::query()
+        $buildings = Building::query()
             ->where('published', true)
             ->when($tenantId !== null, fn ($query) => $query->where('tenant_id', $tenantId))
             ->withCount('units')
@@ -24,8 +27,12 @@ class PublicBuildingList
                 'tenant.builderUsers',
             ])
             ->orderBy('name')
-            ->get(['id', 'tenant_id', 'slug', 'name', 'description', 'city', 'state', 'seo_title', 'seo_description'])
-            ->map(fn (Building $building) => $this->toListArray($building))
+            ->get(['id', 'tenant_id', 'form', 'slug', 'name', 'description', 'city', 'state', 'seo_title', 'seo_description', 'delivery_month', 'ready_to_move']);
+
+        $labels = $this->delivery->labelsFor($buildings);
+
+        return $buildings
+            ->map(fn (Building $building) => $this->toListArray($building, $labels->get($building->id)))
             ->values()
             ->all();
     }
@@ -33,7 +40,7 @@ class PublicBuildingList
     /**
      * @return array<string, mixed>
      */
-    private function toListArray(Building $building): array
+    private function toListArray(Building $building, ?string $deliveryLabel): array
     {
         $cheapest = $building->cheapestAvailableUnit;
         $cover = $building->publicCoverMedia;
@@ -68,6 +75,7 @@ class PublicBuildingList
                 $mediaPrefix,
             ),
             'builder' => BuilderContact::for($building),
+            'delivery_label' => $deliveryLabel,
         ];
     }
 }

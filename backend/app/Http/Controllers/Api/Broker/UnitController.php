@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\Broker;
 
 use App\Http\Controllers\Controller;
+use App\Models\Building;
 use App\Models\BuildingAccess;
 use App\Models\Unit;
 use App\Models\UnitAccess;
 use App\Services\BrokerAccessService;
 use App\Support\BrokerUnitSerializer;
 use App\Support\BuildingCoverImage;
+use App\Support\BuildingDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -20,7 +22,7 @@ class UnitController extends Controller
 {
     public function __construct(private BrokerAccessService $brokerAccessService) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, BuildingDelivery $delivery): JsonResponse
     {
         $brokerId = $request->user()->id;
         $activeTenantIds = $this->brokerAccessService->activeTenantIdsForBroker($brokerId);
@@ -87,6 +89,19 @@ class UnitController extends Controller
             }
 
             $building->setAttribute('cover_image', $coverByBuilding[$building->id]);
+        });
+
+        $buildings = $units
+            ->map(fn (Unit $unit): ?Building => $unit->building)
+            ->filter()
+            ->unique(fn (Building $building): string => (string) $building->id)
+            ->values();
+        $labels = $delivery->labelsFor($buildings);
+
+        $units->each(function (Unit $unit) use ($labels): void {
+            if ($unit->building !== null) {
+                $unit->building->setAttribute('delivery_label', $labels->get($unit->building->id));
+            }
         });
 
         return response()->json(

@@ -267,6 +267,9 @@ function PainelRow({ building }: { building: Building }) {
               {address}
             </p>
           ) : null}
+          {building.delivery_label ? (
+            <p className="text-sm text-muted-foreground">{building.delivery_label}</p>
+          ) : null}
           <div className="flex flex-wrap gap-1.5">
             <Badge variant="outline">{buildingCategoryLabels[building.category ?? 'residential']}</Badge>
             <Badge variant="outline">{buildingFormLabels[form]}</Badge>

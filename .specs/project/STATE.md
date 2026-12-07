@@ -32,12 +32,13 @@
 
 ## Sessão atual
 
-- **Fase:** `building-floor-structure` mergeada na `main`
-- **Branch:** `main`
-- **Última etapa concluída:** T1–T13 (hall no térreo, estoque de vagas, fora de venda, vaga anexada).
-- **Próxima etapa:** seed do banco de dev, sem `migrate:fresh`.
-- **Spec:** `.specs/features/building-floor-structure/spec.md`
-- **Nota:** suíte Pest completa não fechou. `ReservationTest` (pending replies count) e `ProposalSignatureReminderTest` falharam; o processo estourou memória. Vitest: 355 passaram, 3 falharam em arquivos não alterados (`ReservationSituation`, `BuildingEditForm`). `UnitCode` legado ainda emite `L01`; a grade usa `FloorStructureRules`.
+- **Fase:** data de entrega do empreendimento, implementada nesta branch
+- **Branch:** `laercio/data-entrega-empreendimento` (a partir de `origin/main`)
+- **Última etapa concluída:** mês e marco pronto para morar na torre do edifício e no empreendimento das outras formas; frase nos mostruários, inclusive nos cards novos da `main`
+- **Próxima etapa:** code review do pull request
+- **Spec:** `.specs/features/building-delivery/spec.md`
+- **Descoberta:** `docs/discovery/resumo-data-entrega-empreendimento.md`
+- **Nota:** migração `2026_12_07_140000_add_delivery_month_to_buildings_and_towers` já rodou no Postgres de dev. Pest da entrega, listagem pública, torres e unidades do corretor passou. Vitest de `BuildingsPage` e `BuildingEditForm` passou.
 
 ## Preferences
 

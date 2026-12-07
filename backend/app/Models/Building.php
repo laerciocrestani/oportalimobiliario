@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\MonthCast;
 use App\Enums\BlockNaming;
 use App\Enums\BuildingCategory;
 use App\Enums\BuildingForm;
@@ -53,6 +54,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'wizard_completed_at',
     'seo_title',
     'seo_description',
+    'delivery_month',
+    'ready_to_move',
 ])]
 class Building extends Model
 {
@@ -64,6 +67,7 @@ class Building extends Model
         'form' => 'vertical',
         'price_mode' => 'incc',
         'block_naming' => 'letters',
+        'ready_to_move' => false,
     ];
 
     protected function casts(): array
@@ -82,6 +86,8 @@ class Building extends Model
             'flooring_type' => FlooringType::class,
             'solar_position' => SolarPosition::class,
             'sun_period' => SunPeriod::class,
+            'delivery_month' => MonthCast::class,
+            'ready_to_move' => 'boolean',
         ];
     }
 

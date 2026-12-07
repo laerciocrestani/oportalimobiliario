@@ -42,6 +42,7 @@ function BuildingCard({
         <CardHeader>
           <CardTitle className="text-base">{building.name}</CardTitle>
           {location ? <CardDescription>{location}</CardDescription> : null}
+          {building.delivery_label ? <CardDescription>{building.delivery_label}</CardDescription> : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{summary.total} unidades liberadas</p>

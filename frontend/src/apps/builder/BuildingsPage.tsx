@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowDownToLineIcon,
+  BadgeCheckIcon,
   Building2Icon,
+  CircleOffIcon,
+  FilePenLineIcon,
+  HomeIcon,
   LandPlotIcon,
   LayersIcon,
   MapPinIcon,
   PlusIcon,
   TriangleAlertIcon,
-  type LucideIcon,
 } from 'lucide-react'
 import { BuildingFloorsDialog } from '@/apps/builder/components/BuildingFloorsDialog'
 import {
@@ -17,27 +20,33 @@ import {
   countPhrase,
   floorsConfigured,
   formatBuildingAddress,
-  formatCountRange,
   formatPriceRange,
+  listingStatus,
   priceModeLabel,
   rangePhrase,
+  type ListingStatus,
 } from '@/apps/builder/lib/building-card'
 import { unitStatusLegend, type UnitStatus } from '@/apps/builder/lib/unit-status'
 import { Badge } from '@/components/ui/badge'
-import { buttonVariants } from '@/components/ui/button'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BuildingCoverImage } from '@/components/buildings/BuildingCoverImage'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { useBuilderPermissions } from '@/apps/builder/hooks/use-builder-permissions'
 import { builderApi, type Building, type UnitsSummary } from '@/lib/api'
-import { cn } from '@/lib/utils'
-
-type ListLayout = 'faixa' | 'painel'
-
 const statusPlurals: Record<UnitStatus, [string, string]> = {
   available: ['disponível', 'disponíveis'],
-  pre_reserved: ['pré-reserva', 'pré-reservas'],
-  reserved: ['reservado', 'reservados'],
-  sold: ['vendido', 'vendidos'],
+  pre_reserved: ['pré-reserva', 'pré-reserva'],
+  reserved: ['reservada', 'reservadas'],
+  sold: ['vendida', 'vendidas'],
   unavailable: ['indisponível', 'indisponíveis'],
 }
 
@@ -62,50 +71,45 @@ function statusPhrase(count: number, status: UnitStatus): string {
   return `${count} ${count === 1 ? singular : plural}`
 }
 
-function StructureFact({
-  icon: Icon,
-  label,
-  value,
-  spread = false,
-}: {
-  icon: LucideIcon
-  label: string
-  value: string
-  spread?: boolean
-}) {
-  return (
-    <div className={`flex min-w-0 flex-col items-center gap-1 text-center ${spread ? 'flex-1' : ''}`}>
-      <dt className="flex items-center gap-1 text-xs leading-tight text-muted-foreground">
-        <Icon className="size-3.5 shrink-0" aria-hidden />
-        {label}
-      </dt>
-      <dd className="text-sm font-semibold tabular-nums">{value}</dd>
-    </div>
-  )
+const SEARCH_MIN_LENGTH = 3
+const SEARCH_DEBOUNCE_MS = 300
+
+function foldSearch(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 }
 
-function StatusCounts({ summary, published }: { summary?: UnitsSummary; published: boolean }) {
-  if (!summary || summary.total === 0) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        {published ? 'Nenhuma unidade cadastrada' : 'Continuar cadastro'}
-      </p>
-    )
+function matchesQuery(value: string, query: string): boolean {
+  const needle = foldSearch(query)
+  if (needle.length < SEARCH_MIN_LENGTH) return true
+  return foldSearch(value).includes(needle)
+}
+
+function useDeferredQuery(): [string, (value: string) => void] {
+  const [applied, setApplied] = useState('')
+  const timer = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+    }
+  }, [])
+
+  function schedule(value: string) {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+
+    const trimmed = value.trim()
+    if (trimmed.length < SEARCH_MIN_LENGTH) {
+      setApplied('')
+      return
+    }
+
+    timer.current = window.setTimeout(() => {
+      timer.current = null
+      setApplied(trimmed)
+    }, SEARCH_DEBOUNCE_MS)
   }
 
-  return (
-    <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">{summary.total} unidades no total</p>
-      <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-        {unitStatusLegend.map(({ status, label, color }) => (
-          <span key={status} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className={`size-2 rounded-full ${color}`} />
-            {summary[status]} {label.toLowerCase()}
-          </span>
-        ))}
-      </div>
-    </div>
-  )
+  return [applied, schedule]
 }
 
 function Cover({
@@ -126,75 +130,36 @@ function Cover({
   )
 }
 
-function PublicationBadge({ published, className }: { published: boolean; className?: string }) {
-  return (
-    <Badge className={className} variant={published ? 'default' : 'secondary'}>
-      {published ? 'Publicado' : 'Rascunho'}
-    </Badge>
-  )
+const listingMarks: Record<ListingStatus, { label: string; dot: string }> = {
+  published: { label: 'Publicado', dot: 'bg-emerald-500' },
+  draft: { label: 'Rascunho', dot: 'bg-amber-400' },
+  inactive: { label: 'Inativo', dot: 'bg-zinc-400' },
 }
 
-function FaixaRow({ building }: { building: Building }) {
-  const card = building.list_card
-  const form = building.form ?? 'vertical'
-  const href = buildingHref(building)
-  const address = formatBuildingAddress(building)
-  const price = formatPriceRange(card?.price_min ?? null, card?.price_max ?? null)
+function statusValue(value: string | null): ListingStatus | null {
+  if (value === 'published' || value === 'draft' || value === 'inactive') return value
+
+  return null
+}
+
+function emptyListingMessage(status: ListingStatus): string {
+  if (status === 'draft') return 'Nenhum rascunho.'
+  if (status === 'inactive') return 'Nenhum empreendimento inativo.'
+
+  return 'Nenhum empreendimento publicado.'
+}
+
+function ListingMark({ status }: { status: ListingStatus }) {
+  const mark = listingMarks[status]
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 sm:flex-row">
-      <div className="relative shrink-0 sm:w-56">
-        <Cover building={building} className="aspect-[16/10] sm:aspect-auto sm:h-full sm:min-h-44" />
-        <PublicationBadge published={building.published} className="absolute top-3 right-3" />
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:flex-row lg:items-center">
-        <div className="min-w-0 flex-1 space-y-3">
-          <h2 className="text-base font-semibold">
-            <Link to={href} className="hover:underline">
-              {building.name}
-            </Link>
-          </h2>
-          <div className="flex flex-wrap gap-1.5">
-            <Badge variant="outline">{buildingFormLabels[form]}</Badge>
-            <Badge variant="outline">{buildingCategoryLabels[building.category ?? 'residential']}</Badge>
-            <Badge variant="outline">{building.price_mode === 'fixed' ? 'Valor fixo' : 'INCC'}</Badge>
-          </div>
-          {address ? <p className="text-sm text-muted-foreground">{address}</p> : null}
-          <dl className="flex max-w-sm items-start gap-2">
-            {form === 'vertical' ? (
-              <>
-                <StructureFact spread icon={Building2Icon} label="Torres" value={String(card?.towers_count ?? 0)} />
-                <StructureFact
-                  spread
-                  icon={LayersIcon}
-                  label="Pavimentos"
-                  value={card?.floors_above ? formatCountRange(card.floors_above) : '—'}
-                />
-                <StructureFact
-                  spread
-                  icon={ArrowDownToLineIcon}
-                  label="Subsolos"
-                  value={card?.basements ? formatCountRange(card.basements) : '—'}
-                />
-              </>
-            ) : (
-              <StructureFact icon={LandPlotIcon} label="Quadras" value={String(card?.blocks_count ?? 0)} />
-            )}
-          </dl>
-        </div>
-
-        <div className="space-y-3 lg:w-72 lg:shrink-0">
-          <p className="text-sm">
-            <span className="text-muted-foreground">Faixa de valor </span>
-            <span className="font-medium tabular-nums">{price}</span>
-          </p>
-          <StatusCounts summary={building.units_summary} published={building.published} />
-        </div>
-
-        <BuildingFloorsDialog building={building} buttonClassName="lg:self-center" />
-      </div>
-    </article>
+    <Badge
+      variant="secondary"
+      className="absolute top-2 right-2 z-10 border-transparent bg-background/90 text-foreground shadow-sm"
+    >
+      <span className={`size-2 rounded-full ${mark.dot}`} aria-hidden />
+      {mark.label}
+    </Badge>
   )
 }
 
@@ -204,7 +169,7 @@ function PainelStructure({ building }: { building: Building }) {
 
   if (form !== 'vertical') {
     return (
-      <p className="flex items-center gap-1.5 text-sm text-zinc-300">
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <LandPlotIcon className="size-3.5 shrink-0" aria-hidden />
         {countPhrase(card?.blocks_count ?? 0, 'quadra', 'quadras')}
       </p>
@@ -212,7 +177,7 @@ function PainelStructure({ building }: { building: Building }) {
   }
 
   return (
-    <ul className="space-y-1 text-sm text-zinc-300">
+    <ul className="space-y-1 text-sm text-muted-foreground">
       <li className="flex items-center gap-1.5">
         <Building2Icon className="size-3.5 shrink-0" aria-hidden />
         {countPhrase(card?.towers_count ?? 0, 'torre', 'torres')}
@@ -225,8 +190,8 @@ function PainelStructure({ building }: { building: Building }) {
           </>
         ) : (
           <>
-            <TriangleAlertIcon className="size-3.5 shrink-0 text-amber-400" aria-hidden />
-            <span className="text-amber-300">Pavimentos não configurados</span>
+            <TriangleAlertIcon className="size-3.5 shrink-0 text-amber-600" aria-hidden />
+            <span className="text-amber-700">Pavimentos não configurados</span>
           </>
         )}
       </li>
@@ -242,7 +207,7 @@ function AvailabilityMeter({ summary }: { summary?: UnitsSummary }) {
   const total = summary?.total ?? 0
 
   if (!summary || total === 0) {
-    return <p className="text-sm text-zinc-400">Nenhuma unidade cadastrada</p>
+    return <p className="text-sm text-muted-foreground">Nenhuma unidade cadastrada</p>
   }
 
   return (
@@ -250,7 +215,7 @@ function AvailabilityMeter({ summary }: { summary?: UnitsSummary }) {
       <p className="text-sm font-medium">
         {summary.available} de {total} {summary.available === 1 ? 'disponível' : 'disponíveis'}
       </p>
-      <div className="flex h-1.5 overflow-hidden rounded-full bg-white/10">
+      <div className="flex h-2 overflow-hidden rounded-full bg-muted">
         {unitStatusLegend.map(({ status, color }) =>
           summary[status] > 0 ? (
             <div
@@ -263,7 +228,7 @@ function AvailabilityMeter({ summary }: { summary?: UnitsSummary }) {
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {unitStatusLegend.map(({ status, color }) => (
-          <span key={status} className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+          <span key={status} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className={`size-1.5 rounded-full ${color}`} />
             {statusPhrase(summary[status], status)}
           </span>
@@ -281,60 +246,76 @@ function PainelRow({ building }: { building: Building }) {
   const price = formatPriceRange(card?.price_min ?? null, card?.price_max ?? null)
 
   return (
-    <article className="flex flex-col gap-4 rounded-xl bg-zinc-950 p-3 text-zinc-100 lg:flex-row lg:items-center">
-      <div className="flex min-w-0 flex-1 gap-3">
-        <div className="size-20 shrink-0 overflow-hidden rounded-lg">
-          <Cover building={building} className="aspect-square size-full [&>div]:px-1 [&>div]:text-[10px] [&>div]:leading-tight" />
-        </div>
-        <div className="min-w-0 space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold">
-              <Link to={href} className="hover:underline">
-                {building.name}
-              </Link>
-            </h2>
-            <span
-              className={cn(
-                'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-                building.published ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-zinc-300',
-              )}
-            >
-              {building.published ? 'Publicado' : 'Rascunho'}
-            </span>
-          </div>
+    <article className="relative flex flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10 lg:flex-row lg:items-stretch">
+      <div className="relative h-36 w-full shrink-0 lg:h-auto lg:w-40">
+        <Cover
+          building={building}
+          className="absolute inset-0 aspect-auto h-full w-full rounded-none [&>div]:px-2 [&>div]:text-xs"
+        />
+        <ListingMark status={listingStatus(building)} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 p-3 lg:flex-row lg:items-center">
+        <div className="min-w-0 flex-1 space-y-2">
+          <h2 className="text-base font-semibold">
+            <Link to={href} className="hover:underline">
+              {building.name}
+            </Link>
+          </h2>
           {address ? (
-            <p className="flex items-start gap-1.5 text-sm text-zinc-400">
+            <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
               <MapPinIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               {address}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-zinc-300">
-              {buildingCategoryLabels[building.category ?? 'residential']}
-            </span>
-            <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-zinc-300">
-              {buildingFormLabels[form]}
-            </span>
+            <Badge variant="outline">{buildingCategoryLabels[building.category ?? 'residential']}</Badge>
+            <Badge variant="outline">{buildingFormLabels[form]}</Badge>
           </div>
-          <PainelStructure building={building} />
         </div>
+
+      <div className="shrink-0 lg:w-52">
+        <PainelStructure building={building} />
       </div>
 
       <div className="space-y-1 lg:w-56 lg:shrink-0">
-        <p className="text-xs text-zinc-400">Faixa de valor</p>
+        <p className="text-xs text-muted-foreground">Faixa de valor</p>
         <p className="text-lg font-semibold tracking-tight tabular-nums">{price}</p>
-        <p className="text-xs text-zinc-400">{priceModeLabel(building.price_mode)}</p>
+        <p className="text-xs text-muted-foreground">{priceModeLabel(building.price_mode)}</p>
       </div>
 
       <div className="space-y-3 lg:w-72 lg:shrink-0">
         <AvailabilityMeter summary={building.units_summary} />
-        <BuildingFloorsDialog
-          building={building}
-          label="Ver unidades"
-          buttonClassName="mt-0 border-white/15 bg-transparent text-zinc-100 hover:bg-white/10 hover:text-white"
-        />
+        <BuildingFloorsDialog building={building} label="Ver unidades" buttonClassName="mt-0" />
+      </div>
       </div>
     </article>
+  )
+}
+
+function AddBuildingMenu() {
+  const navigate = useNavigate()
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" />}>
+        <PlusIcon />
+        Adicionar
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuItem onClick={() => navigate('/buildings/new')}>
+          <Building2Icon />
+          Edifício
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/buildings/new/subdivision')}>
+          <LandPlotIcon />
+          Loteamento
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate('/buildings/new/houses')}>
+          <HomeIcon />
+          Geminados
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 
@@ -343,91 +324,98 @@ export function BuildingsPage() {
   const [buildings, setBuildings] = useState<Building[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
-  const [layout, setLayout] = useState<ListLayout>('faixa')
-
-  async function load() {
-    try {
-      setError(null)
-      setBuildings(await builderApi.listBuildings())
-    } catch {
-      setError('Não foi possível carregar os empreendimentos.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<ListingStatus>('published')
+  const [appliedQuery, scheduleQuery] = useDeferredQuery()
 
   useEffect(() => {
-    void load()
-  }, [])
+    let cancelled = false
 
-  const Row = layout === 'faixa' ? FaixaRow : PainelRow
+    async function load() {
+      try {
+        setError(null)
+        setLoading(true)
+        const next = await builderApi.listBuildings(statusFilter)
+        if (!cancelled) setBuildings(next)
+      } catch {
+        if (!cancelled) setError('Não foi possível carregar os empreendimentos.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void load()
+
+    return () => {
+      cancelled = true
+    }
+  }, [statusFilter])
+
+  const visible = buildings.filter((building) =>
+    matchesQuery(`${building.name} ${formatBuildingAddress(building)}`, appliedQuery),
+  )
 
   return (
     <BuilderDashboardShell
       title="Empreendimentos"
       actions={
-        can('buildings.manage') ? (
-          <Link
-            to="/buildings/new"
-            aria-label="Novo empreendimento"
-            className={buttonVariants({ variant: 'default', size: 'icon-sm' })}
+        <>
+          <Label htmlFor="building-search" className="sr-only">
+            Localizar
+          </Label>
+          <Input
+            id="building-search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              scheduleQuery(event.target.value)
+            }}
+            placeholder="Localizar"
+            className="w-40 sm:w-56"
+          />
+          <Tabs
+            value={statusFilter}
+            onValueChange={(value) => setStatusFilter(statusValue(value) ?? 'published')}
           >
-            <PlusIcon />
-          </Link>
-        ) : null
+            <TabsList aria-label="Situação do empreendimento">
+              <TabsTrigger value="published">
+                <BadgeCheckIcon data-icon="inline-start" />
+                Publicados
+              </TabsTrigger>
+              <TabsTrigger value="draft">
+                <FilePenLineIcon data-icon="inline-start" />
+                Rascunhos
+              </TabsTrigger>
+              <TabsTrigger value="inactive">
+                <CircleOffIcon data-icon="inline-start" />
+                Inativo
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          {can('buildings.manage') ? <AddBuildingMenu /> : null}
+        </>
       }
     >
       <div className="space-y-6">
         {error && <p className="text-sm text-destructive">{error}</p>}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-3">
-            {unitStatusLegend.map(({ status, label, color }) => (
-              <span key={status} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className={`size-2.5 rounded-full ${color}`} />
-                {label}
-              </span>
-            ))}
-          </div>
-
-          <div role="radiogroup" aria-label="Layout da lista" className="flex rounded-lg bg-muted p-0.5">
-            {(
-              [
-                ['faixa', 'Faixa clara'],
-                ['painel', 'Painel escuro'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={layout === value}
-                onClick={() => setLayout(value)}
-                className={cn(
-                  'rounded-md px-3 py-1.5 text-sm',
-                  layout === value ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {loading ? (
           <p className="text-sm text-muted-foreground">Carregando...</p>
         ) : (
           <div className="flex flex-col gap-3">
-            {buildings.map((building) => (
-              <Row key={building.id} building={building} />
+            {visible.map((building) => (
+              <PainelRow key={building.id} building={building} />
             ))}
           </div>
         )}
 
-        {!loading && buildings.length === 0 && (
-          <p className="text-sm text-muted-foreground">Nenhum empreendimento cadastrado.</p>
+        {!loading && visible.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {buildings.length === 0 ? emptyListingMessage(statusFilter) : 'Nenhum empreendimento encontrado.'}
+          </p>
         )}
       </div>
+
     </BuilderDashboardShell>
   )
 }

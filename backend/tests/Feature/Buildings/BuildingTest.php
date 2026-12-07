@@ -44,6 +44,38 @@ it('lists buildings scoped to tenant', function () {
         ->assertJsonPath('0.name', 'Alpha Building');
 });
 
+it('lists only the requested listing status', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    Building::factory()->published()->for($tenant)->create(['name' => 'Publicado']);
+    Building::factory()->for($tenant)->create(['name' => 'Rascunho', 'published' => false]);
+    Building::factory()->inactive()->for($tenant)->create(['name' => 'Inativo']);
+
+    Sanctum::actingAs($user);
+
+    $this->getJson('/api/builder/buildings?listing_status=published')
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.name', 'Publicado');
+
+    $this->getJson('/api/builder/buildings?listing_status=draft')
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.name', 'Rascunho');
+
+    $this->getJson('/api/builder/buildings?listing_status=inactive')
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.name', 'Inativo');
+
+    $this->getJson('/api/builder/buildings')
+        ->assertOk()
+        ->assertJsonCount(3);
+
+    $this->getJson('/api/builder/buildings?listing_status=sold')
+        ->assertUnprocessable();
+});
+
 it('includes units summary when listing buildings', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
@@ -429,6 +461,34 @@ it('publishes a draft when available units have price', function () {
         ->assertJsonPath('wizard_step', 4);
 
     expect($building->fresh()->wizard_completed_at)->not->toBeNull();
+});
+
+it('deactivates a building without treating it as a draft and republishes it', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->published()->for($tenant)->create();
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'published' => false,
+        'deactivated' => true,
+    ])->assertOk()
+        ->assertJsonPath('published', false)
+        ->assertJsonPath('deactivated_at', fn ($value) => is_string($value));
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'description' => 'Continua inativo.',
+        'published' => false,
+    ])->assertOk()
+        ->assertJsonPath('published', false)
+        ->assertJsonPath('deactivated_at', fn ($value) => is_string($value));
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'published' => true,
+    ])->assertOk()
+        ->assertJsonPath('published', true)
+        ->assertJsonPath('deactivated_at', null);
 });
 
 it('publishes when an available unit has no price', function () {

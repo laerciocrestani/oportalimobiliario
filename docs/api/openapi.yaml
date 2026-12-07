@@ -305,6 +305,14 @@ paths:
       summary: List buildings (builder role)
       security:
         - bearerAuth: []
+      parameters:
+        - name: listing_status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [published, draft, inactive]
+          description: When set, returns only that listing status. Omitted value returns every building of the tenant. Drafts are unpublished and not deactivated. Inactive buildings have deactivated_at set.
       responses:
         '200':
           description: Tenant-scoped list with units_summary per building
@@ -540,7 +548,10 @@ paths:
                   nullable: true
                 published:
                   type: boolean
-                  description: false keeps the wizard draft; true publishes and sets wizard_completed_at
+                  description: false keeps the wizard draft; true publishes, clears deactivation and sets wizard_completed_at
+                deactivated:
+                  type: boolean
+                  description: true unpublishes and sets deactivated_at. false clears deactivation. Ignored when published is true.
                 block_naming:
                   type: string
                   enum: [letters, numbers]
@@ -4918,6 +4929,11 @@ components:
           nullable: true
         published:
           type: boolean
+        deactivated_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set when the builder deactivates the building. Null for drafts and published buildings. The public portal only lists published buildings.
         price_mode:
           type: string
           enum: [incc, fixed]

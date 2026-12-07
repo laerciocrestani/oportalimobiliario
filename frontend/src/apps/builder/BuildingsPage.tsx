@@ -331,14 +331,19 @@ export function BuildingsPage() {
   useEffect(() => {
     let cancelled = false
 
+    setBuildings([])
+    setError(null)
+    setLoading(true)
+
     async function load() {
       try {
-        setError(null)
-        setLoading(true)
         const next = await builderApi.listBuildings(statusFilter)
         if (!cancelled) setBuildings(next)
       } catch {
-        if (!cancelled) setError('Não foi possível carregar os empreendimentos.')
+        if (!cancelled) {
+          setBuildings([])
+          setError('Não foi possível carregar os empreendimentos.')
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }

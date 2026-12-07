@@ -116,6 +116,32 @@ class BuildingController extends Controller
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */
+    private function applyDeactivated(array $data, ?Building $building = null): array
+    {
+        $deactivated = null;
+
+        if (array_key_exists('deactivated', $data)) {
+            $deactivated = filter_var($data['deactivated'], FILTER_VALIDATE_BOOLEAN);
+            unset($data['deactivated']);
+        }
+
+        if (array_key_exists('published', $data) && filter_var($data['published'], FILTER_VALIDATE_BOOLEAN)) {
+            $data['published'] = true;
+            $data['deactivated_at'] = null;
+        } elseif ($deactivated === true) {
+            $data['published'] = false;
+            $data['deactivated_at'] = $building?->deactivated_at ?? now();
+        } elseif ($deactivated === false) {
+            $data['deactivated_at'] = null;
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
     private function blankAddressToNull(array $data): array
     {
         foreach (['zip', 'street', 'number', 'complement', 'neighborhood', 'city', 'state', 'ceiling_type', 'opening_type', 'flooring_type', 'solar_position', 'sun_period'] as $field) {
@@ -201,6 +227,7 @@ class BuildingController extends Controller
         $data['slug'] = $data['slug'] ?? BuildingSlug::generateUnique($data['name']);
         $data['published'] = $data['published'] ?? false;
         $data['wizard_step'] = $data['wizard_step'] ?? 1;
+        $data = $this->applyDeactivated($data);
 
         $building = Building::query()->create($data);
 
@@ -290,23 +317,11 @@ class BuildingController extends Controller
         ]));
         $amenityIds = $this->pullAmenityIds($data);
 
-        $deactivated = null;
+        $data = $this->applyDeactivated($data, $building);
 
-        if (array_key_exists('deactivated', $data)) {
-            $deactivated = filter_var($data['deactivated'], FILTER_VALIDATE_BOOLEAN);
-            unset($data['deactivated']);
-        }
-
-        if (array_key_exists('published', $data) && filter_var($data['published'], FILTER_VALIDATE_BOOLEAN)) {
-            $data['published'] = true;
-            $data['deactivated_at'] = null;
+        if (array_key_exists('published', $data) && $data['published'] === true) {
             $data['wizard_completed_at'] = now();
             $data['wizard_step'] = $data['wizard_step'] ?? 4;
-        } elseif ($deactivated === true) {
-            $data['published'] = false;
-            $data['deactivated_at'] = $building->deactivated_at ?? now();
-        } elseif ($deactivated === false) {
-            $data['deactivated_at'] = null;
         }
 
         if (array_key_exists('price_mode', $data) && $data['price_mode'] !== $building->price_mode->value) {

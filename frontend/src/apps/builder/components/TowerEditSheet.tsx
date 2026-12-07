@@ -108,8 +108,8 @@ export function TowerEditSheet({
             idPrefix="tower"
             month={form.delivery_month}
             ready={form.ready_to_move}
-            onMonthChange={(delivery_month) => setForm({ ...form, delivery_month })}
-            onReadyChange={(ready_to_move) => setForm({ ...form, ready_to_move })}
+            onMonthChange={(delivery_month) => setForm((current) => ({ ...current, delivery_month }))}
+            onReadyChange={(ready_to_move) => setForm((current) => ({ ...current, ready_to_move }))}
           />
 
           <div className="space-y-2">

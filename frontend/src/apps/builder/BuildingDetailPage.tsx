@@ -6,6 +6,7 @@ import { UnitCreateDialog } from '@/apps/builder/components/UnitCreateDialog'
 import { UnitDetailDrawer } from '@/apps/builder/components/UnitDetailDrawer'
 import { UnitsTable } from '@/apps/builder/components/UnitsTable'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
+import { listingStatus } from '@/apps/builder/lib/building-card'
 import { useBuilderPermissions } from '@/apps/builder/hooks/use-builder-permissions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -104,8 +105,12 @@ export function BuildingDetailPage() {
           <>
             <div className="flex flex-wrap items-center gap-3">
               {location ? <p className="text-sm text-muted-foreground">{location}</p> : null}
-              <Badge variant={building.published ? 'default' : 'secondary'}>
-                {building.published ? 'Publicado' : 'Rascunho'}
+              <Badge variant={listingStatus(building) === 'published' ? 'default' : 'secondary'}>
+                {listingStatus(building) === 'published'
+                  ? 'Publicado'
+                  : listingStatus(building) === 'inactive'
+                    ? 'Inativo'
+                    : 'Rascunho'}
               </Badge>
               <Badge variant="outline">
                 {building.category === 'commercial'

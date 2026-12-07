@@ -2,6 +2,7 @@ import { createContext, use, type FormEvent } from 'react'
 import type { BuildingIdentityForm } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import type { BuildingDefaultsForm } from '@/apps/builder/lib/unit-spec'
 import type { MirrorDraft, SkeletonInput, StackTower, StackUnit } from '@/apps/builder/lib/floor-stack'
+import type { ListingStatus } from '@/apps/builder/lib/building-card'
 
 export type WizardState = {
   buildingId?: string
@@ -14,6 +15,7 @@ export type WizardState = {
   description: string
   defaults: BuildingDefaultsForm
   isDraft: boolean
+  listingStatus: ListingStatus
   updatingExisting: boolean
   generatingDescription: boolean
   generateHint: string | null
@@ -42,6 +44,7 @@ export type WizardActions = {
   setDescription: (value: string) => void
   setDefaults: (defaults: BuildingDefaultsForm) => void
   setIsDraft: (value: boolean) => void
+  setListingStatus: (status: ListingStatus) => void
   setCurrentStep: (step: number) => void
   lookupCep: () => Promise<void>
   generateDescription: () => Promise<void>

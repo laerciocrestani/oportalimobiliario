@@ -13,6 +13,7 @@ import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
 import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
 import { PlotLandFields } from '@/apps/builder/components/PlotLandFields'
+import { listingStatus, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import { resumeWizardUiStep, WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
 import { Badge } from '@/components/ui/badge'
@@ -223,7 +224,8 @@ export function SubdivisionPage() {
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
   const [side, setSide] = useState<{ kind: 'lot' | 'block'; key: string } | null>(null)
   const [description, setDescription] = useState('')
-  const [isDraft, setIsDraft] = useState(true)
+  const [status, setStatus] = useState<ListingStatus>('draft')
+  const isDraft = status === 'draft'
   const [updatingExisting, setUpdatingExisting] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
   const [maxReachable, setMaxReachable] = useState(1)
@@ -256,7 +258,7 @@ export function SubdivisionPage() {
         setForm(identityFromBuilding(building))
         setBlockNaming(building.block_naming === 'numbers' ? 'numbers' : 'letters')
         setDescription(building.description ?? '')
-        setIsDraft(!building.published)
+        setStatus(listingStatus(building))
         setUpdatingExisting(Boolean(building.wizard_completed_at) || building.published)
         setBlocks(structure.blocks.map(fromApi))
         const step = resumeWizardUiStep(building.wizard_step, fromState)
@@ -510,7 +512,7 @@ export function SubdivisionPage() {
 
     const saved = await builderApi.updateBuilding(buildingId, {
       description: description.trim() || null,
-      published: !isDraft,
+      ...listingUpdate(status),
       wizard_step: WIZARD_LAST_STEP,
     })
 
@@ -616,7 +618,7 @@ export function SubdivisionPage() {
           maxReachable={maxReachable}
           saving={saving}
           canContinue={canContinue}
-          isDraft={isDraft}
+          listingStatus={status}
           updatingExisting={updatingExisting}
           error={error}
           onSelectStep={(step) => {
@@ -818,11 +820,11 @@ export function SubdivisionPage() {
               <BuildingWizardMediaStep
                 buildingId={buildingId}
                 description={description}
-                isDraft={isDraft}
+                status={status}
                 generating={generating}
                 generateHint={generateHint}
                 onDescriptionChange={setDescription}
-                onDraftChange={setIsDraft}
+                onStatusChange={setStatus}
                 onGenerate={() => void generateDescription()}
               />
             </div>

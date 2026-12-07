@@ -60,6 +60,7 @@ Specs completas em `.specs/features/<feature>/spec.md`.
 | REQ-EMP-003 | UnitStatus enum | `app/Enums/UnitStatus.php` | `lib/unit-status.ts` | `BuildingTest.php` |
 | REQ-EMP-004 | Flag published | `BuildingController.php` | `BuildingEditForm.tsx` | `BuildingTest.php`, `Public/BuildingTest.php` |
 | REQ-EMP-005 | Seeders + testes | `BuildingSeeder.php`, `UnitSeeder.php` | — | `BuildingTest.php`, `Seeders/BuildingMediaSeederTest.php` |
+| OPO-6 | Cards de `/buildings` (tipo, uso, torres/quadras, pavimentos, subsolos, faixa de valor, status) + dialog por pavimento/quadra | `Support/BuildingListCard.php`, `BuildingController::index` (`list_card`) | `BuildingsPage.tsx`, `components/BuildingFloorsDialog.tsx`, `lib/building-card.ts` | `BuildingTest.php`, `BuildingsPage.test.tsx` |
 
 **Torres e mídia** (extensão de buildings):
 

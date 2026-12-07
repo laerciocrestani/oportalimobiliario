@@ -2,26 +2,27 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { BuildingMediaGallery } from '@/apps/builder/components/BuildingMediaGallery'
+import { type ListingStatus } from '@/apps/builder/lib/building-card'
 
 type BuildingWizardMediaStepProps = {
   buildingId: string
   description: string
-  isDraft: boolean
+  status: ListingStatus
   generating: boolean
   generateHint: string | null
   onDescriptionChange: (value: string) => void
-  onDraftChange: (isDraft: boolean) => void
+  onStatusChange: (status: ListingStatus) => void
   onGenerate: () => void
 }
 
 export function BuildingWizardMediaStep({
   buildingId,
   description,
-  isDraft,
+  status,
   generating,
   generateHint,
   onDescriptionChange,
-  onDraftChange,
+  onStatusChange,
   onGenerate,
 }: BuildingWizardMediaStepProps) {
   return (
@@ -45,19 +46,22 @@ export function BuildingWizardMediaStep({
         {generateHint ? <p className="text-sm text-destructive">{generateHint}</p> : null}
       </div>
 
-      <div className="flex items-center gap-2 text-sm">
-        <input
-          id="wizard-draft"
-          type="checkbox"
-          className="size-4 accent-primary"
-          checked={isDraft}
-          onChange={(event) => onDraftChange(event.target.checked)}
-        />
-        <Label htmlFor="wizard-draft">Rascunho</Label>
+      <div className="flex max-w-xs flex-col gap-2">
+        <Label htmlFor="wizard-listing-status">Situação</Label>
+        <select
+          id="wizard-listing-status"
+          className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          value={status}
+          onChange={(event) => onStatusChange(event.target.value as ListingStatus)}
+        >
+          <option value="draft">Rascunho</option>
+          <option value="published">Publicado</option>
+          <option value="inactive">Inativo</option>
+        </select>
       </div>
       <p className="text-sm text-muted-foreground">
-        Com o rascunho ligado, o empreendimento não aparece no portal e você pode retomar o cadastro.
-        Desligue para publicar. Unidade sem preço não entra na reserva.
+        Rascunho e inativo ficam fora do portal. Só publicado aparece para o público. Vender as unidades
+        não inativa o empreendimento. Unidade sem preço não entra na reserva.
       </p>
     </div>
   )

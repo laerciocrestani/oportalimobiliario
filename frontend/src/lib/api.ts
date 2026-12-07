@@ -400,6 +400,7 @@ export type Building = {
   solar_position?: string | null
   sun_period?: string | null
   published: boolean
+  deactivated_at?: string | null
   wizard_step?: number
   wizard_completed_at?: string | null
   seo_title: string | null
@@ -1141,7 +1142,11 @@ export async function fetchMe(): Promise<AuthUser> {
 }
 
 export const builderApi = {
-  listBuildings: () => apiFetch<Building[]>('/builder/buildings'),
+  listBuildings: (listingStatus?: 'published' | 'draft' | 'inactive') => {
+    const query = listingStatus ? `?listing_status=${listingStatus}` : ''
+
+    return apiFetch<Building[]>(`/builder/buildings${query}`)
+  },
   getBuilding: (id: string) => apiFetch<Building>(`/builder/buildings/${id}`),
   createBuilding: (data: Partial<Building> & { amenity_ids?: number[] }) =>
     apiFetch<Building>('/builder/buildings', {
@@ -1151,7 +1156,7 @@ export const builderApi = {
   lookupCep: (cep: string) => apiFetch<CepAddress>(`/builder/cep/${cep}`),
   listAmenities: () => apiFetch<Amenity[]>('/builder/amenities'),
   listInccIndices: () => apiFetch<Pick<InccIndex, 'competence' | 'value'>[]>('/builder/incc-indices'),
-  updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[] }) =>
+  updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[]; deactivated?: boolean }) =>
     apiFetch<Building>(`/builder/buildings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),

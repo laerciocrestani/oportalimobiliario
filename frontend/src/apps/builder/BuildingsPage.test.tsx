@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -81,8 +81,8 @@ describe('BuildingsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Residencial Aurora')).toBeInTheDocument()
-      expect(screen.getByText('4 unidades no total')).toBeInTheDocument()
-      expect(screen.getByText(/2 disponível/)).toBeInTheDocument()
+      expect(screen.getByText('2 de 4 disponíveis')).toBeInTheDocument()
+      expect(screen.getByText('2 disponíveis')).toBeInTheDocument()
     })
   })
 
@@ -103,15 +103,25 @@ describe('BuildingsPage', () => {
     expect(await screen.findByRole('link', { name: 'Residencial Aurora' })).toHaveAttribute('href', '/buildings/b-1')
     expect(screen.getByText('Edifício')).toBeInTheDocument()
     expect(screen.getByText('Misto')).toBeInTheDocument()
-    expect(screen.getByText('INCC')).toBeInTheDocument()
+    expect(screen.getByText('Correção pelo INCC')).toBeInTheDocument()
     expect(screen.getByText('Rua das Flores, 120 · Centro · São Paulo / SP')).toBeInTheDocument()
-    expect(fact('Torres')).toHaveTextContent('2')
-    expect(fact('Pavimentos')).toHaveTextContent('8 a 12')
-    expect(fact('Subsolos')).toHaveTextContent('2')
+    expect(screen.getByText('2 torres')).toBeInTheDocument()
+    expect(screen.getByText('8 a 12 pavimentos')).toBeInTheDocument()
+    expect(screen.getByText('2 subsolos')).toBeInTheDocument()
     expect(fact('Faixa de valor')).toHaveTextContent(/R\$\s100\.000 a R\$\s443\.000/)
-    expect(screen.getByText('1 reservado')).toBeInTheDocument()
-    expect(screen.getByText('1 vendido')).toBeInTheDocument()
+    expect(screen.getByText('1 reservada')).toBeInTheDocument()
+    expect(screen.getByText('1 vendida')).toBeInTheDocument()
     expect(screen.getByText('1 indisponível')).toBeInTheDocument()
+
+    const article = screen.getByRole('link', { name: 'Residencial Aurora' }).closest('article')
+    expect(article).not.toBeNull()
+    const badge = within(article as HTMLElement).getByText('Publicado')
+    expect(badge.closest('.relative')).toContainElement(badge)
+    expect(screen.queryByText('Disponível')).not.toBeInTheDocument()
+    expect(screen.queryByText('Pré-reserva')).not.toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Publicados' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('tab', { name: 'Rascunhos' }).querySelector('svg')).not.toBeNull()
+    expect(screen.getByRole('tab', { name: 'Inativo' }).querySelector('svg')).not.toBeNull()
   })
 
   it('shows blocks instead of floors on a subdivision card', async () => {
@@ -139,7 +149,7 @@ describe('BuildingsPage', () => {
 
     expect(await screen.findByText('Loteamento')).toBeInTheDocument()
     expect(screen.getByText('Valor fixo')).toBeInTheDocument()
-    expect(fact('Quadras')).toHaveTextContent('3')
+    expect(screen.getByText('3 quadras')).toBeInTheDocument()
     expect(fact('Faixa de valor')).toHaveTextContent('Sem preço')
     expect(screen.queryByText('Pavimentos')).not.toBeInTheDocument()
   })
@@ -177,7 +187,7 @@ describe('BuildingsPage', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Detalhes de Residencial Aurora' }))
+    await user.click(await screen.findByRole('button', { name: 'Ver unidades de Residencial Aurora' }))
 
     const dialog = await screen.findByRole('dialog')
     expect(getBuilding).toHaveBeenCalledWith('b-1')
@@ -208,9 +218,21 @@ describe('BuildingsPage', () => {
     expect(screen.queryByText('Detalhe aberto')).not.toBeInTheDocument()
   })
 
-  it('switches to the dark row and keeps one building per line', async () => {
+  it('filters by name and address and adds a building type from the header', async () => {
     const user = userEvent.setup()
-    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([verticalBuilding])
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([
+      verticalBuilding,
+      {
+        ...verticalBuilding,
+        id: 'b-2',
+        name: 'Loteamento Serra',
+        street: 'Rua do Porto',
+        number: '10',
+        neighborhood: 'Centro',
+        city: 'Bento Gonçalves',
+        state: 'RS',
+      },
+    ])
 
     render(
       <MemoryRouter>
@@ -218,21 +240,57 @@ describe('BuildingsPage', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('radio', { name: 'Painel escuro' }))
+    expect(await screen.findByText('Loteamento Serra')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Filtros' })).not.toBeInTheDocument()
+    const search = screen.getByLabelText('Localizar')
+    await user.type(search, 'se')
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350))
+    })
+    expect(screen.getByText('Residencial Aurora')).toBeInTheDocument()
+    expect(screen.getByText('Loteamento Serra')).toBeInTheDocument()
 
-    expect(screen.getByRole('radio', { name: 'Painel escuro' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('2 torres')).toBeInTheDocument()
-    expect(screen.getByText('8 a 12 pavimentos')).toBeInTheDocument()
-    expect(screen.getByText('2 subsolos')).toBeInTheDocument()
-    expect(screen.getByText('Correção pelo INCC')).toBeInTheDocument()
-    expect(screen.getByText('1 de 2 disponível')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ver unidades de Residencial Aurora' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Detalhes de Residencial Aurora' })).not.toBeInTheDocument()
+    await user.type(search, 'rra')
+    await waitFor(() => expect(screen.queryByText('Residencial Aurora')).not.toBeInTheDocument())
+    expect(screen.getByText('Loteamento Serra')).toBeInTheDocument()
+
+    await user.clear(search)
+    expect(screen.getByText('Residencial Aurora')).toBeInTheDocument()
+
+    await user.type(search, 'goncalves')
+    await waitFor(() => expect(screen.queryByText('Residencial Aurora')).not.toBeInTheDocument())
+    expect(screen.getByText('Loteamento Serra')).toBeInTheDocument()
+
+    await user.clear(search)
+    expect(screen.getByText('Residencial Aurora')).toBeInTheDocument()
+    await user.type(search, 'porto')
+    await waitFor(() => expect(screen.queryByText('Residencial Aurora')).not.toBeInTheDocument())
+    expect(screen.getByText('Loteamento Serra')).toBeInTheDocument()
   })
 
-  it('sends the header plus button to the create wizard', async () => {
-    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([])
-    vi.spyOn(api.builderApi, 'createBuilding')
+  it('loads published buildings by default and the other statuses only when selected', async () => {
+    const user = userEvent.setup()
+    const draft = {
+      ...verticalBuilding,
+      id: 'b-2',
+      name: 'Loteamento Serra',
+      published: false,
+      wizard_completed_at: null,
+    }
+    const inactive = {
+      ...verticalBuilding,
+      id: 'b-3',
+      name: 'Jardim Encerrado',
+      published: false,
+      deactivated_at: '2026-12-01T10:00:00Z',
+      units_summary: { total: 0, available: 0, pre_reserved: 0, reserved: 0, sold: 0, unavailable: 0 },
+    }
+    const listBuildings = vi.spyOn(api.builderApi, 'listBuildings').mockImplementation(async (status) => {
+      if (status === 'draft') return [draft]
+      if (status === 'inactive') return [inactive]
+
+      return [verticalBuilding]
+    })
 
     render(
       <MemoryRouter>
@@ -240,10 +298,43 @@ describe('BuildingsPage', () => {
       </MemoryRouter>,
     )
 
-    const createLink = await screen.findByRole('link', { name: 'Novo empreendimento' })
-    expect(createLink).toHaveAttribute('href', '/buildings/new')
-    expect(screen.queryByPlaceholderText('Nome do novo empreendimento')).not.toBeInTheDocument()
-    expect(api.builderApi.createBuilding).not.toHaveBeenCalled()
+    expect(await screen.findByText('Residencial Aurora')).toBeInTheDocument()
+    expect(screen.queryByText('Loteamento Serra')).not.toBeInTheDocument()
+    expect(screen.queryByText('Jardim Encerrado')).not.toBeInTheDocument()
+    expect(listBuildings).toHaveBeenCalledWith('published')
+    expect(screen.getByRole('tab', { name: 'Publicados' })).toHaveAttribute('aria-selected', 'true')
+
+    await user.click(screen.getByRole('tab', { name: 'Rascunhos' }))
+    expect(await screen.findByText('Loteamento Serra')).toBeInTheDocument()
+    expect(screen.queryByText('Residencial Aurora')).not.toBeInTheDocument()
+    expect(listBuildings).toHaveBeenCalledWith('draft')
+
+    await user.click(screen.getByRole('tab', { name: 'Inativo' }))
+    expect(await screen.findByText('Jardim Encerrado')).toBeInTheDocument()
+    expect(screen.queryByText('Loteamento Serra')).not.toBeInTheDocument()
+    expect(listBuildings).toHaveBeenCalledWith('inactive')
+  })
+
+  it('opens the building type menu from Adicionar', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([])
+
+    render(
+      <MemoryRouter initialEntries={['/buildings']}>
+        <Routes>
+          <Route path="/buildings" element={<BuildingsPage />} />
+          <Route path="/buildings/new" element={<p>Wizard edifício</p>} />
+          <Route path="/buildings/new/subdivision" element={<p>Wizard loteamento</p>} />
+          <Route path="/buildings/new/houses" element={<p>Wizard geminados</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    expect(await screen.findByRole('menuitem', { name: 'Loteamento' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Geminados' })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Edifício' }))
+    expect(await screen.findByText('Wizard edifício')).toBeInTheDocument()
   })
 
   it('hides the create button without buildings.manage', async () => {
@@ -263,7 +354,7 @@ describe('BuildingsPage', () => {
       </MemoryRouter>,
     )
 
-    await screen.findByText('Nenhum empreendimento cadastrado.')
-    expect(screen.queryByRole('link', { name: 'Novo empreendimento' })).not.toBeInTheDocument()
+    await screen.findByText('Nenhum empreendimento publicado.')
+    expect(screen.queryByRole('button', { name: 'Adicionar' })).not.toBeInTheDocument()
   })
 })

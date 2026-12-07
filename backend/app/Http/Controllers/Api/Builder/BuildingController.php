@@ -85,6 +85,7 @@ class BuildingController extends Controller
             'solar_position' => ['nullable', Rule::enum(SolarPosition::class)],
             'sun_period' => ['nullable', Rule::enum(SunPeriod::class)],
             'published' => ['sometimes', 'boolean'],
+            'deactivated' => ['sometimes', 'boolean'],
             'price_mode' => ['sometimes', Rule::enum(PriceMode::class)],
             'block_naming' => ['sometimes', Rule::enum(BlockNaming::class)],
             'wizard_step' => ['sometimes', 'integer', 'min:1', 'max:4'],
@@ -145,11 +146,18 @@ class BuildingController extends Controller
         return $ids;
     }
 
-    public function index(BuildingListCard $listCard): JsonResponse
+    public function index(Request $request, BuildingListCard $listCard): JsonResponse
     {
         $this->authorize('viewAny', Building::class);
 
+        $listingStatus = $request->validate([
+            'listing_status' => ['sometimes', 'string', 'in:published,draft,inactive'],
+        ])['listing_status'] ?? null;
+
         $buildings = Building::query()
+            ->when($listingStatus === 'published', fn ($query) => $query->where('published', true)->whereNull('deactivated_at'))
+            ->when($listingStatus === 'draft', fn ($query) => $query->where('published', false)->whereNull('deactivated_at'))
+            ->when($listingStatus === 'inactive', fn ($query) => $query->whereNotNull('deactivated_at'))
             ->with([
                 'coverMedia',
                 'amenities' => fn ($query) => $query->orderBy('name'),
@@ -282,9 +290,23 @@ class BuildingController extends Controller
         ]));
         $amenityIds = $this->pullAmenityIds($data);
 
+        $deactivated = null;
+
+        if (array_key_exists('deactivated', $data)) {
+            $deactivated = filter_var($data['deactivated'], FILTER_VALIDATE_BOOLEAN);
+            unset($data['deactivated']);
+        }
+
         if (array_key_exists('published', $data) && filter_var($data['published'], FILTER_VALIDATE_BOOLEAN)) {
+            $data['published'] = true;
+            $data['deactivated_at'] = null;
             $data['wizard_completed_at'] = now();
             $data['wizard_step'] = $data['wizard_step'] ?? 4;
+        } elseif ($deactivated === true) {
+            $data['published'] = false;
+            $data['deactivated_at'] = $building->deactivated_at ?? now();
+        } elseif ($deactivated === false) {
+            $data['deactivated_at'] = null;
         }
 
         if (array_key_exists('price_mode', $data) && $data['price_mode'] !== $building->price_mode->value) {

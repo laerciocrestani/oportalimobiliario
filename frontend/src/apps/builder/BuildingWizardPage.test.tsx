@@ -289,7 +289,7 @@ describe('BuildingWizardPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Fotos e descritivo' })).toBeInTheDocument()
     expect(screen.getByLabelText('Descritivo')).toHaveValue('Texto inicial.')
-    expect(screen.getByRole('checkbox', { name: 'Rascunho' })).toBeChecked()
+    expect(screen.getByLabelText('Situação')).toHaveValue('draft')
     await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
 
     await waitFor(() => {
@@ -302,6 +302,7 @@ describe('BuildingWizardPage', () => {
         sun_period: null,
         amenity_ids: [],
         published: false,
+        deactivated: false,
         wizard_step: 4,
       })
       expect(screen.getByText('Lista de empreendimentos')).toBeInTheDocument()
@@ -326,7 +327,7 @@ describe('BuildingWizardPage', () => {
     renderWizard('/buildings/10/wizard')
 
     expect(await screen.findByRole('heading', { name: 'Fotos e descritivo' })).toBeInTheDocument()
-    await user.click(screen.getByRole('checkbox', { name: 'Rascunho' }))
+    await user.selectOptions(screen.getByLabelText('Situação'), 'published')
     await user.click(screen.getByRole('button', { name: 'Publicar' }))
 
     await waitFor(() => {
@@ -339,6 +340,7 @@ describe('BuildingWizardPage', () => {
         sun_period: null,
         amenity_ids: [],
         published: true,
+        deactivated: false,
         wizard_step: 4,
       })
       expect(screen.getByText('Detalhe do empreendimento')).toBeInTheDocument()
@@ -357,7 +359,7 @@ describe('BuildingWizardPage', () => {
     renderWizard('/buildings/10/wizard')
 
     expect(await screen.findByRole('heading', { name: 'Fotos e descritivo' })).toBeInTheDocument()
-    await user.click(screen.getByRole('checkbox', { name: 'Rascunho' }))
+    await user.selectOptions(screen.getByLabelText('Situação'), 'published')
     await user.click(screen.getByRole('button', { name: 'Publicar' }))
 
     expect(

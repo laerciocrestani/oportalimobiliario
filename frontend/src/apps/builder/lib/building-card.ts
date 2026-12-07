@@ -33,6 +33,29 @@ export function formatPriceRange(min: string | null, max: string | null): string
   return low === high ? low : `${low} a ${high}`
 }
 
+export type ListingStatus = 'published' | 'draft' | 'inactive'
+
+export function listingStatus(building: Pick<Building, 'published' | 'deactivated_at'>): ListingStatus {
+  if (building.deactivated_at) return 'inactive'
+  if (building.published) return 'published'
+
+  return 'draft'
+}
+
+export function listingSubmitLabel(status: ListingStatus): string {
+  if (status === 'draft') return 'Salvar rascunho'
+  if (status === 'inactive') return 'Inativar'
+
+  return 'Publicar'
+}
+
+export function listingUpdate(status: ListingStatus): { published: boolean; deactivated: boolean } {
+  return {
+    published: status === 'published',
+    deactivated: status === 'inactive',
+  }
+}
+
 export function formatBuildingAddress(building: Building): string {
   const street = [building.street, building.number].filter(Boolean).join(', ')
   const cityState = [building.city, building.state].filter(Boolean).join(' / ')

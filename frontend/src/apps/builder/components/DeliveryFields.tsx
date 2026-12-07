@@ -28,13 +28,29 @@ export function DeliveryFields({
           id={monthId}
           type="month"
           value={month}
-          onChange={(event) => onMonthChange(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value
+            onMonthChange(next)
+            if (next === '' && ready) {
+              onReadyChange(false)
+            }
+          }}
         />
         <p className="text-xs text-muted-foreground">Mês e ano. Pode ficar em branco.</p>
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <Label htmlFor={readyId}>Pronto para morar</Label>
-        <Switch id={readyId} checked={ready} onCheckedChange={onReadyChange} />
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-3">
+          <Label htmlFor={readyId}>Pronto para morar</Label>
+          <Switch
+            id={readyId}
+            checked={month !== '' && ready}
+            disabled={month === ''}
+            onCheckedChange={onReadyChange}
+          />
+        </div>
+        {month === '' ? (
+          <p className="text-xs text-muted-foreground">Informe o mês para marcar pronto para morar.</p>
+        ) : null}
       </div>
     </div>
   )

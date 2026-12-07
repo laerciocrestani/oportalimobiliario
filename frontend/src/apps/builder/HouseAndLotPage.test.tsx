@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -64,6 +64,17 @@ const structure: HouseAndLotStructure = {
       ],
     },
   ],
+}
+
+function switchInput(toggle: HTMLElement): HTMLInputElement {
+  const checkbox =
+    toggle.querySelector('input[type="checkbox"]') ?? toggle.parentElement?.querySelector('input[type="checkbox"]')
+
+  if (!(checkbox instanceof HTMLInputElement)) {
+    throw new Error('Switch sem input')
+  }
+
+  return checkbox
 }
 
 function renderHouses(path = '/buildings/new/houses') {
@@ -187,6 +198,36 @@ describe('HouseAndLotPage', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
 
     expect(screen.getByRole('button', { name: 'Quadra 01' })).toBeInTheDocument()
+  })
+
+  it('saves the delivery month from the identity step', async () => {
+    const user = userEvent.setup()
+    const updateBuilding = vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      ...building,
+      wizard_step: 1,
+      delivery_month: null,
+      ready_to_move: false,
+    })
+    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'house-1',
+      blocks: [],
+    })
+
+    renderHouses('/buildings/house-1/houses')
+
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
+    expect(screen.getByLabelText('Previsão de entrega')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Previsão de entrega'), { target: { value: '2027-06' } })
+    fireEvent.click(switchInput(screen.getByRole('switch', { name: 'Pronto para morar' })))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('house-1', expect.objectContaining({
+      form: 'house_and_lot',
+      delivery_month: '2027-06',
+      ready_to_move: true,
+    })))
   })
 
   it('keeps a locked house read-only', async () => {

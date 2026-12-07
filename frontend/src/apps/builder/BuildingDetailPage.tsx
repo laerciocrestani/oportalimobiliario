@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { DigitalMirror } from '@/apps/builder/components/DigitalMirror'
 import { TowerEditSheet } from '@/apps/builder/components/TowerEditSheet'
@@ -6,7 +6,7 @@ import { UnitCreateDialog } from '@/apps/builder/components/UnitCreateDialog'
 import { UnitDetailDrawer } from '@/apps/builder/components/UnitDetailDrawer'
 import { UnitsTable } from '@/apps/builder/components/UnitsTable'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
-import { listingStatus } from '@/apps/builder/lib/building-card'
+import { buildingEditorPath, listingStatus } from '@/apps/builder/lib/building-card'
 import { useBuilderPermissions } from '@/apps/builder/hooks/use-builder-permissions'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,16 +23,36 @@ export function BuildingDetailPage() {
   const [editingTower, setEditingTower] = useState<Tower | null>(null)
   const [unitCreateOpen, setUnitCreateOpen] = useState(false)
 
+  const loadRequest = useRef(0)
+  const loadedBuildingId = useRef<string | null>(null)
+
   const loadBuilding = useCallback(async () => {
     if (!buildingId) {
       return
     }
 
+    const request = ++loadRequest.current
+    const refreshing = loadedBuildingId.current === buildingId
+
     try {
+      const next = await builderApi.getBuilding(buildingId)
+      if (request !== loadRequest.current) {
+        return
+      }
+
+      loadedBuildingId.current = buildingId
       setError(null)
-      setBuilding(await builderApi.getBuilding(buildingId))
+      setBuilding(next)
     } catch {
-      setError('Empreendimento não encontrado.')
+      if (request !== loadRequest.current) {
+        return
+      }
+
+      setError(
+        refreshing
+          ? 'Não foi possível atualizar a ficha.'
+          : 'Empreendimento não encontrado.',
+      )
     }
   }, [buildingId])
 
@@ -131,7 +151,7 @@ export function BuildingDetailPage() {
               ) : null}
               {canManageBuildings ? (
                 <Button type="button" variant="outline" size="sm" asChild>
-                  <Link to={`/buildings/${building.id}/edit`}>Editar empreendimento</Link>
+                  <Link to={buildingEditorPath(building)}>Editar empreendimento</Link>
                 </Button>
               ) : null}
             </div>

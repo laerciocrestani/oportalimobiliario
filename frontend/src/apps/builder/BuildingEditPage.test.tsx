@@ -1,7 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BuildingEditPage } from '@/apps/builder/BuildingEditPage'
+import { HouseAndLotPage } from '@/apps/builder/HouseAndLotPage'
+import { SubdivisionPage } from '@/apps/builder/SubdivisionPage'
 import * as api from '@/lib/api'
 
 describe('BuildingEditPage', () => {
@@ -15,6 +18,7 @@ describe('BuildingEditPage', () => {
       tenant_id: 1,
       permissions: ['buildings.view', 'buildings.manage'],
     })
+    vi.spyOn(api.builderApi, 'pendingActionsCount').mockResolvedValue({ count: 0, witness_scope: false })
   })
 
   it('renders edit form and gallery with back link', async () => {
@@ -45,5 +49,79 @@ describe('BuildingEditPage', () => {
       expect(screen.getByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '1. Dados básicos' })).toBeEnabled()
     })
+  })
+
+  it('sends a subdivision edit to the subdivision wizard', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      id: 'lot-1',
+      slug: 'loteamento-das-palmeiras',
+      name: 'Loteamento das Palmeiras',
+      form: 'subdivision',
+      description: null,
+      city: 'Campinas',
+      state: 'SP',
+      published: true,
+      wizard_completed_at: '2026-12-01T00:00:00.000000Z',
+      seo_title: null,
+      seo_description: null,
+      wizard_step: 1,
+    })
+    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue({
+      building_id: 'lot-1',
+      blocks: [],
+    })
+    vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([])
+
+    render(
+      <MemoryRouter initialEntries={['/buildings/lot-1/edit']}>
+        <Routes>
+          <Route path="/buildings/:buildingId/edit" element={<BuildingEditPage />} />
+          <Route path="/buildings/:buildingId/subdivision" element={<SubdivisionPage />} />
+          <Route path="/buildings/:buildingId/houses" element={<HouseAndLotPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Editar Loteamento das Palmeiras' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
+    expect(screen.getByLabelText('Previsão de entrega')).toBeInTheDocument()
+  })
+
+  it('sends a house-and-lot edit to the houses wizard', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      id: 'house-1',
+      slug: 'casas-do-parque',
+      name: 'Casas do Parque',
+      form: 'house_and_lot',
+      description: null,
+      city: 'Campinas',
+      state: 'SP',
+      published: true,
+      wizard_completed_at: '2026-12-01T00:00:00.000000Z',
+      seo_title: null,
+      seo_description: null,
+      wizard_step: 1,
+    })
+    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'house-1',
+      blocks: [],
+    })
+    vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([])
+
+    render(
+      <MemoryRouter initialEntries={['/buildings/house-1/edit']}>
+        <Routes>
+          <Route path="/buildings/:buildingId/edit" element={<BuildingEditPage />} />
+          <Route path="/buildings/:buildingId/subdivision" element={<SubdivisionPage />} />
+          <Route path="/buildings/:buildingId/houses" element={<HouseAndLotPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Editar Casas do Parque' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
+    expect(screen.getByLabelText('Previsão de entrega')).toBeInTheDocument()
   })
 })

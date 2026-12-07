@@ -15,7 +15,7 @@ import { BuildingWizardSteps } from '@/apps/builder/components/BuildingWizardSte
 import { WizardPublishStep } from '@/apps/builder/components/WizardPublishStep'
 import { WizardReviewStep } from '@/apps/builder/components/WizardReviewStep'
 import { WizardStructureStep } from '@/apps/builder/components/WizardStructureStep'
-import { listingStatus, listingSubmitLabel, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
+import { buildingEditorPath, listingStatus, listingSubmitLabel, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { defaultsFromBuilding, defaultsUpdatePayload, identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import { emptyBuildingDefaults } from '@/apps/builder/lib/unit-spec'
 import {
@@ -127,6 +127,11 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
       .getBuilding(buildingId)
       .then((building) => {
         if (cancelled) {
+          return
+        }
+
+        if (building.form === 'subdivision' || building.form === 'house_and_lot') {
+          navigate(buildingEditorPath(building), { replace: true })
           return
         }
 

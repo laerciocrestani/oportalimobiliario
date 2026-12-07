@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BuildingEditForm } from '@/apps/builder/components/BuildingEditForm'
@@ -55,7 +55,6 @@ describe('BuildingEditForm', () => {
     expect(screen.getByLabelText('CEP *')).toHaveValue('01310-100')
     expect(screen.getByLabelText('Logradouro *')).toHaveValue('Avenida Paulista')
     expect(screen.getByText('Padrão do empreendimento')).toBeInTheDocument()
-    expect(screen.queryByLabelText('Previsão de entrega')).not.toBeInTheDocument()
 
     await waitFor(() => {
       expect(screen.getByLabelText('Piscina')).toBeChecked()
@@ -77,34 +76,6 @@ describe('BuildingEditForm', () => {
       }),
     )
     expect(onSaved).toHaveBeenCalledWith(updated)
-  })
-
-  it('saves the delivery month of a subdivision', async () => {
-    const user = userEvent.setup()
-    const onSaved = vi.fn()
-    const lot = { ...building, form: 'subdivision' as const, delivery_month: null, ready_to_move: false }
-
-    vi.mocked(builderApi.updateBuilding).mockClear()
-    vi.mocked(builderApi.updateBuilding).mockResolvedValue({
-      ...lot,
-      delivery_month: '2027-12',
-      ready_to_move: false,
-      delivery_label: 'entrega dez/2027',
-    })
-
-    render(<BuildingEditForm building={lot} onSaved={onSaved} />)
-
-    expect(screen.getByRole('switch', { name: 'Pronto para morar' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Previsão de entrega'), { target: { value: '2027-12' } })
-    await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
-
-    expect(builderApi.updateBuilding).toHaveBeenCalledWith(
-      1,
-      expect.objectContaining({
-        delivery_month: '2027-12',
-        ready_to_move: false,
-      }),
-    )
   })
 
   it('fills address from CEP lookup', async () => {

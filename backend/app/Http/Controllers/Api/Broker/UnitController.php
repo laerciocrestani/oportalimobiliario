@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api\Broker;
 
 use App\Http\Controllers\Controller;
+use App\Models\Building;
 use App\Models\BuildingAccess;
 use App\Models\Unit;
 use App\Models\UnitAccess;
 use App\Services\BrokerAccessService;
-use App\Models\Building;
 use App\Support\BrokerUnitSerializer;
 use App\Support\BuildingCoverImage;
 use App\Support\BuildingDelivery;

@@ -13,7 +13,7 @@ use App\Support\DeliverySchedule;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Collection;
 
 class TowerController extends Controller
 {
@@ -118,10 +118,10 @@ class TowerController extends Controller
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, int>  $towerIds
-     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<string, int>>
+     * @param  Collection<int, int>  $towerIds
+     * @return Collection<int, Collection<string, int>>
      */
-    private function summariesForTowers(\Illuminate\Support\Collection $towerIds): \Illuminate\Support\Collection
+    private function summariesForTowers(Collection $towerIds): Collection
     {
         if ($towerIds->isEmpty()) {
             return collect();

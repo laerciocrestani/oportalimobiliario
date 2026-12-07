@@ -6,8 +6,8 @@ use App\Enums\BlockNaming;
 use App\Enums\BuildingCategory;
 use App\Enums\BuildingForm;
 use App\Enums\CeilingType;
-use App\Enums\FloorKind;
 use App\Enums\FlooringType;
+use App\Enums\FloorKind;
 use App\Enums\OpeningType;
 use App\Enums\PriceMode;
 use App\Enums\SolarPosition;
@@ -261,7 +261,7 @@ class BuildingController extends Controller
             'towers.floors' => fn ($query) => $query->orderBy('number'),
             'towers.floors.stockLinks.garageFloor:id,number',
             'towers.units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
-            'units.tower:id,name,building_id',
+            'units.tower:id,name,building_id,delivery_month,ready_to_move',
             'units.block:id,name,sort_order',
             'units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             ...AmenityPresentation::buildingEagerLoad(),

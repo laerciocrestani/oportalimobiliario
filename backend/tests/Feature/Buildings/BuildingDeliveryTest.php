@@ -4,6 +4,7 @@ use App\Enums\BuildingForm;
 use App\Models\Building;
 use App\Models\Tenant;
 use App\Models\Tower;
+use App\Models\Unit;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 
@@ -155,4 +156,27 @@ it('does not let a broker change the delivery', function () {
     $this->patchJson("/api/builder/buildings/{$building->id}", [
         'delivery_month' => '2027-06',
     ])->assertForbidden();
+});
+
+it('keeps the tower delivery phrase on the unit tower', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create();
+    $tower = Tower::factory()->for($tenant)->for($building)->create([
+        'delivery_month' => '2027-12',
+        'ready_to_move' => false,
+    ]);
+    Unit::factory()->for($tenant)->for($building)->for($tower)->create();
+
+    Sanctum::actingAs($user);
+
+    $this->getJson("/api/builder/buildings/{$building->id}")
+        ->assertOk()
+        ->assertJsonPath('units.0.tower.delivery_label', 'entrega dez/2027')
+        ->assertJsonPath('units.0.tower.delivery_month', '2027-12');
+
+    $this->getJson("/api/builder/buildings/{$building->id}/units")
+        ->assertOk()
+        ->assertJsonPath('0.tower.delivery_label', 'entrega dez/2027')
+        ->assertJsonPath('0.tower.delivery_month', '2027-12');
 });

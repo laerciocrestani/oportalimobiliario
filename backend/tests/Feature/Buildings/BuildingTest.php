@@ -272,6 +272,22 @@ it('creates building for builder', function () {
     assertUserActivity($user, UserActivityAction::BuildingCreated, 'New Building');
 });
 
+it('stores a deactivated building with deactivated_at', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+
+    Sanctum::actingAs($user);
+
+    $this->postJson('/api/builder/buildings', [
+        'name' => 'Empreendimento encerrado',
+        'deactivated' => true,
+    ])->assertCreated()
+        ->assertJsonPath('published', false)
+        ->assertJsonPath('deactivated_at', fn ($value) => is_string($value));
+
+    expect(Building::query()->where('name', 'Empreendimento encerrado')->first()?->deactivated_at)->not->toBeNull();
+});
+
 it('creates building with address as unpublished wizard draft', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();

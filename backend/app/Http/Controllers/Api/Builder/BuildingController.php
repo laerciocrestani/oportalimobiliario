@@ -230,7 +230,7 @@ class BuildingController extends Controller
             ...$amenities->rules(),
         ]));
         $amenityIds = $this->pullAmenityIds($data);
-        $this->guardBuildingDelivery($this->resolvedForm(null, $data), $data);
+        $this->guardBuildingDelivery(null, $this->resolvedForm(null, $data), $data);
 
         $data['slug'] = $data['slug'] ?? BuildingSlug::generateUnique($data['name']);
         $data['published'] = $data['published'] ?? false;
@@ -261,7 +261,7 @@ class BuildingController extends Controller
             'towers.floors' => fn ($query) => $query->orderBy('number'),
             'towers.floors.stockLinks.garageFloor:id,number',
             'towers.units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
-            'units.tower:id,name,building_id,delivery_month,ready_to_move',
+            'units.tower:id,name,building_id',
             'units.block:id,name,sort_order',
             'units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             ...AmenityPresentation::buildingEagerLoad(),
@@ -274,6 +274,7 @@ class BuildingController extends Controller
             $tower->setAttribute('units_summary', $tower->computeUnitsSummary());
         });
         $delivery->attach($building);
+        $delivery->attachTowers($building->towers);
 
         return response()->json(AmenityPresentation::decorateBuilding($building));
     }
@@ -326,7 +327,7 @@ class BuildingController extends Controller
             ...$amenities->rules(),
         ]));
         $amenityIds = $this->pullAmenityIds($data);
-        $this->guardBuildingDelivery($this->resolvedForm($building, $data), $data);
+        $this->guardBuildingDelivery($building, $this->resolvedForm($building, $data), $data);
 
         $data = $this->applyDeactivated($data, $building);
 
@@ -406,19 +407,22 @@ class BuildingController extends Controller
     /**
      * @param  array<string, mixed>  $data
      */
-    private function guardBuildingDelivery(BuildingForm $form, array $data): void
+    private function guardBuildingDelivery(?Building $building, BuildingForm $form, array &$data): void
     {
         if ($form !== BuildingForm::Vertical) {
             return;
         }
 
-        if (! array_key_exists('delivery_month', $data) && ! array_key_exists('ready_to_move', $data)) {
-            return;
+        if (array_key_exists('delivery_month', $data) || array_key_exists('ready_to_move', $data)) {
+            throw ValidationException::withMessages([
+                'delivery_month' => 'No edifício, a data de entrega fica em cada torre.',
+            ]);
         }
 
-        throw ValidationException::withMessages([
-            'delivery_month' => 'No edifício, a data de entrega fica em cada torre.',
-        ]);
+        if ($building !== null && $building->form !== BuildingForm::Vertical) {
+            $data['delivery_month'] = null;
+            $data['ready_to_move'] = false;
+        }
     }
 
     private function assertCategoryCanChange(Building $building, BuildingCategory $target): void

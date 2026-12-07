@@ -47,7 +47,7 @@ const meta = cheapest ? cardMeta(cheapest) : null
         )
       }
       {place && <p class="modelo-card__place">{place}</p>}
-      {building.delivery_label && <p class="modelo-card__place">{building.delivery_label}</p>}
+      {building.delivery_label && <p class="modelo-card__delivery">{building.delivery_label}</p>}
       {building.description?.trim() && <p class="modelo-card__text">{building.description}</p>}
       {
         price != null ? (

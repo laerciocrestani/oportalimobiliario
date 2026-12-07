@@ -43,7 +43,7 @@ class UnitController extends Controller
 
         $units = $building->units()
             ->with([
-                'tower:id,name,delivery_month,ready_to_move',
+                'tower:id,name',
                 'amenities' => fn ($query) => $query->orderBy('name'),
             ])
             ->orderByDesc('floor')
@@ -263,7 +263,7 @@ class UnitController extends Controller
     private function presentUnit(Unit $unit, Building $building): Unit
     {
         $fresh = $unit->fresh()?->load([
-            'tower:id,name,delivery_month,ready_to_move',
+            'tower:id,name',
             'amenities' => fn ($query) => $query->orderBy('name'),
         ]) ?? $unit;
 

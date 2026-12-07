@@ -139,7 +139,7 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
         setDescription(building.description ?? '')
         setDefaults(defaultsFromBuilding(building))
         setStatus(listingStatus(building))
-        setUpdatingExisting(building.published)
+        setUpdatingExisting(Boolean(building.wizard_completed_at) || building.published)
 
         const fromState = (location.state as WizardLocationState | null)?.step
         const nextStep = resumeWizardUiStep(building.wizard_step, fromState)

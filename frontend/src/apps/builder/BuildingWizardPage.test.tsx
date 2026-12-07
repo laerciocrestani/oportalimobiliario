@@ -57,6 +57,18 @@ describe('BuildingWizardPage', () => {
     vi.spyOn(api.builderApi, 'listAmenities').mockResolvedValue([])
   })
 
+  it('treats a completed unpublished building as an existing edit', async () => {
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(draftBuilding({
+      published: false,
+      wizard_completed_at: '2026-12-01T10:00:00Z',
+    }))
+
+    renderWizard('/buildings/10/wizard')
+
+    expect(await screen.findByRole('heading', { name: 'Editar Residencial Aurora' })).toBeInTheDocument()
+    expect(screen.queryByText('Rascunho')).not.toBeInTheDocument()
+  })
+
   it('shows four wizard steps', async () => {
     renderWizard()
 

@@ -26,6 +26,7 @@ use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
 use App\Support\AmenityPresentation;
 use App\Support\BuildingCoverImage;
+use App\Support\BuildingListCard;
 use App\Support\BuildingSlug;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
@@ -84,6 +85,7 @@ class BuildingController extends Controller
             'solar_position' => ['nullable', Rule::enum(SolarPosition::class)],
             'sun_period' => ['nullable', Rule::enum(SunPeriod::class)],
             'published' => ['sometimes', 'boolean'],
+            'deactivated' => ['sometimes', 'boolean'],
             'price_mode' => ['sometimes', Rule::enum(PriceMode::class)],
             'block_naming' => ['sometimes', Rule::enum(BlockNaming::class)],
             'wizard_step' => ['sometimes', 'integer', 'min:1', 'max:4'],
@@ -108,6 +110,32 @@ class BuildingController extends Controller
         if ($merge !== []) {
             $request->merge($merge);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applyDeactivated(array $data, ?Building $building = null): array
+    {
+        $deactivated = null;
+
+        if (array_key_exists('deactivated', $data)) {
+            $deactivated = filter_var($data['deactivated'], FILTER_VALIDATE_BOOLEAN);
+            unset($data['deactivated']);
+        }
+
+        if (array_key_exists('published', $data) && filter_var($data['published'], FILTER_VALIDATE_BOOLEAN)) {
+            $data['published'] = true;
+            $data['deactivated_at'] = null;
+        } elseif ($deactivated === true) {
+            $data['published'] = false;
+            $data['deactivated_at'] = $building?->deactivated_at ?? now();
+        } elseif ($deactivated === false) {
+            $data['deactivated_at'] = null;
+        }
+
+        return $data;
     }
 
     /**
@@ -144,23 +172,33 @@ class BuildingController extends Controller
         return $ids;
     }
 
-    public function index(): JsonResponse
+    public function index(Request $request, BuildingListCard $listCard): JsonResponse
     {
         $this->authorize('viewAny', Building::class);
 
+        $listingStatus = $request->validate([
+            'listing_status' => ['sometimes', 'string', 'in:published,draft,inactive'],
+        ])['listing_status'] ?? null;
+
         $buildings = Building::query()
+            ->when($listingStatus === 'published', fn ($query) => $query->where('published', true)->whereNull('deactivated_at'))
+            ->when($listingStatus === 'draft', fn ($query) => $query->where('published', false)->whereNull('deactivated_at'))
+            ->when($listingStatus === 'inactive', fn ($query) => $query->whereNotNull('deactivated_at'))
             ->with([
                 'coverMedia',
                 'amenities' => fn ($query) => $query->orderBy('name'),
             ])
+            ->withCount(['towers', 'blocks'])
             ->orderBy('name')
             ->get();
 
         $summaries = $this->summariesForBuildings($buildings->pluck('id'));
+        $cards = $listCard->forBuildings($buildings);
 
-        $buildings->each(function (Building $building) use ($summaries): void {
+        $buildings->each(function (Building $building) use ($summaries, $cards): void {
             $counts = $summaries->get($building->id, collect());
             $building->setAttribute('units_summary', UnitsSummary::fromCounts($counts));
+            $building->setAttribute('list_card', $cards->get($building->id));
             $building->setAttribute(
                 'cover_image',
                 BuildingCoverImage::serialize(
@@ -189,6 +227,7 @@ class BuildingController extends Controller
         $data['slug'] = $data['slug'] ?? BuildingSlug::generateUnique($data['name']);
         $data['published'] = $data['published'] ?? false;
         $data['wizard_step'] = $data['wizard_step'] ?? 1;
+        $data = $this->applyDeactivated($data);
 
         $building = Building::query()->create($data);
 
@@ -214,6 +253,7 @@ class BuildingController extends Controller
             'towers.floors.stockLinks.garageFloor:id,number',
             'towers.units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             'units.tower:id,name,building_id',
+            'units.block:id,name,sort_order',
             'units' => fn ($query) => $query->with(['reservation', 'garageAssignments.garageUnit:id,code'])->orderByDesc('floor')->orderBy('code'),
             ...AmenityPresentation::buildingEagerLoad(),
         ]);
@@ -277,7 +317,9 @@ class BuildingController extends Controller
         ]));
         $amenityIds = $this->pullAmenityIds($data);
 
-        if (array_key_exists('published', $data) && filter_var($data['published'], FILTER_VALIDATE_BOOLEAN)) {
+        $data = $this->applyDeactivated($data, $building);
+
+        if (array_key_exists('published', $data) && $data['published'] === true) {
             $data['wizard_completed_at'] = now();
             $data['wizard_step'] = $data['wizard_step'] ?? 4;
         }

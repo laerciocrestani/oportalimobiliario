@@ -35,11 +35,11 @@ export function WizardPublishStep() {
         <BuildingWizardMediaStep
           buildingId={state.buildingId}
           description={state.description}
-          isDraft={state.isDraft}
+          status={state.listingStatus}
           generating={state.generatingDescription}
           generateHint={state.generateHint}
           onDescriptionChange={actions.setDescription}
-          onDraftChange={actions.setIsDraft}
+          onStatusChange={actions.setListingStatus}
           onGenerate={() => void actions.generateDescription()}
         />
       ) : null}

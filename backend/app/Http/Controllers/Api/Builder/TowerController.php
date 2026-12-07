@@ -9,6 +9,7 @@ use App\Models\Tower;
 use App\Models\Unit;
 use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
+use App\Support\DeliverySchedule;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,9 +45,11 @@ class TowerController extends Controller
         $this->authorize('create', Tower::class);
         app(BuildingFormGuard::class)->assertVerticalStructure($building);
 
+        DeliverySchedule::prepare($request);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
+            ...DeliverySchedule::rules(),
         ]);
 
         $tower = $building->towers()->create($data);
@@ -77,9 +80,11 @@ class TowerController extends Controller
         $this->ensureTowerBelongsToBuilding($building, $tower);
         $this->authorize('update', $tower);
 
+        DeliverySchedule::prepare($request);
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
+            ...DeliverySchedule::rules(),
         ]);
 
         $oldValues = $tower->only(array_keys($data));

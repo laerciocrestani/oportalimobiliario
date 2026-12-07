@@ -342,6 +342,15 @@ paths:
                 description:
                   type: string
                   nullable: true
+                delivery_month:
+                  type: string
+                  nullable: true
+                  pattern: '^\\d{4}-(0[1-9]|1[0-2])$'
+                  example: '2027-12'
+                  description: Month of delivery. Refused on a vertical building; that date belongs on each tower.
+                ready_to_move:
+                  type: boolean
+                  description: When true, showcases phrase the month as delivered. Refused on a vertical building.
                 seo_title:
                   type: string
                   nullable: true
@@ -532,6 +541,15 @@ paths:
                 description:
                   type: string
                   nullable: true
+                delivery_month:
+                  type: string
+                  nullable: true
+                  pattern: '^\\d{4}-(0[1-9]|1[0-2])$'
+                  example: '2027-12'
+                  description: Month of delivery. Refused on a vertical building; that date belongs on each tower.
+                ready_to_move:
+                  type: boolean
+                  description: When true, showcases phrase the month as delivered. Refused on a vertical building.
                 seo_title:
                   type: string
                   nullable: true
@@ -1165,6 +1183,23 @@ paths:
       summary: Update tower
       security:
         - bearerAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                sort_order:
+                  type: integer
+                delivery_month:
+                  type: string
+                  nullable: true
+                  pattern: '^\\d{4}-(0[1-9]|1[0-2])$'
+                  example: '2027-12'
+                ready_to_move:
+                  type: boolean
       responses:
         '200':
           description: Updated
@@ -4631,6 +4666,11 @@ components:
           $ref: '#/components/schemas/CoverImage'
         builder:
           $ref: '#/components/schemas/PublicBuilder'
+        delivery_label:
+          type: string
+          nullable: true
+          example: entrega jun/2027 a dez/2028
+          description: Showcase phrase. Null when no month is set.
     PublicBrokerAccessRequest:
       type: object
       properties:
@@ -4912,6 +4952,17 @@ components:
         seo_description:
           type: string
           nullable: true
+        delivery_month:
+          type: string
+          nullable: true
+          example: '2027-06'
+          description: Set on subdivision and house-and-lot buildings. Null on a vertical building.
+        ready_to_move:
+          type: boolean
+        delivery_label:
+          type: string
+          nullable: true
+          example: entregue em mar/2026 · entrega dez/2028
         amenities:
           type: array
           items:
@@ -5191,6 +5242,16 @@ components:
           type: [integer, 'null']
         sort_order:
           type: integer
+        delivery_month:
+          type: string
+          nullable: true
+          example: '2027-12'
+        ready_to_move:
+          type: boolean
+        delivery_label:
+          type: string
+          nullable: true
+          example: entrega dez/2027
         floors:
           type: array
           items:

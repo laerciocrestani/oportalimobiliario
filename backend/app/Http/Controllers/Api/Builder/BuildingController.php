@@ -26,7 +26,9 @@ use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
 use App\Support\AmenityPresentation;
 use App\Support\BuildingCoverImage;
+use App\Support\BuildingDelivery;
 use App\Support\BuildingSlug;
+use App\Support\DeliverySchedule;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,6 +91,7 @@ class BuildingController extends Controller
             'wizard_step' => ['sometimes', 'integer', 'min:1', 'max:4'],
             'seo_title' => ['nullable', 'string', 'max:255'],
             'seo_description' => ['nullable', 'string', 'max:500'],
+            ...DeliverySchedule::rules(),
         ];
     }
 
@@ -104,6 +107,8 @@ class BuildingController extends Controller
         if ($request->exists('state') && is_string($request->input('state'))) {
             $merge['state'] = strtoupper($request->input('state')) ?: null;
         }
+
+        DeliverySchedule::prepare($request);
 
         if ($merge !== []) {
             $request->merge($merge);
@@ -144,7 +149,7 @@ class BuildingController extends Controller
         return $ids;
     }
 
-    public function index(): JsonResponse
+    public function index(BuildingDelivery $delivery): JsonResponse
     {
         $this->authorize('viewAny', Building::class);
 
@@ -157,10 +162,12 @@ class BuildingController extends Controller
             ->get();
 
         $summaries = $this->summariesForBuildings($buildings->pluck('id'));
+        $labels = $delivery->labelsFor($buildings);
 
-        $buildings->each(function (Building $building) use ($summaries): void {
+        $buildings->each(function (Building $building) use ($summaries, $labels): void {
             $counts = $summaries->get($building->id, collect());
             $building->setAttribute('units_summary', UnitsSummary::fromCounts($counts));
+            $building->setAttribute('delivery_label', $labels->get($building->id));
             $building->setAttribute(
                 'cover_image',
                 BuildingCoverImage::serialize(
@@ -175,7 +182,7 @@ class BuildingController extends Controller
         return response()->json($buildings);
     }
 
-    public function store(Request $request, AmenityAssignmentService $amenities): JsonResponse
+    public function store(Request $request, AmenityAssignmentService $amenities, BuildingDelivery $delivery): JsonResponse
     {
         $this->authorize('create', Building::class);
 
@@ -185,6 +192,7 @@ class BuildingController extends Controller
             ...$amenities->rules(),
         ]));
         $amenityIds = $this->pullAmenityIds($data);
+        $this->guardBuildingDelivery($this->resolvedForm(null, $data), $data);
 
         $data['slug'] = $data['slug'] ?? BuildingSlug::generateUnique($data['name']);
         $data['published'] = $data['published'] ?? false;
@@ -198,13 +206,14 @@ class BuildingController extends Controller
 
         $fresh = AmenityPresentation::decorateBuilding($building->fresh(['amenities']) ?? $building);
         $fresh->setAttribute('units_summary', UnitsSummary::empty());
+        $delivery->attach($fresh);
 
         $this->activityCatalog->recordBuildingCreated($request->user(), $fresh);
 
         return response()->json($fresh, 201);
     }
 
-    public function show(Building $building): JsonResponse
+    public function show(Building $building, BuildingDelivery $delivery): JsonResponse
     {
         $this->authorize('view', $building);
 
@@ -224,6 +233,7 @@ class BuildingController extends Controller
         $building->towers->each(function (Tower $tower): void {
             $tower->setAttribute('units_summary', $tower->computeUnitsSummary());
         });
+        $delivery->attach($building);
 
         return response()->json(AmenityPresentation::decorateBuilding($building));
     }
@@ -266,7 +276,7 @@ class BuildingController extends Controller
         $unit->unsetRelation('garageAssignments');
     }
 
-    public function update(Request $request, Building $building, AmenityAssignmentService $amenities): JsonResponse
+    public function update(Request $request, Building $building, AmenityAssignmentService $amenities, BuildingDelivery $delivery): JsonResponse
     {
         $this->authorize('update', $building);
 
@@ -276,6 +286,7 @@ class BuildingController extends Controller
             ...$amenities->rules(),
         ]));
         $amenityIds = $this->pullAmenityIds($data);
+        $this->guardBuildingDelivery($this->resolvedForm($building, $data), $data);
 
         if (array_key_exists('published', $data) && filter_var($data['published'], FILTER_VALIDATE_BOOLEAN)) {
             $data['wizard_completed_at'] = now();
@@ -328,11 +339,44 @@ class BuildingController extends Controller
             $this->activityCatalog->recordBuildingUpdated($actor, $building, $oldValues, $data);
         }
 
-        return response()->json(
-            AmenityPresentation::decorateBuilding(
-                $building->fresh(['amenities']) ?? $building,
-            ),
+        $fresh = AmenityPresentation::decorateBuilding(
+            $building->fresh(['amenities']) ?? $building,
         );
+        $delivery->attach($fresh);
+
+        return response()->json($fresh);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function resolvedForm(?Building $building, array $data): BuildingForm
+    {
+        if (! array_key_exists('form', $data)) {
+            return $building?->form ?? BuildingForm::Vertical;
+        }
+
+        return $data['form'] instanceof BuildingForm
+            ? $data['form']
+            : BuildingForm::from((string) $data['form']);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function guardBuildingDelivery(BuildingForm $form, array $data): void
+    {
+        if ($form !== BuildingForm::Vertical) {
+            return;
+        }
+
+        if (! array_key_exists('delivery_month', $data) && ! array_key_exists('ready_to_move', $data)) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'delivery_month' => 'No edifício, a data de entrega fica em cada torre.',
+        ]);
     }
 
     private function assertCategoryCanChange(Building $building, BuildingCategory $target): void

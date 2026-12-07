@@ -41,6 +41,11 @@ const saleUnits = (building.units ?? []).filter(isSaleUnit)
           <p class="building-detail__location">{formatLocation(building.city, building.state)}</p>
         )
       }
+      {
+        building.delivery_label && (
+          <p class="building-detail__location">{building.delivery_label}</p>
+        )
+      }
     </header>
 
     {

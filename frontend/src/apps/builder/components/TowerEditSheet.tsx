@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
+import { DeliveryFields } from '@/apps/builder/components/DeliveryFields'
 import { builderApi, type Tower } from '@/lib/api'
 
 type TowerEditSheetProps = {
@@ -23,12 +24,16 @@ type TowerEditSheetProps = {
 type FormState = {
   name: string
   sort_order: string
+  delivery_month: string
+  ready_to_move: boolean
 }
 
 function toFormState(tower: Tower | null): FormState {
   return {
     name: tower?.name ?? '',
     sort_order: tower?.sort_order != null ? String(tower.sort_order) : '0',
+    delivery_month: tower?.delivery_month ?? '',
+    ready_to_move: tower?.ready_to_move ?? false,
   }
 }
 
@@ -59,6 +64,8 @@ export function TowerEditSheet({
     const payload = {
       name: form.name,
       sort_order: Number(form.sort_order) || 0,
+      delivery_month: form.delivery_month || null,
+      ready_to_move: form.ready_to_move,
     }
 
     try {
@@ -96,6 +103,14 @@ export function TowerEditSheet({
               required
             />
           </div>
+
+          <DeliveryFields
+            idPrefix="tower"
+            month={form.delivery_month}
+            ready={form.ready_to_move}
+            onMonthChange={(delivery_month) => setForm({ ...form, delivery_month })}
+            onReadyChange={(ready_to_move) => setForm({ ...form, ready_to_move })}
+          />
 
           <div className="space-y-2">
             <Label htmlFor="tower-sort-order">Ordem de exibição</Label>

@@ -75,6 +75,7 @@ export function BuildingDetailPage() {
           : [...towers, saved].toSorted((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
       }
     })
+    void loadBuilding()
   }
 
   function openTowerEdit(tower: Tower | null) {
@@ -115,6 +116,9 @@ export function BuildingDetailPage() {
                     : 'Residencial'}
               </Badge>
               <Badge variant="outline">{building.price_mode === 'fixed' ? 'Valor fixo' : 'INCC'}</Badge>
+              {building.delivery_label ? (
+                <p className="text-sm text-muted-foreground">{building.delivery_label}</p>
+              ) : null}
               {building.units_summary ? (
                 <p className="text-sm text-muted-foreground">
                   {building.units_summary.total} unidades
@@ -167,6 +171,7 @@ export function BuildingDetailPage() {
                       <thead className="border-b bg-muted/40 text-left">
                         <tr>
                           <th className="px-4 py-3 font-medium">Nome</th>
+                          <th className="px-4 py-3 font-medium">Entrega</th>
                           <th className="px-4 py-3 font-medium">Ordem</th>
                           <th className="px-4 py-3 font-medium">Unidades</th>
                           <th className="px-4 py-3 font-medium">Ações</th>
@@ -176,6 +181,7 @@ export function BuildingDetailPage() {
                         {(building.towers ?? []).map((tower) => (
                           <tr key={tower.id} className="border-b last:border-b-0">
                             <td className="px-4 py-3 font-medium">{tower.name}</td>
+                            <td className="px-4 py-3">{tower.delivery_label ?? '—'}</td>
                             <td className="px-4 py-3">{tower.sort_order}</td>
                             <td className="px-4 py-3">{tower.units_summary?.total ?? 0}</td>
                             <td className="px-4 py-3">

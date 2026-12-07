@@ -9,6 +9,7 @@ import {
 } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizardMediaStep'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
+import { DeliveryFields } from '@/apps/builder/components/DeliveryFields'
 import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
 import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
@@ -366,6 +367,8 @@ export function HouseAndLotPage() {
   const location = useLocation()
   const fromState = (location.state as WizardLocationState | null)?.step
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
+  const [deliveryMonth, setDeliveryMonth] = useState('')
+  const [readyToMove, setReadyToMove] = useState(false)
   const [blockNaming, setBlockNaming] = useState<BlockNaming>('letters')
   const [clipboard, setClipboard] = useState<Pick<LotDraft, 'areaM2' | 'frontageM' | 'rearM' | 'leftSideM' | 'rightSideM' | 'corner' | 'price' | 'house'> | null>(null)
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
@@ -403,6 +406,8 @@ export function HouseAndLotPage() {
         }
 
         setForm(identityFromBuilding(building))
+        setDeliveryMonth(building.delivery_month ?? '')
+        setReadyToMove(building.ready_to_move ?? false)
         setBlockNaming(building.block_naming === 'numbers' ? 'numbers' : 'letters')
         setDescription(building.description ?? '')
         setStatus(listingStatus(building))
@@ -637,6 +642,8 @@ export function HouseAndLotPage() {
       ...identityUpdatePayload(form),
       form: 'house_and_lot' as const,
       block_naming: blockNaming,
+      delivery_month: deliveryMonth || null,
+      ready_to_move: readyToMove,
       published: false,
       wizard_step: 1,
     }
@@ -803,19 +810,28 @@ export function HouseAndLotPage() {
           onSubmit={(event) => void submit(event)}
         >
           {currentStep === 1 ? (
-            <BuildingWizardIdentityStep
-              form={form}
-              onChange={setForm}
-              onLookupCep={() => void lookupCep()}
-              lookingUpCep={lookingUpCep}
-              cepHint={cepHint}
-              priceModeLocked={priceModeLocked}
-              heading="Comece pelos geminados"
-              subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
-              priceLegend="Valor dos lotes"
-              guide={housesGuide}
-              blockNaming={{ value: blockNaming, onChange: chooseBlockNaming }}
-            />
+            <>
+              <BuildingWizardIdentityStep
+                form={form}
+                onChange={setForm}
+                onLookupCep={() => void lookupCep()}
+                lookingUpCep={lookingUpCep}
+                cepHint={cepHint}
+                priceModeLocked={priceModeLocked}
+                heading="Comece pelos geminados"
+                subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
+                priceLegend="Valor dos lotes"
+                guide={housesGuide}
+                blockNaming={{ value: blockNaming, onChange: chooseBlockNaming }}
+              />
+              <DeliveryFields
+                idPrefix="houses"
+                month={deliveryMonth}
+                ready={readyToMove}
+                onMonthChange={setDeliveryMonth}
+                onReadyChange={setReadyToMove}
+              />
+            </>
           ) : null}
 
           {currentStep === 2 ? (

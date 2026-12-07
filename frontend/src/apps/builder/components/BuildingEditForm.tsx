@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { BuildingDefaultsCard } from '@/apps/builder/components/BuildingDefaultsCard'
-import { DeliveryFields } from '@/apps/builder/components/DeliveryFields'
 import {
   BuildingWizardIdentityStep,
   type BuildingIdentityForm,
@@ -48,9 +47,6 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
   const [amenities, setAmenities] = useState<Amenity[]>([])
   const [lookingUpCep, setLookingUpCep] = useState(false)
   const [cepHint, setCepHint] = useState<string | null>(null)
-  const showDelivery = (building.form ?? 'vertical') !== 'vertical'
-  const [deliveryMonth, setDeliveryMonth] = useState(building.delivery_month ?? '')
-  const [readyToMove, setReadyToMove] = useState(building.ready_to_move ?? false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -59,8 +55,6 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
     setIdentity(identityFromBuilding(building))
     setDefaults(defaultsFromBuilding(building))
     setMeta(metaFromBuilding(building))
-    setDeliveryMonth(building.delivery_month ?? '')
-    setReadyToMove(building.ready_to_move ?? false)
   }, [building])
 
   useEffect(() => {
@@ -128,12 +122,6 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
         slug: meta.slug || null,
         published: meta.status === 'published',
         deactivated: meta.status === 'inactive',
-        ...(showDelivery
-          ? {
-              delivery_month: deliveryMonth || null,
-              ready_to_move: readyToMove,
-            }
-          : {}),
         seo_title: meta.seo_title || null,
         seo_description: meta.seo_description || null,
       })
@@ -173,16 +161,6 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
           onChange={(e) => setMeta({ ...meta, description: e.target.value })}
         />
       </div>
-
-      {showDelivery ? (
-        <DeliveryFields
-          idPrefix="building"
-          month={deliveryMonth}
-          ready={readyToMove}
-          onMonthChange={setDeliveryMonth}
-          onReadyChange={setReadyToMove}
-        />
-      ) : null}
 
       <BuildingDefaultsCard defaults={defaults} amenities={amenities} onChange={setDefaults} />
 

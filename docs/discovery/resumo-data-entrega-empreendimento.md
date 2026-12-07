@@ -90,6 +90,3 @@ O mostruário precisa mostrar essa previsão e, quando a construtora marcar o ma
 ## Lacunas / decisões pendentes
 
 - Nenhuma decisão de produto em aberto. As premissas acima estão aceitas até correção deste resumo.
-
----
-**Aguardando sua confirmação antes de iniciar arquitetura ou implementação.**

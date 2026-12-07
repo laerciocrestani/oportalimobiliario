@@ -4,11 +4,9 @@ namespace App\Models;
 
 use App\Casts\MonthCast;
 use App\Models\Concerns\ComputesUnitsSummary;
-use App\Support\DeliverySchedule;
 use App\Tenancy\Concerns\BelongsToTenant;
 use Database\Factories\TowerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,10 +28,6 @@ class Tower extends Model
     /** @use HasFactory<TowerFactory> */
     use BelongsToTenant, ComputesUnitsSummary, HasFactory, HasUuids;
 
-    protected $appends = [
-        'delivery_label',
-    ];
-
     protected $attributes = [
         'sort_order' => 0,
         'floors_count' => 0,
@@ -49,19 +43,6 @@ class Tower extends Model
             'delivery_month' => MonthCast::class,
             'ready_to_move' => 'boolean',
         ];
-    }
-
-    /**
-     * @return Attribute<?string, never>
-     */
-    protected function deliveryLabel(): Attribute
-    {
-        return Attribute::get(fn (): ?string => DeliverySchedule::label([
-            [
-                'month' => $this->delivery_month,
-                'ready' => (bool) $this->ready_to_move,
-            ],
-        ]));
     }
 
     public function tenant(): BelongsTo

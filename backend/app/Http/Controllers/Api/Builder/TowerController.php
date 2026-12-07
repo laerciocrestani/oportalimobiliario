@@ -9,6 +9,7 @@ use App\Models\Tower;
 use App\Models\Unit;
 use App\Services\BuildingFormGuard;
 use App\Services\UserActivityCatalog;
+use App\Support\BuildingDelivery;
 use App\Support\DeliverySchedule;
 use App\Support\UnitsSummary;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,7 @@ class TowerController extends Controller
 {
     public function __construct(
         private readonly UserActivityCatalog $activityCatalog,
+        private readonly BuildingDelivery $delivery,
     ) {}
 
     public function index(Building $building): JsonResponse
@@ -36,6 +38,7 @@ class TowerController extends Controller
             $counts = $summaries->get($tower->id, collect());
             $tower->setAttribute('units_summary', UnitsSummary::fromCounts($counts));
         });
+        $this->delivery->attachTowers($towers);
 
         return response()->json($towers);
     }
@@ -55,6 +58,7 @@ class TowerController extends Controller
         $tower = $building->towers()->create($data);
 
         $tower->setAttribute('units_summary', UnitsSummary::empty());
+        $this->delivery->attachTower($tower);
 
         $this->activityCatalog->recordTowerCreated($request->user(), $tower);
 
@@ -71,6 +75,7 @@ class TowerController extends Controller
         ]);
 
         $tower->setAttribute('units_summary', $tower->computeUnitsSummary());
+        $this->delivery->attachTower($tower);
 
         return response()->json($tower);
     }
@@ -92,7 +97,10 @@ class TowerController extends Controller
 
         $this->activityCatalog->recordTowerUpdated($request->user(), $tower, $oldValues, $data);
 
-        return response()->json($tower->fresh());
+        $fresh = $tower->fresh() ?? $tower;
+        $this->delivery->attachTower($fresh);
+
+        return response()->json($fresh);
     }
 
     public function destroy(Request $request, Building $building, Tower $tower): JsonResponse

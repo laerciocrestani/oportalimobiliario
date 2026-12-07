@@ -315,6 +315,70 @@ describe('BuildingsPage', () => {
     expect(listBuildings).toHaveBeenCalledWith('inactive')
   })
 
+  it('drops the previous tab when the next listing fails', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'listBuildings').mockImplementation(async (status) => {
+      if (status === 'draft') {
+        throw new Error('fail')
+      }
+
+      return [verticalBuilding]
+    })
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Residencial Aurora')).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'Rascunhos' }))
+
+    expect(await screen.findByText('Não foi possível carregar os empreendimentos.')).toBeInTheDocument()
+    expect(screen.queryByText('Residencial Aurora')).not.toBeInTheDocument()
+    expect(screen.getByText('Nenhum rascunho.')).toBeInTheDocument()
+  })
+
+  it('keeps the selected tab when an older listing resolves later', async () => {
+    const user = userEvent.setup()
+    let releasePublished: (buildings: api.Building[]) => void = () => {}
+    const published = new Promise<api.Building[]>((resolve) => {
+      releasePublished = resolve
+    })
+    const draft = {
+      ...verticalBuilding,
+      id: 'b-2',
+      name: 'Loteamento Serra',
+      published: false,
+      wizard_completed_at: null,
+    }
+
+    vi.spyOn(api.builderApi, 'listBuildings').mockImplementation((status) => {
+      if (status === 'published') {
+        return published
+      }
+
+      return Promise.resolve([draft])
+    })
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('tab', { name: 'Rascunhos' }))
+    expect(await screen.findByText('Loteamento Serra')).toBeInTheDocument()
+
+    await act(async () => {
+      releasePublished([verticalBuilding])
+      await published
+    })
+
+    expect(screen.queryByText('Residencial Aurora')).not.toBeInTheDocument()
+    expect(screen.getByText('Loteamento Serra')).toBeInTheDocument()
+  })
+
   it('opens the building type menu from Adicionar', async () => {
     const user = userEvent.setup()
     vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([])

@@ -73,7 +73,7 @@ class BuildingListCard
     }
 
     /**
-     * Floors above the entrance hall and basements below it, per tower, as a min/max across towers.
+     * Floors above the entrance hall, or every floor above the basement when the tower has no hall.
      *
      * @param  Collection<string, Collection<int, Floor>>  $towers
      * @return array{floors_above: ?array{min: int, max: int}, basements: ?array{min: int, max: int}}
@@ -93,7 +93,7 @@ class BuildingListCard
                 ->min('number');
 
             $above[] = $floors->filter(fn (Floor $floor) => $hall === null
-                ? $floor->number > 1
+                ? $floor->number >= 0
                 : $floor->number > $hall)->count();
             $below[] = $floors->filter(fn (Floor $floor) => $hall === null
                 ? $floor->number < 0

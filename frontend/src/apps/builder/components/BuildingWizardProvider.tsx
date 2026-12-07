@@ -15,6 +15,7 @@ import { BuildingWizardSteps } from '@/apps/builder/components/BuildingWizardSte
 import { WizardPublishStep } from '@/apps/builder/components/WizardPublishStep'
 import { WizardReviewStep } from '@/apps/builder/components/WizardReviewStep'
 import { WizardStructureStep } from '@/apps/builder/components/WizardStructureStep'
+import { listingStatus, listingSubmitLabel, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { defaultsFromBuilding, defaultsUpdatePayload, identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import { emptyBuildingDefaults } from '@/apps/builder/lib/unit-spec'
 import {
@@ -98,7 +99,8 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
   const [mirror, setMirrorState] = useState<MirrorDraft>({ ...DEFAULT_MIRROR })
   const [description, setDescription] = useState('')
   const [defaults, setDefaults] = useState(emptyBuildingDefaults)
-  const [isDraft, setIsDraft] = useState(true)
+  const [status, setStatus] = useState<ListingStatus>('draft')
+  const isDraft = status === 'draft'
   const [updatingExisting, setUpdatingExisting] = useState(false)
   const [generatingDescription, setGeneratingDescription] = useState(false)
   const [generateHint, setGenerateHint] = useState<string | null>(null)
@@ -136,8 +138,8 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
         setMirrorState(mirrorDraftFromTower(nextTowers[0]))
         setDescription(building.description ?? '')
         setDefaults(defaultsFromBuilding(building))
-        setIsDraft(!building.published)
-        setUpdatingExisting(building.published)
+        setStatus(listingStatus(building))
+        setUpdatingExisting(Boolean(building.wizard_completed_at) || building.published)
 
         const fromState = (location.state as WizardLocationState | null)?.step
         const nextStep = resumeWizardUiStep(building.wizard_step, fromState)
@@ -339,7 +341,7 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
     const saved = await builderApi.updateBuilding(buildingId, {
       description: description.trim() || null,
       ...defaultsUpdatePayload(defaults),
-      published: !isDraft,
+      ...listingUpdate(status),
       wizard_step: WIZARD_LAST_STEP,
     })
 
@@ -421,6 +423,7 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
       description,
       defaults,
       isDraft,
+      listingStatus: status,
       updatingExisting,
       generatingDescription,
       generateHint,
@@ -447,7 +450,8 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
       setSelectedFloor,
       setDescription,
       setDefaults,
-      setIsDraft,
+      setIsDraft: (value) => setStatus(value ? 'draft' : 'published'),
+      setListingStatus: setStatus,
       setCurrentStep,
       lookupCep,
       generateDescription,
@@ -556,9 +560,7 @@ function WizardFooter() {
             : state.currentStep === WIZARD_LAST_STEP
               ? state.updatingExisting
                 ? 'Atualizar empreendimento'
-                : state.isDraft
-                  ? 'Salvar rascunho'
-                  : 'Publicar'
+                : listingSubmitLabel(state.listingStatus)
               : 'Salvar e continuar'
         }>
           {state.saving
@@ -566,9 +568,7 @@ function WizardFooter() {
             : state.currentStep === WIZARD_LAST_STEP
               ? state.updatingExisting
                 ? 'Atualizar empreendimento'
-                : state.isDraft
-                  ? 'Salvar rascunho'
-                  : 'Publicar'
+                : listingSubmitLabel(state.listingStatus)
               : 'Continuar'}
         </Button>
       </div>

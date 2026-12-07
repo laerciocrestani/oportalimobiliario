@@ -153,6 +153,18 @@ export type UnitsSummary = {
   unavailable: number
 }
 
+export type CountRange = { min: number; max: number }
+
+/** Only on GET /builder/buildings. */
+export type BuildingListCard = {
+  towers_count: number
+  blocks_count: number
+  floors_above: CountRange | null
+  basements: CountRange | null
+  price_min: string | null
+  price_max: string | null
+}
+
 export type FloorKind = 'residential' | 'commercial' | 'garage' | 'hall'
 
 export type FloorUnitType =
@@ -391,6 +403,7 @@ export type Building = {
   solar_position?: string | null
   sun_period?: string | null
   published: boolean
+  deactivated_at?: string | null
   wizard_step?: number
   wizard_completed_at?: string | null
   seo_title: string | null
@@ -402,6 +415,7 @@ export type Building = {
   delivery_label?: string | null
   units_count?: number
   units_summary?: UnitsSummary
+  list_card?: BuildingListCard
   cover_image?: CoverImage | null
   towers?: Tower[]
   units?: Unit[]
@@ -460,7 +474,7 @@ export type Unit = {
   tower_id?: string
   tower?: Pick<Tower, 'id' | 'name'>
   block_id?: string | null
-  block?: { id: string; name: string } | null
+  block?: { id: string; name: string; sort_order?: number } | null
   plot?: {
     area_m2: string | null
     frontage_m: string | null
@@ -1134,7 +1148,11 @@ export async function fetchMe(): Promise<AuthUser> {
 }
 
 export const builderApi = {
-  listBuildings: () => apiFetch<Building[]>('/builder/buildings'),
+  listBuildings: (listingStatus?: 'published' | 'draft' | 'inactive') => {
+    const query = listingStatus ? `?listing_status=${listingStatus}` : ''
+
+    return apiFetch<Building[]>(`/builder/buildings${query}`)
+  },
   getBuilding: (id: string) => apiFetch<Building>(`/builder/buildings/${id}`),
   createBuilding: (data: Partial<Building> & { amenity_ids?: number[] }) =>
     apiFetch<Building>('/builder/buildings', {
@@ -1144,7 +1162,7 @@ export const builderApi = {
   lookupCep: (cep: string) => apiFetch<CepAddress>(`/builder/cep/${cep}`),
   listAmenities: () => apiFetch<Amenity[]>('/builder/amenities'),
   listInccIndices: () => apiFetch<Pick<InccIndex, 'competence' | 'value'>[]>('/builder/incc-indices'),
-  updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[] }) =>
+  updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[]; deactivated?: boolean }) =>
     apiFetch<Building>(`/builder/buildings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),

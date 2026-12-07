@@ -13,7 +13,6 @@ import { BuildingEditPage } from '@/apps/builder/BuildingEditPage'
 import { BuilderHome } from '@/apps/builder/BuilderHome'
 import { BuildingWizardPage } from '@/apps/builder/BuildingWizardPage'
 import { HouseAndLotPage } from '@/apps/builder/HouseAndLotPage'
-import { NewBuildingPage } from '@/apps/builder/NewBuildingPage'
 import { SubdivisionPage } from '@/apps/builder/SubdivisionPage'
 import { BuildingsPage } from '@/apps/builder/BuildingsPage'
 import { InvitesPage } from '@/apps/builder/InvitesPage'
@@ -78,7 +77,7 @@ function AuthenticatedPortal() {
               path="/buildings/new"
               element={
                 <ProfileGuard profile={profile}>
-                  <NewBuildingPage />
+                  <BuildingWizardPage />
                 </ProfileGuard>
               }
             />

@@ -2,6 +2,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BuildingWizardSteps } from '@/apps/builder/components/BuildingWizardSteps'
+import { listingSubmitLabel, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
 import { Button } from '@/components/ui/button'
 
@@ -10,7 +11,7 @@ type FormWizardChromeProps = {
   maxReachable: number
   saving: boolean
   canContinue: boolean
-  isDraft: boolean
+  listingStatus: ListingStatus
   updatingExisting: boolean
   error: string | null
   onSelectStep: (step: number) => void
@@ -23,7 +24,7 @@ export function FormWizardChrome({
   maxReachable,
   saving,
   canContinue,
-  isDraft,
+  listingStatus,
   updatingExisting,
   error,
   onSelectStep,
@@ -36,9 +37,7 @@ export function FormWizardChrome({
     : lastStep
       ? updatingExisting
         ? 'Atualizar empreendimento'
-        : isDraft
-          ? 'Salvar rascunho'
-          : 'Publicar'
+        : listingSubmitLabel(listingStatus)
       : 'Continuar'
 
   return (

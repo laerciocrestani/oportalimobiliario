@@ -160,6 +160,27 @@ it('includes the card data of a vertical building when listing', function () {
         ->assertJsonPath('0.list_card.price_max', '400000.00');
 });
 
+it('counts every floor above the basement when the tower has no hall', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create();
+    $tower = Tower::factory()->for($tenant)->for($building)->create();
+
+    foreach ([-1, 0, 2, 3] as $number) {
+        Floor::factory()->for($tower)->create([
+            'number' => $number,
+            'kind' => $number < 0 ? FloorKind::Garage : FloorKind::Residential,
+        ]);
+    }
+
+    Sanctum::actingAs($user);
+
+    $this->getJson('/api/builder/buildings')
+        ->assertOk()
+        ->assertJsonPath('0.list_card.floors_above', ['min' => 3, 'max' => 3])
+        ->assertJsonPath('0.list_card.basements', ['min' => 1, 'max' => 1]);
+});
+
 it('uses the stored amount for the card price range of a fixed price building', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();

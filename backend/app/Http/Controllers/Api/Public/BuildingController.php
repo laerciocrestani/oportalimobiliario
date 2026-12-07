@@ -7,6 +7,7 @@ use App\Models\Building;
 use App\Models\Unit;
 use App\Support\AmenityPresentation;
 use App\Support\BuilderContact;
+use App\Support\BuildingDelivery;
 use App\Support\PublicBuildingList;
 use App\Support\UnitLotSheet;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class BuildingController extends Controller
         return response()->json($this->buildings->published());
     }
 
-    public function show(Building $building): JsonResponse
+    public function show(Building $building, BuildingDelivery $delivery): JsonResponse
     {
         if (! $building->published) {
             abort(404);
@@ -53,6 +54,7 @@ class BuildingController extends Controller
         AmenityPresentation::decorateBuilding($building);
         $builder = BuilderContact::for($building);
         $building->unsetRelation('tenant');
+        $delivery->attach($building);
 
         return response()->json([
             ...$building->toArray(),

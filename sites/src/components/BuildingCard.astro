@@ -33,6 +33,7 @@ const cheapestSpec = cheapest ? formatUnitSpecSummary(cheapest) : ''
     <div class="building-card__body">
       <h2 class="building-card__title">{building.name}</h2>
       <p class="building-card__location">{formatLocation(building.city, building.state)}</p>
+      {building.delivery_label && <p class="building-card__location">{building.delivery_label}</p>}
       {
         building.description && (
           <p class="building-card__description">{building.description}</p>

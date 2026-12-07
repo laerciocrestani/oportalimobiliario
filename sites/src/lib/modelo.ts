@@ -901,10 +901,15 @@ export function landingBrief(
     flooring_type?: string | null
     solar_position?: string | null
     sun_period?: string | null
+    delivery_label?: string | null
   },
 ): { facts: Fact[]; extras: Fact[] } {
   const facts: Fact[] = []
   const extras: Fact[] = []
+
+  if (building?.delivery_label) {
+    facts.push({ label: 'Entrega', value: building.delivery_label })
+  }
   const areas = unitAreas(units)
 
   if (areas.length > 0) {

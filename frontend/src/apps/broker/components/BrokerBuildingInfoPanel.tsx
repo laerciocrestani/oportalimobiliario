@@ -132,6 +132,7 @@ export function BrokerBuildingInfoPanel({ building }: { building: BuildingWithUn
         {building.category ? (
           <p className="text-sm text-muted-foreground">{CATEGORY_LABEL[building.category]}</p>
         ) : null}
+        {building.delivery_label ? <p className="text-sm">{building.delivery_label}</p> : null}
         <p className="text-sm">
           {building.description?.trim() || 'Sem descrição cadastrada.'}
         </p>

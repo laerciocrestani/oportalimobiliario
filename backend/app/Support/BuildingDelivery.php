@@ -19,6 +19,26 @@ class BuildingDelivery
         return DeliverySchedule::label($this->points($building));
     }
 
+    public function attachTower(Tower $tower): void
+    {
+        $tower->setAttribute('delivery_label', DeliverySchedule::label([
+            [
+                'month' => $tower->delivery_month,
+                'ready' => (bool) $tower->ready_to_move,
+            ],
+        ]));
+    }
+
+    /**
+     * @param  iterable<Tower>  $towers
+     */
+    public function attachTowers(iterable $towers): void
+    {
+        foreach ($towers as $tower) {
+            $this->attachTower($tower);
+        }
+    }
+
     /**
      * @param  Collection<int, Building>  $buildings
      * @return Collection<string, string|null>

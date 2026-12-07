@@ -2,6 +2,7 @@
 
 use App\Enums\BuildingForm;
 use App\Models\Building;
+use App\Models\BuildingAccess;
 use App\Models\Tenant;
 use App\Models\Tower;
 use App\Models\Unit;
@@ -158,7 +159,7 @@ it('does not let a broker change the delivery', function () {
     ])->assertForbidden();
 });
 
-it('keeps the tower delivery phrase on the unit tower', function () {
+it('keeps the tower delivery phrase on the building towers only', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
     $building = Building::factory()->for($tenant)->create();
@@ -172,11 +173,119 @@ it('keeps the tower delivery phrase on the unit tower', function () {
 
     $this->getJson("/api/builder/buildings/{$building->id}")
         ->assertOk()
-        ->assertJsonPath('units.0.tower.delivery_label', 'entrega dez/2027')
-        ->assertJsonPath('units.0.tower.delivery_month', '2027-12');
+        ->assertJsonPath('towers.0.delivery_label', 'entrega dez/2027')
+        ->assertJsonMissingPath('units.0.tower.delivery_label');
 
     $this->getJson("/api/builder/buildings/{$building->id}/units")
         ->assertOk()
-        ->assertJsonPath('0.tower.delivery_label', 'entrega dez/2027')
-        ->assertJsonPath('0.tower.delivery_month', '2027-12');
+        ->assertJsonMissingPath('0.tower.delivery_label');
+});
+
+it('phrases a published building from towers with different months', function () {
+    $tenant = Tenant::factory()->create();
+    $building = Building::factory()->published()->for($tenant)->create([
+        'name' => 'Residencial Adjunto',
+    ]);
+    Tower::factory()->for($tenant)->for($building)->create([
+        'name' => 'Torre A',
+        'sort_order' => 0,
+        'delivery_month' => '2027-06',
+        'ready_to_move' => false,
+    ]);
+    Tower::factory()->for($tenant)->for($building)->create([
+        'name' => 'Torre B',
+        'sort_order' => 1,
+        'delivery_month' => '2028-03',
+        'ready_to_move' => false,
+    ]);
+
+    $phrase = 'entrega jun/2027 a mar/2028';
+
+    $this->getJson('/api/public/buildings')
+        ->assertOk()
+        ->assertJsonPath('0.delivery_label', $phrase);
+
+    $this->getJson("/api/public/buildings/{$building->slug}")
+        ->assertOk()
+        ->assertJsonPath('delivery_label', $phrase);
+});
+
+it('phrases the same tower months for the broker unit list', function () {
+    $tenant = Tenant::factory()->create();
+    $broker = User::factory()->broker()->create();
+    $building = Building::factory()->published()->for($tenant)->create();
+    $early = Tower::factory()->for($tenant)->for($building)->create([
+        'delivery_month' => '2027-06',
+        'ready_to_move' => false,
+    ]);
+    Tower::factory()->for($tenant)->for($building)->create([
+        'delivery_month' => '2028-03',
+        'ready_to_move' => false,
+    ]);
+    Unit::factory()->for($tenant)->for($building)->for($early)->create(['code' => '101']);
+
+    BuildingAccess::factory()->create([
+        'tenant_id' => $tenant->id,
+        'broker_id' => $broker->id,
+        'building_id' => $building->id,
+    ]);
+    linkBrokerToTenant($broker, $tenant);
+
+    Sanctum::actingAs($broker);
+
+    $this->getJson('/api/broker/units')
+        ->assertOk()
+        ->assertJsonPath('0.building.delivery_label', 'entrega jun/2027 a mar/2028');
+});
+
+it('drops the delivery phrase when the month is cleared', function (mixed $month) {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create();
+    $tower = Tower::factory()->for($tenant)->for($building)->create([
+        'delivery_month' => '2027-06',
+        'ready_to_move' => true,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}/towers/{$tower->id}", [
+        'delivery_month' => $month,
+    ])
+        ->assertOk()
+        ->assertJsonPath('delivery_month', null)
+        ->assertJsonPath('delivery_label', null);
+
+    $this->getJson("/api/builder/buildings/{$building->id}")
+        ->assertOk()
+        ->assertJsonPath('delivery_label', null);
+})->with([
+    'empty string' => [''],
+    'null' => [null],
+]);
+
+it('clears the building delivery when the form becomes vertical', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->published()->for($tenant)->create([
+        'form' => BuildingForm::Subdivision,
+        'delivery_month' => '2027-06',
+        'ready_to_move' => true,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'form' => 'vertical',
+    ])
+        ->assertOk()
+        ->assertJsonPath('form', 'vertical')
+        ->assertJsonPath('delivery_month', null)
+        ->assertJsonPath('ready_to_move', false)
+        ->assertJsonPath('delivery_label', null);
+
+    $fresh = $building->fresh();
+
+    expect($fresh->delivery_month)->toBeNull()
+        ->and($fresh->ready_to_move)->toBeFalse();
 });

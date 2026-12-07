@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Building;
 use App\Services\BuildingStructureService;
 use App\Services\UserActivityCatalog;
+use App\Support\BuildingDelivery;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class BuildingStructureController extends Controller
         private readonly UserActivityCatalog $activityCatalog,
     ) {}
 
-    public function update(Request $request, Building $building, BuildingStructureService $structure): JsonResponse
+    public function update(Request $request, Building $building, BuildingStructureService $structure, BuildingDelivery $delivery): JsonResponse
     {
         $this->authorize('update', $building);
 
@@ -61,6 +62,7 @@ class BuildingStructureController extends Controller
             $building,
             count($data['towers']),
         );
+        $delivery->attachTowers($building->towers);
 
         return response()->json($building);
     }

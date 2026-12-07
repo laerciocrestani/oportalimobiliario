@@ -61,6 +61,8 @@ Specs completas em `.specs/features/<feature>/spec.md`.
 | REQ-EMP-004 | Flag published | `BuildingController.php` | `BuildingEditForm.tsx` | `BuildingTest.php`, `Public/BuildingTest.php` |
 | REQ-EMP-005 | Seeders + testes | `BuildingSeeder.php`, `UnitSeeder.php` | — | `BuildingTest.php`, `Seeders/BuildingMediaSeederTest.php` |
 | OPO-6 | Cards de `/buildings` (tipo, uso, torres/quadras, pavimentos, subsolos, faixa de valor, status) + dialog por pavimento/quadra | `Support/BuildingListCard.php`, `BuildingController::index` (`list_card`) | `BuildingsPage.tsx`, `components/BuildingFloorsDialog.tsx`, `lib/building-card.ts` | `BuildingTest.php`, `BuildingsPage.test.tsx` |
+| REQ-ENT-001 | Data de entrega por torre no edifício; data única no loteamento e nas casas | `Support/DeliverySchedule.php`, `Support/BuildingDelivery.php`, `Builder/TowerController.php`, `Builder/BuildingController.php` | `DeliveryFields.tsx`, `TowerEditSheet.tsx`, `SubdivisionPage.tsx`, `HouseAndLotPage.tsx` | `DeliveryScheduleTest.php`, `BuildingDeliveryTest.php`, `SubdivisionPage.test.tsx`, `HouseAndLotPage.test.tsx` |
+| REQ-ENT-004 | Frase da entrega nos mostruários | `Public/BuildingController.php`, `Support/PublicBuildingList.php`, `Broker/UnitController.php` | `BuildingsPage.tsx`, `BrokerBuildingsPage.tsx`, `sites` cards e ficha | `BuildingDeliveryTest.php`, `BuildingsPage.test.tsx` |
 
 **Torres e mídia** (extensão de buildings):
 

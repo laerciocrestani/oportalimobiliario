@@ -62,6 +62,7 @@ describe('BuildingsPage', () => {
         published: true,
         seo_title: null,
         seo_description: null,
+        delivery_label: 'entrega jun/2027 a dez/2028',
         units_summary: {
           total: 4,
           available: 2,
@@ -83,6 +84,7 @@ describe('BuildingsPage', () => {
       expect(screen.getByText('Residencial Aurora')).toBeInTheDocument()
       expect(screen.getByText('2 de 4 disponíveis')).toBeInTheDocument()
       expect(screen.getByText('2 disponíveis')).toBeInTheDocument()
+      expect(screen.getByText('entrega jun/2027 a dez/2028')).toBeInTheDocument()
     })
   })
 

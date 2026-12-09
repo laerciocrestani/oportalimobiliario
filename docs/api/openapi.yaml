@@ -500,6 +500,135 @@ paths:
           description: Invalid CEP
         '503':
           description: ViaCEP unavailable
+  /api/builder/dations:
+    get:
+      summary: List dations of the builder tenant
+      description: Requires dations.manage. Omits patrimony (CPF, previous owner name, registry number and encumbrance text). Query q filters street, number, neighborhood, city and state.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Address search across street, number, neighborhood, city and state.
+      responses:
+        '200':
+          description: Tenant-scoped list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DationListItem'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage
+    post:
+      summary: Create a dation draft
+      description: Accepts an incomplete draft. Does not accept published or published_at.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DationWrite'
+      responses:
+        '201':
+          description: Created dation, including patrimony
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage
+        '422':
+          description: Invalid price, CPF or other field
+  /api/builder/dations/{dation}:
+    get:
+      summary: Show a dation
+      description: Includes patrimony. Another tenant receives 403.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Dation detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+    patch:
+      summary: Update a dation
+      description: Partial update. Does not accept published or published_at. Publishing uses a separate route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DationWrite'
+      responses:
+        '200':
+          description: Updated dation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+        '422':
+          description: Invalid field, or published was sent
+    delete:
+      summary: Delete a dation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
   /api/builder/buildings/{building}:
     get:
       summary: Show building with towers, units and units_summary
@@ -4331,6 +4460,236 @@ components:
           type: string
         active:
           type: boolean
+    DationListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        kind:
+          type: string
+          nullable: true
+          enum: [land, house, apartment]
+        price_brl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published]
+        city:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+    Dation:
+      allOf:
+        - $ref: '#/components/schemas/DationListItem'
+        - type: object
+          properties:
+            zip:
+              type: string
+              nullable: true
+            street:
+              type: string
+              nullable: true
+            number:
+              type: string
+              nullable: true
+            complement:
+              type: string
+              nullable: true
+            state:
+              type: string
+              nullable: true
+            occupancy:
+              type: string
+              nullable: true
+              enum: [vacant, occupied, rented]
+            encumbrance:
+              type: string
+              nullable: true
+              enum: [clear, encumbered]
+            encumbrance_notes:
+              type: string
+              nullable: true
+            registry_number:
+              type: string
+              nullable: true
+            previous_owner_name:
+              type: string
+              nullable: true
+            previous_owner_cpf:
+              type: string
+              nullable: true
+              description: Eleven digits, returned only on the detail
+            land_area_m2:
+              type: string
+              nullable: true
+            built_area_m2:
+              type: string
+              nullable: true
+            private_area_m2:
+              type: string
+              nullable: true
+            topography:
+              type: string
+              nullable: true
+              enum: [flat, uphill, downhill]
+            walled:
+              type: boolean
+              nullable: true
+            bedrooms:
+              type: integer
+              nullable: true
+            suites:
+              type: integer
+              nullable: true
+            bathrooms:
+              type: integer
+              nullable: true
+            parking_spaces:
+              type: integer
+              nullable: true
+            floor_number:
+              type: integer
+              nullable: true
+            condominium_name:
+              type: string
+              nullable: true
+            description:
+              type: string
+              nullable: true
+            amenity_ids:
+              type: array
+              items:
+                type: integer
+            published_at:
+              type: string
+              format: date-time
+              nullable: true
+            media:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  original_name:
+                    type: string
+                  mime_type:
+                    type: string
+                  size_bytes:
+                    type: integer
+                  sort_order:
+                    type: integer
+    DationWrite:
+      type: object
+      description: Any subset of the ficha. published and published_at are rejected.
+      properties:
+        kind:
+          type: string
+          nullable: true
+          enum: [land, house, apartment]
+        price_brl:
+          type: number
+          nullable: true
+          minimum: 0
+        zip:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        complement:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        occupancy:
+          type: string
+          nullable: true
+          enum: [vacant, occupied, rented]
+        encumbrance:
+          type: string
+          nullable: true
+          enum: [clear, encumbered]
+        encumbrance_notes:
+          type: string
+          nullable: true
+        registry_number:
+          type: string
+          nullable: true
+        previous_owner_name:
+          type: string
+          nullable: true
+        previous_owner_cpf:
+          type: string
+          nullable: true
+        land_area_m2:
+          type: number
+          nullable: true
+          minimum: 0
+        built_area_m2:
+          type: number
+          nullable: true
+          minimum: 0
+        private_area_m2:
+          type: number
+          nullable: true
+          minimum: 0
+        topography:
+          type: string
+          nullable: true
+          enum: [flat, uphill, downhill]
+        walled:
+          type: boolean
+          nullable: true
+        bedrooms:
+          type: integer
+          nullable: true
+          minimum: 0
+        suites:
+          type: integer
+          nullable: true
+          minimum: 0
+        bathrooms:
+          type: integer
+          nullable: true
+          minimum: 0
+        parking_spaces:
+          type: integer
+          nullable: true
+          minimum: 0
+        floor_number:
+          type: integer
+          nullable: true
+          minimum: 0
+        condominium_name:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        amenity_ids:
+          type: array
+          items:
+            type: integer
     InccIndex:
       type: object
       properties:

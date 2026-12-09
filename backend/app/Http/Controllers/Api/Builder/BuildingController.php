@@ -396,9 +396,6 @@ class BuildingController extends Controller
     }
 
     /**
-     * @param  array<string, mixed>  $data
-     */
-    /**
      * Casa publishes only after the single unit is stored.
      *
      * @see REQ-TIPO-003
@@ -418,6 +415,9 @@ class BuildingController extends Controller
         ]);
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
     private function resolvedForm(?Building $building, array $data): BuildingForm
     {
         if (! array_key_exists('form', $data)) {

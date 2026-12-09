@@ -117,6 +117,22 @@ function AuthenticatedPortal() {
               }
             />
             <Route
+              path="/buildings/new/townhouses"
+              element={
+                <ProfileGuard profile={profile}>
+                  <HouseAndLotPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/:buildingId/townhouses"
+              element={
+                <ProfileGuard profile={profile}>
+                  <HouseAndLotPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
               path="/buildings/new/houses"
               element={
                 <ProfileGuard profile={profile}>

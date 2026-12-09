@@ -173,7 +173,7 @@ describe('BuildingsPage', () => {
     const townhouse = screen.getByRole('link', { name: 'Vila dos Sobrados' })
 
     expect(house).toHaveAttribute('href', '/buildings/h-1/house')
-    expect(townhouse).toHaveAttribute('href', '/buildings/t-1')
+    expect(townhouse).toHaveAttribute('href', '/buildings/t-1/townhouses')
     expect(screen.getByRole('link', { name: 'Torre Nova' })).toHaveAttribute('href', '/buildings/v-1/wizard')
     expect(within(house.closest('article') as HTMLElement).getByText('Casa')).toBeInTheDocument()
     expect(within(townhouse.closest('article') as HTMLElement).getByText('Sobrados')).toBeInTheDocument()

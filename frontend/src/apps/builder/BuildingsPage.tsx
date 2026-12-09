@@ -16,6 +16,7 @@ import {
 import { BuildingFloorsDialog } from '@/apps/builder/components/BuildingFloorsDialog'
 import {
   buildingCategoryLabels,
+  buildingEditorPath,
   buildingFormLabels,
   countPhrase,
   floorsConfigured,
@@ -52,24 +53,11 @@ const statusPlurals: Record<UnitStatus, [string, string]> = {
 
 function buildingHref(building: Building): string {
   if (!building.published && !building.wizard_completed_at) {
-    if (building.form === 'subdivision') {
-      return `/buildings/${building.id}/subdivision`
+    if (building.form === undefined || building.form === 'vertical') {
+      return `/buildings/${building.id}/wizard`
     }
 
-    if (building.form === 'semi_detached') {
-      return `/buildings/${building.id}/houses`
-    }
-
-    if (building.form === 'house') {
-      return `/buildings/${building.id}/house`
-    }
-
-    // Sobrados ainda não têm editor (OPO-34). O rascunho fica no detalhe até lá.
-    if (building.form === 'townhouse') {
-      return `/buildings/${building.id}`
-    }
-
-    return `/buildings/${building.id}/wizard`
+    return buildingEditorPath(building)
   }
 
   return `/buildings/${building.id}`

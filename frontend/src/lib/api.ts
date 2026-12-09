@@ -368,7 +368,7 @@ export type HouseAndLotStructurePayload = {
   blocks: Array<{
     id?: string
     name: string
-    layout: BlockLayout
+    layout: 'single'
     lots: Array<{
       id?: string
       code: string
@@ -1350,6 +1350,12 @@ export const builderApi = {
   getHouse: (id: string) => apiFetch<HouseStructure>(`/builder/buildings/${id}/house`),
   replaceHouse: (id: string, data: HouseStructurePayload) =>
     apiFetch<HouseStructure>(`/builder/buildings/${id}/house`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  getTownhouses: (id: string) => apiFetch<HouseAndLotStructure>(`/builder/buildings/${id}/townhouses`),
+  replaceTownhouses: (id: string, data: HouseAndLotStructurePayload) =>
+    apiFetch<HouseAndLotStructure>(`/builder/buildings/${id}/townhouses`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),

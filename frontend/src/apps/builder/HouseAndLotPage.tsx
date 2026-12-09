@@ -15,10 +15,10 @@ import { HouseSheetFields } from '@/apps/builder/components/HouseSheetFields'
 import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
 import { PlotLandFields } from '@/apps/builder/components/PlotLandFields'
-import { listingStatus, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
+import { buildingEditorPath, listingStatus, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
 import { emptyHouseSheet, houseSheetFromApi, houseSheetPayload, type HouseSheetDraft } from '@/apps/builder/lib/house-sheet'
-import { resumeWizardUiStep, WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
+import { resumeWizardUiStep, WIZARD_LAST_STEP, type WizardStepView } from '@/apps/builder/lib/wizard-steps'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -27,8 +27,8 @@ import { Input } from '@/components/ui/input'
 import {
   ApiRequestError,
   builderApi,
-  type BlockLayout,
   type HouseAndLotBlock,
+  type HouseAndLotStructure,
   type HouseAndLotStructurePayload,
 } from '@/lib/api'
 
@@ -52,8 +52,53 @@ type BlockDraft = {
   key: string
   id?: string
   name: string
-  layout: BlockLayout
   lots: LotDraft[]
+}
+
+type RowKind = 'townhouse' | 'semi_detached'
+
+type RowScreen = {
+  kind: RowKind
+  form: RowKind
+  segment: 'townhouses' | 'houses'
+  title: string
+  noun: string
+  heading: string
+  loadError: string
+  saveError: string
+  load: (id: string) => Promise<HouseAndLotStructure>
+  save: (id: string, data: HouseAndLotStructurePayload) => Promise<HouseAndLotStructure>
+}
+
+const rowScreens: Record<RowKind, RowScreen> = {
+  townhouse: {
+    kind: 'townhouse',
+    form: 'townhouse',
+    segment: 'townhouses',
+    title: 'Sobrados',
+    noun: 'sobrados',
+    heading: 'Comece pelos sobrados',
+    loadError: 'Não foi possível carregar os sobrados.',
+    saveError: 'Não foi possível salvar os sobrados.',
+    load: (id) => builderApi.getTownhouses(id),
+    save: (id, data) => builderApi.replaceTownhouses(id, data),
+  },
+  semi_detached: {
+    kind: 'semi_detached',
+    form: 'semi_detached',
+    segment: 'houses',
+    title: 'Geminados',
+    noun: 'geminados',
+    heading: 'Comece pelos geminados',
+    loadError: 'Não foi possível carregar os geminados.',
+    saveError: 'Não foi possível salvar os geminados.',
+    load: (id) => builderApi.getHouseAndLot(id),
+    save: (id, data) => builderApi.replaceHouseAndLot(id, data),
+  },
+}
+
+function rowKindFromPath(pathname: string): RowKind {
+  return pathname.includes('/townhouses') ? 'townhouse' : 'semi_detached'
 }
 
 type WizardLocationState = {
@@ -67,6 +112,13 @@ const STATUSES = [
   ['sold', 'Vendido'],
   ['unavailable', 'Indisponível'],
 ] as const
+
+const ROW_WIZARD_STEPS = [
+  { id: 1, label: 'Dados básicos', description: 'Identificação e endereço' },
+  { id: 2, label: 'Estrutura', description: 'Quadras e lotes' },
+  { id: 3, label: 'Revisão estrutural', description: 'Confirma as quadras' },
+  { id: 4, label: 'Fotos e descritivo', description: 'Apresentação do projeto' },
+] as const satisfies readonly WizardStepView[]
 
 const housesGuide = {
   icon: HomeIcon,
@@ -134,7 +186,6 @@ function fromApi(block: HouseAndLotBlock): BlockDraft {
     key: block.id,
     id: block.id,
     name: block.name,
-    layout: block.layout,
     lots: block.lots.map((lot) => ({
       key: lot.id,
       id: lot.id,
@@ -217,7 +268,7 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
     payload.push({
       ...(block.id ? { id: block.id } : {}),
       name: block.name.trim() || 'Quadra',
-      layout: block.layout,
+      layout: 'single',
       lots,
     })
   }
@@ -229,6 +280,7 @@ export function HouseAndLotPage() {
   const { buildingId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
+  const row = rowScreens[rowKindFromPath(location.pathname)]
   const fromState = (location.state as WizardLocationState | null)?.step
   const [form, setForm] = useState<BuildingIdentityForm>(emptyIdentityForm)
   const [deliveryMonth, setDeliveryMonth] = useState('')
@@ -258,14 +310,20 @@ export function HouseAndLotPage() {
 
     let cancelled = false
 
-    void Promise.all([builderApi.getBuilding(buildingId), builderApi.getHouseAndLot(buildingId)])
-      .then(([building, structure]) => {
+    void builderApi
+      .getBuilding(buildingId)
+      .then(async (building) => {
         if (cancelled) {
           return
         }
 
-        if (building.form !== 'semi_detached') {
-          setError('Este empreendimento não é de geminados.')
+        if (building.form !== row.form) {
+          navigate(buildingEditorPath(building), { replace: true })
+          return
+        }
+
+        const structure = await row.load(buildingId)
+        if (cancelled) {
           return
         }
 
@@ -283,7 +341,7 @@ export function HouseAndLotPage() {
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
-          setError(errorMessage(caught, 'Não foi possível carregar os geminados.'))
+          setError(errorMessage(caught, row.loadError))
         }
       })
       .finally(() => {
@@ -295,7 +353,7 @@ export function HouseAndLotPage() {
     return () => {
       cancelled = true
     }
-  }, [buildingId, fromState])
+  }, [buildingId, fromState, navigate, row])
 
   function goToStep(step: number) {
     setCurrentStep(step)
@@ -317,7 +375,6 @@ export function HouseAndLotPage() {
       {
         key: nextKey(),
         name: blockName(current.length, blockNaming),
-        layout: 'single',
         lots: [blankLot('1')],
       },
     ])
@@ -504,7 +561,7 @@ export function HouseAndLotPage() {
   async function persistIdentity() {
     const payload = {
       ...identityUpdatePayload(form),
-      form: 'semi_detached' as const,
+      form: row.form,
       block_naming: blockNaming,
       delivery_month: deliveryMonth || null,
       ready_to_move: Boolean(deliveryMonth) && readyToMove,
@@ -516,7 +573,7 @@ export function HouseAndLotPage() {
       : await builderApi.createBuilding(payload)
 
     if (!buildingId) {
-      navigate(`/buildings/${saved.id}/houses`, { replace: true, state: { step: 2 } })
+      navigate(`/buildings/${saved.id}/${row.segment}`, { replace: true, state: { step: 2 } })
       return
     }
 
@@ -534,7 +591,7 @@ export function HouseAndLotPage() {
       return
     }
 
-    const structure = await builderApi.replaceHouseAndLot(buildingId, { blocks: payload })
+    const structure = await row.save(buildingId, { blocks: payload })
     setBlocks(structure.blocks.map(fromApi))
     await builderApi.updateBuilding(buildingId, { wizard_step: 2 })
     goToStep(3)
@@ -597,7 +654,7 @@ export function HouseAndLotPage() {
         await persistPublish()
       }
     } catch (caught) {
-      setError(errorMessage(caught, 'Não foi possível salvar os geminados.'))
+      setError(errorMessage(caught, row.saveError))
     } finally {
       setSaving(false)
     }
@@ -642,10 +699,10 @@ export function HouseAndLotPage() {
       fill
       title={
         updatingExisting
-          ? `Editar ${name || 'geminados'}`
+          ? `Editar ${name || row.noun}`
           : buildingId
             ? 'Continuar cadastro'
-            : 'Geminados'
+            : row.title
       }
       detail={
         <>
@@ -655,7 +712,7 @@ export function HouseAndLotPage() {
       }
     >
       {loading ? (
-        <p className="text-sm text-muted-foreground">Carregando geminados...</p>
+        <p className="text-sm text-muted-foreground">Carregando {row.noun}...</p>
       ) : (
         <FormWizardChrome
           currentStep={currentStep}
@@ -671,6 +728,7 @@ export function HouseAndLotPage() {
             }
           }}
           onSubmit={(event) => void submit(event)}
+          steps={ROW_WIZARD_STEPS}
         >
           {currentStep === 1 ? (
             <>
@@ -681,14 +739,14 @@ export function HouseAndLotPage() {
                 lookingUpCep={lookingUpCep}
                 cepHint={cepHint}
                 priceModeLocked={priceModeLocked}
-                heading="Comece pelos geminados"
+                heading={row.heading}
                 subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
                 priceLegend="Valor dos lotes"
                 guide={housesGuide}
                 blockNaming={{ value: blockNaming, onChange: chooseBlockNaming }}
               />
               <DeliveryFields
-                idPrefix="houses"
+                idPrefix={row.segment}
                 month={deliveryMonth}
                 ready={readyToMove}
                 onMonthChange={setDeliveryMonth}

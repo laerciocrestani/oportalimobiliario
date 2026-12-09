@@ -35,10 +35,14 @@ describe('InccIndicesPage', () => {
     await waitFor(() => {
       expect(screen.getByText('07/2026')).toBeInTheDocument()
       expect(screen.getByText('Job')).toBeInTheDocument()
+      expect(screen.getByLabelText('Valor 07/2026')).toHaveValue(1020.5)
     })
 
     const valueInput = screen.getByLabelText('Valor 07/2026')
     await user.clear(valueInput)
+    await waitFor(() => {
+      expect(valueInput).toHaveValue(null)
+    })
     await user.type(valueInput, '1021.1')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 

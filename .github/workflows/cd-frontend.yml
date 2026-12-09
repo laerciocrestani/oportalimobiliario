@@ -50,4 +50,5 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: frontend
+          packageManager: npm
           command: pages deploy dist --project-name=opim-spa --branch=main --commit-dirty=true

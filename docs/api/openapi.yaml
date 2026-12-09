@@ -629,6 +629,60 @@ paths:
           description: Missing dations.manage or another tenant
         '404':
           description: Dation not found
+  /api/builder/dations/{dation}/publish:
+    post:
+      summary: Publish a dation
+      description: Builder only. Requires a complete address and at least one photo. There is no public, broker, or admin route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Published dation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+        '422':
+          description: Address is incomplete or the gallery is empty. The dation stays a draft.
+  /api/builder/dations/{dation}/unpublish:
+    post:
+      summary: Return a dation to draft
+      description: Builder only. Clears published and published_at even when the ficha is complete. There is no public, broker, or admin route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Dation back to draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
   /api/builder/buildings/{building}:
     get:
       summary: Show building with towers, units and units_summary

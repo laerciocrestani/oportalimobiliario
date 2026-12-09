@@ -138,6 +138,8 @@ Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permiss
         return Dation::query()->withoutGlobalScope('tenant')->whereKey($value)->firstOrFail();
     });
     Route::apiResource('dations', DationController::class);
+    Route::post('/dations/{dation}/publish', [DationController::class, 'publish']);
+    Route::post('/dations/{dation}/unpublish', [DationController::class, 'unpublish']);
     Route::apiResource('buildings', BuildingController::class);
     Route::put('/buildings/{building}/structure', [BuildingStructureController::class, 'update']);
     Route::get('/buildings/{building}/lots', [SubdivisionStructureController::class, 'show']);

@@ -20,6 +20,9 @@ use Illuminate\Http\Request;
  * @see REQ-DAC-007
  * @see REQ-DAC-008
  * @see REQ-DAC-013
+ * @see REQ-DAC-019
+ * @see REQ-DAC-020
+ * @see REQ-DAC-022
  * @see REQ-DAC-023
  * @see REQ-DAC-024
  */
@@ -83,6 +86,24 @@ class DationController extends Controller
         $this->dations->delete($dation);
 
         return response()->json(null, 204);
+    }
+
+    public function publish(Dation $dation): JsonResponse
+    {
+        $this->authorize('update', $dation);
+
+        $dation = $this->dations->publish($dation);
+
+        return response()->json($this->detail($dation));
+    }
+
+    public function unpublish(Dation $dation): JsonResponse
+    {
+        $this->authorize('update', $dation);
+
+        $dation = $this->dations->unpublish($dation);
+
+        return response()->json($this->detail($dation));
     }
 
     private function addressSearch(Request $request): string

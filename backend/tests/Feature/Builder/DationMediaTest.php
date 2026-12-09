@@ -9,6 +9,7 @@ use App\Models\Dation;
 use App\Models\DationMedia;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\DationService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -148,4 +149,99 @@ it('unpublishes when the last photo is deleted and removes files when the dation
 
     expect(Dation::query()->find($kept->id))->toBeNull();
     Storage::disk('local')->assertMissing($keptPhoto->path);
+});
+
+it('stores the extension from the validated mime instead of the file name', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $dation = Dation::factory()->for($tenant)->create();
+
+    Sanctum::actingAs($user);
+
+    $this->post("/api/builder/dations/{$dation->id}/media", [
+        'file' => UploadedFile::fake()->create('fachada.jpeg', 100, 'image/jpeg'),
+    ], ['Accept' => 'application/json'])
+        ->assertCreated()
+        ->assertJsonPath('mime_type', 'image/jpeg')
+        ->assertJsonPath('original_name', 'fachada.jpeg');
+
+    $media = DationMedia::query()->first();
+
+    expect($media?->path)->toEndWith('.jpg');
+    Storage::disk('local')->assertExists($media->path);
+});
+
+it('assigns the next sort order after the current maximum', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $dation = Dation::factory()->for($tenant)->create();
+    DationMedia::factory()->for($dation)->create(['sort_order' => 4]);
+
+    Sanctum::actingAs($user);
+
+    $this->post("/api/builder/dations/{$dation->id}/media", [
+        'file' => UploadedFile::fake()->create('a.jpg', 100, 'image/jpeg'),
+    ], ['Accept' => 'application/json'])
+        ->assertCreated()
+        ->assertJsonPath('sort_order', 5);
+
+    $this->post("/api/builder/dations/{$dation->id}/media", [
+        'file' => UploadedFile::fake()->create('b.png', 100, 'image/png'),
+    ], ['Accept' => 'application/json'])
+        ->assertCreated()
+        ->assertJsonPath('sort_order', 6);
+
+    expect($dation->media()->orderBy('sort_order')->pluck('sort_order')->all())->toBe([4, 5, 6]);
+});
+
+it('deletes the stored file when the media row fails', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $dation = Dation::factory()->for($tenant)->create();
+
+    Sanctum::actingAs($user);
+
+    DationMedia::creating(function (): void {
+        throw new \RuntimeException('insert falhou');
+    });
+
+    try {
+        $this->post("/api/builder/dations/{$dation->id}/media", [
+            'file' => UploadedFile::fake()->create('fachada.jpg', 100, 'image/jpeg'),
+        ], ['Accept' => 'application/json'])->assertInternalServerError();
+    } finally {
+        DationMedia::getEventDispatcher()->forget('eloquent.creating: '.DationMedia::class);
+    }
+
+    expect(DationMedia::query()->count())->toBe(0);
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+it('keeps the file when deleting the photo rolls back', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $published = Dation::factory()->for($tenant)->create([
+        'published' => true,
+        'published_at' => now(),
+    ]);
+    $photo = DationMedia::factory()->for($published)->create([
+        'path' => "dations/{$published->id}/ultima.jpg",
+        'sort_order' => 0,
+    ]);
+
+    Storage::disk('local')->put($photo->path, 'ultima');
+
+    Sanctum::actingAs($user);
+
+    $this->mock(DationService::class, function ($mock): void {
+        $mock->shouldReceive('unpublish')->once()->andThrow(new \RuntimeException('falhou'));
+    });
+
+    $this->deleteJson("/api/builder/dations/{$published->id}/media/{$photo->id}")
+        ->assertInternalServerError();
+
+    expect(DationMedia::query()->whereKey($photo->id)->exists())->toBeTrue()
+        ->and($published->fresh()?->published)->toBeTrue();
+
+    Storage::disk('local')->assertExists($photo->path);
 });

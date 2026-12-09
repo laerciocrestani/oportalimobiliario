@@ -13,7 +13,7 @@ class PublicSeoController extends Controller
 {
     public function sitemap(): Response
     {
-        $baseUrl = rtrim(config('app.public_site_url', 'http://www.localhost:4321'), '/');
+        $baseUrl = rtrim(config('app.public_site_url', 'http://localhost:4321'), '/');
 
         $buildings = Building::query()
             ->where('published', true)
@@ -42,7 +42,7 @@ class PublicSeoController extends Controller
 
     public function robots(): Response
     {
-        $baseUrl = rtrim(config('app.public_site_url', 'http://www.localhost:4321'), '/');
+        $baseUrl = rtrim(config('app.public_site_url', 'http://localhost:4321'), '/');
 
         $content = implode("\n", [
             'User-agent: *',

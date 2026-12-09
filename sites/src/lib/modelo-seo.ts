@@ -18,13 +18,13 @@ export function modeloHomeSeo(requestUrl: URL): SeoMeta {
   return {
     title: `Lançamentos | ${SITE_NAME}`,
     description: 'Encontre o empreendimento e a unidade que cabem na sua busca.',
-    canonical: `${base}/modelo`,
+    canonical: `${base}/`,
     ogType: 'website',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: SITE_NAME,
-      url: `${base}/modelo`,
+      url: `${base}/`,
       description: 'Encontre o empreendimento e a unidade que cabem na sua busca.',
     },
   }
@@ -36,7 +36,7 @@ export function modeloBuildersSeo(requestUrl: URL): SeoMeta {
   return {
     title: `Construtoras | ${SITE_NAME}`,
     description: 'Escolha a construtora para ver os empreendimentos e as unidades à venda.',
-    canonical: `${base}/modelo/construtoras`,
+    canonical: `${base}/construtoras`,
     ogType: 'website',
   }
 }
@@ -48,7 +48,7 @@ export function modeloBuilderSeo(builder: PublicBuilderCatalogItem, requestUrl: 
   return {
     title: `${builder.name} | ${SITE_NAME}`,
     description: truncate(`${builder.name}${place}.`, 160),
-    canonical: `${base}/modelo/construtoras/${encodeURIComponent(builder.slug)}`,
+    canonical: `${base}/construtoras/${encodeURIComponent(builder.slug)}`,
     ogType: 'website',
   }
 }
@@ -63,14 +63,14 @@ export function modeloBuildingSeo(building: PublicBuildingDetail, requestUrl: UR
   return {
     title,
     description,
-    canonical: `${base}/modelo/empreendimentos/${building.slug}`,
+    canonical: `${base}/empreendimentos/${building.slug}`,
     ogType: 'article',
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'RealEstateListing',
       name: building.name,
       description,
-      url: `${base}/modelo/empreendimentos/${building.slug}`,
+      url: `${base}/empreendimentos/${building.slug}`,
       ...(building.city
         ? {
             address: {

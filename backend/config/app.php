@@ -54,7 +54,7 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
-    'public_site_url' => env('PUBLIC_SITE_URL', 'http://www.localhost:4321'),
+    'public_site_url' => env('PUBLIC_SITE_URL', 'http://localhost:4321'),
 
     /*
     |--------------------------------------------------------------------------

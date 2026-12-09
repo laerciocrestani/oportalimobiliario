@@ -51,7 +51,7 @@ const stock = builder ? portfolioLine(builder.available_units_count, builder.bui
       <section class="modelo-message modelo-wrap">
         <h1>Construtora não encontrada.</h1>
         <p>Este endereço não corresponde a uma construtora com lançamento publicado.</p>
-        <a class="modelo-button" href="/modelo/construtoras">Construtoras</a>
+        <a class="modelo-button" href="/construtoras">Construtoras</a>
       </section>
     ) : loadError || !builder || !stock ? (
       <section class="modelo-message modelo-wrap">
@@ -63,7 +63,7 @@ const stock = builder ? portfolioLine(builder.available_units_count, builder.bui
     ) : (
       <>
         <section class="modelo-page modelo-wrap">
-          <a class="modelo-back" href="/modelo/construtoras">Construtoras</a>
+          <a class="modelo-back" href="/construtoras">Construtoras</a>
           <p class="modelo-kicker">Construtora</p>
           <h1>{builder.name}</h1>
           {builder.address && <p class="modelo-card__place">{builder.address}</p>}

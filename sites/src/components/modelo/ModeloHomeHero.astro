@@ -16,7 +16,7 @@ const { query, cities, heroUrl, cityHref } = Astro.props
     <p class="modelo-kicker">Editorial</p>
     <h1>O endereço certo, com a calma de uma revista.</h1>
     <p class="theme-hero__lead">Lançamentos publicados pelas construtoras, buscados pela cidade.</p>
-    <form id="modelo-busca" class="theme-search" method="get" action="/modelo">
+    <form id="modelo-busca" class="theme-search" method="get" action="/">
       {
         cities.length > 0 && (
           <div class="modelo-field modelo-city">

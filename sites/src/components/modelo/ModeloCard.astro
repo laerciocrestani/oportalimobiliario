@@ -10,7 +10,7 @@ interface Props {
 }
 
 const { building, index, hidden = false, query = '' } = Astro.props
-const href = `/modelo/empreendimentos/${encodeURIComponent(building.slug)}${query ? `?${query.replace(/^\?/, '')}` : ''}`
+const href = `/empreendimentos/${encodeURIComponent(building.slug)}${query ? `?${query.replace(/^\?/, '')}` : ''}`
 const coverUrl = building.cover_image?.url ? browserMediaUrl(building.cover_image.url) : null
 const place = formatPlace(building.city, building.state)
 const formLabel = buildingFormLabel(building.form)

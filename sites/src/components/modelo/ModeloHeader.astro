@@ -7,7 +7,7 @@ interface Props {
   homeHref?: string
 }
 
-const { lancamentosHref = '/modelo#lancamentos', restoreList = false, homeHref = '/modelo' } = Astro.props
+const { lancamentosHref = '/#lancamentos', restoreList = false, homeHref = '/' } = Astro.props
 ---
 
 <header class="modelo-header">
@@ -25,8 +25,8 @@ const { lancamentosHref = '/modelo#lancamentos', restoreList = false, homeHref =
         Lançamentos
       </a>
       <a
-        href="/modelo/construtoras"
-        aria-current={Astro.url.pathname.startsWith('/modelo/construtoras') ? 'page' : undefined}
+        href="/construtoras"
+        aria-current={Astro.url.pathname.startsWith('/construtoras') ? 'page' : undefined}
       >
         Construtoras
       </a>

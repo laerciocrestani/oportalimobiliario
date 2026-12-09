@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import { Progress } from '@/components/ui/progress'
 import {
   reservationStepGreenClass,
@@ -78,7 +79,7 @@ function ChevronSegment({
   total: number
   onOpenTimeline?: () => void
 }) {
-  const Icon = reservationStepIcon(step.key)
+  const icon = reservationStepIcon(step.key)
   const path = clipPath(position)
   const isActive = tone === 'current' || tone === 'failed'
   const interactive = Boolean(isActive && onOpenTimeline)
@@ -88,7 +89,10 @@ function ChevronSegment({
   const inner = (
     <>
       <span className="relative flex min-w-0 items-center gap-1 font-medium">
-        <Icon aria-hidden className={isSide ? 'size-3 shrink-0' : 'size-3.5 shrink-0'} />
+        {createElement(icon, {
+          'aria-hidden': true,
+          className: isSide ? 'size-3 shrink-0' : 'size-3.5 shrink-0',
+        })}
         <span className="truncate">{step.label}</span>
       </span>
       <span className={cn('relative truncate opacity-80', isSide ? 'text-[10px]' : 'text-[11px]')}>

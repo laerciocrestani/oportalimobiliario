@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   CircleCheckIcon,
@@ -62,10 +62,6 @@ const deliveryStatusLabels: Record<NonNullable<BrokerInvite['delivery_status']>,
   sent: 'Enviado',
   delivered: 'Entregue',
   failed: 'Falhou',
-}
-
-function displayStatus(status: BrokerInvite['status']): InviteDisplayStatus {
-  return status
 }
 
 function isInviteOpen(status: BrokerInvite['status']): boolean {
@@ -295,20 +291,23 @@ export function InvitesPage() {
     setPendingBrokers(await builderApi.listPendingBrokers())
   }
 
-  async function loadInvites() {
-    if (!permissions.includes('invites.send')) {
+  const permissionsKey = permissions.join(',')
+  const canSendInvites = permissions.includes('invites.send')
+
+  const loadInvites = useCallback(async () => {
+    if (!canSendInvites) {
       return
     }
 
     setInvites(await builderApi.listInvites())
-  }
+  }, [canSendInvites])
 
   useEffect(() => {
     if (permissionsLoading) {
       return
     }
 
-    if (!permissions.includes('invites.send')) {
+    if (!canSendInvites) {
       setLoading(false)
       setInviteLinkLoading(false)
       setPendingLoading(false)
@@ -346,7 +345,7 @@ export function InvitesPage() {
     }
 
     void load()
-  }, [permissionsLoading, permissions.join(',')])
+  }, [canSendInvites, loadInvites, permissionsKey, permissionsLoading])
 
   function handleInviteCreated() {
     toast.success('Convite enviado.')

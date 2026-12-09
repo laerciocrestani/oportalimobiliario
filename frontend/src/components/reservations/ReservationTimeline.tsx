@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createElement, useState } from 'react'
 import { BanknoteIcon, CalendarPlusIcon, DownloadIcon, HandshakeIcon, MessageCircleIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -264,9 +264,7 @@ function formatDateTime(value: string | null): string | null {
 }
 
 function StepIcon({ stepKey }: { stepKey: string }) {
-  const Icon = reservationStepIcon(stepKey)
-
-  return <Icon aria-hidden className="size-4" />
+  return createElement(reservationStepIcon(stepKey), { 'aria-hidden': true, className: 'size-4' })
 }
 
 function currentStepContractPdf(

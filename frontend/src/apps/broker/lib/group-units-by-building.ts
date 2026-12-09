@@ -5,7 +5,7 @@ export type BuildingWithUnits = Building & {
 }
 
 export function groupUnitsByBuilding(units: Unit[]): BuildingWithUnits[] {
-  const map = new Map<number, BuildingWithUnits>()
+  const map = new Map<string, BuildingWithUnits>()
 
   for (const unit of units) {
     const building = unit.building

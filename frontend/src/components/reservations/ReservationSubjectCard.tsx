@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { formatListedPrice } from '@/lib/unit-listing'
 
 export type ReservationSubjectGarageLine = {
-  id: number
+  id: string
   code: string
   amount: number | null
   original: number | null

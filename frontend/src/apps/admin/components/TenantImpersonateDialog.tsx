@@ -37,13 +37,15 @@ export function TenantImpersonateDialog({ tenant, open, onOpenChange }: TenantIm
       return
     }
 
+    const currentTenant = tenant
+
     async function loadUsers() {
       setLoadingUsers(true)
       setError(null)
       setSelectedUserId('')
 
       try {
-        const members = await adminApi.listTenantUsers(tenant.id)
+        const members = await adminApi.listTenantUsers(currentTenant.id)
         setUsers(members)
         if (members.length === 1) {
           setSelectedUserId(String(members[0].id))
@@ -103,7 +105,12 @@ export function TenantImpersonateDialog({ tenant, open, onOpenChange }: TenantIm
         {!loadingUsers && users.length > 0 ? (
           <div className="space-y-2">
             <Label htmlFor="impersonate-user">Usuário</Label>
-            <Select value={selectedUserId} onValueChange={setSelectedUserId}>
+            <Select
+              value={selectedUserId}
+              onValueChange={(value) => {
+                setSelectedUserId(value ?? '')
+              }}
+            >
               <SelectTrigger id="impersonate-user" className="w-full">
                 <SelectValue placeholder="Selecione um usuário" />
               </SelectTrigger>

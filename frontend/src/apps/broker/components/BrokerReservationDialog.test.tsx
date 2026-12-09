@@ -34,7 +34,7 @@ import { brokerApi } from '@/lib/api'
 import { formatListedPrice } from '@/lib/unit-listing'
 
 const unit = {
-  id: 10,
+  id: '10',
   code: '1201',
   floor: 12,
   area_m2: '72',
@@ -127,7 +127,7 @@ describe('BrokerReservationDialog', () => {
 
     vi.mocked(brokerApi.submitReservationProposal).mockResolvedValue({
       id: 55,
-      unit_id: 10,
+      unit_id: '10',
       client_id: 2,
       broker_id: 1,
       expires_at: null,
@@ -312,6 +312,7 @@ describe('BrokerReservationDialog', () => {
           marital_status: '',
           nationality: '',
           land_value: 0,
+          deposit_kind: 'pix',
         }}
         onOpenDialogue={onOpenDialogue}
         onReserved={() => {}}
@@ -356,7 +357,7 @@ describe('BrokerReservationDialog', () => {
     ])
     vi.mocked(brokerApi.submitReservationProposal).mockResolvedValue({
       id: 55,
-      unit_id: 10,
+      unit_id: '10',
       client_id: 2,
       broker_id: 1,
       expires_at: null,
@@ -428,8 +429,8 @@ describe('BrokerReservationDialog', () => {
       <BrokerReservationDialog
         open
         onOpenChange={() => {}}
-        unit={{ ...unit, building: { id: 1, name: 'Residencial Bosque', slug: 'bosque', active: true } }}
-        garageUnits={[{ id: 30, code: 'S1-01', price: '45000', status: 'pre_reserved', floor_kind: 'garage' }]}
+        unit={{ ...unit, building: { id: '1', name: 'Residencial Bosque', slug: 'bosque', description: null, city: null, state: null, published: false, seo_title: null, seo_description: null } }}
+        garageUnits={[{ id: '30', code: 'S1-01', price: '45000', status: 'pre_reserved', floor_kind: 'garage' }]}
         reservationId={55}
         expiresAt="2099-01-01T12:00:00.000000Z"
         client={attachedClient}
@@ -481,7 +482,7 @@ describe('BrokerReservationDialog', () => {
     ])
     vi.mocked(brokerApi.submitReservationProposal).mockResolvedValue({
       id: 55,
-      unit_id: 10,
+      unit_id: '10',
       client_id: 2,
       broker_id: 1,
       expires_at: null,
@@ -493,7 +494,7 @@ describe('BrokerReservationDialog', () => {
         open
         onOpenChange={() => {}}
         unit={unit}
-        garageUnits={[{ id: 30, code: 'S1-01', price: '45000', status: 'pre_reserved', floor_kind: 'garage' }]}
+        garageUnits={[{ id: '30', code: 'S1-01', price: '45000', status: 'pre_reserved', floor_kind: 'garage' }]}
         reservationId={55}
         expiresAt="2099-01-01T12:00:00.000000Z"
         client={attachedClient}

@@ -1,8 +1,9 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BrokerUnitsDialog } from '@/apps/broker/components/BrokerUnitsDialog'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
+import type { Unit } from '@/lib/api'
 
 vi.mock('sonner', () => ({
   toast: {
@@ -42,7 +43,8 @@ vi.mock('@/apps/broker/components/BrokerReservationDialog', () => ({
 import { brokerApi } from '@/lib/api'
 
 const building: BuildingWithUnits = {
-  id: 1,
+  id: '1',
+  slug: 'aurora',
   name: 'Aurora',
   description: null,
   city: 'São Paulo',
@@ -52,7 +54,7 @@ const building: BuildingWithUnits = {
   seo_description: null,
   units: [
     {
-      id: 10,
+      id: '10',
       code: '1201',
       floor: 12,
       area_m2: '72',
@@ -60,7 +62,7 @@ const building: BuildingWithUnits = {
       status: 'available',
     },
     {
-      id: 11,
+      id: '11',
       code: '1202',
       floor: 12,
       area_m2: '72',
@@ -73,7 +75,7 @@ const building: BuildingWithUnits = {
       },
     },
     {
-      id: 12,
+      id: '12',
       code: '1203',
       floor: 12,
       area_m2: '72',
@@ -81,7 +83,7 @@ const building: BuildingWithUnits = {
       status: 'reserved',
       reservation: {
         id: 99,
-        unit_id: 12,
+        unit_id: '12',
         client_id: 2,
         broker_id: 1,
         expires_at: '2026-06-14T12:00:00.000000Z',
@@ -129,7 +131,7 @@ describe('BrokerUnitsDialog', () => {
           ...building,
           units: [
             {
-              id: 20,
+              id: '20',
               code: '1301',
               floor: 13,
               area_m2: '80',
@@ -186,7 +188,7 @@ describe('BrokerUnitsDialog', () => {
           ...building,
           units: [
             {
-              id: 30,
+              id: '30',
               code: '301',
               floor: 3,
               floor_kind: 'residential',
@@ -197,7 +199,7 @@ describe('BrokerUnitsDialog', () => {
               not_sellable: true,
             },
             {
-              id: 31,
+              id: '31',
               code: '302',
               floor: 3,
               floor_kind: 'residential',
@@ -252,7 +254,7 @@ describe('BrokerUnitsDialog', () => {
           ...building,
           units: [
             {
-              id: 40,
+              id: '40',
               code: '401',
               floor: 4,
               bedrooms: 2,
@@ -261,7 +263,7 @@ describe('BrokerUnitsDialog', () => {
               status: 'available',
             },
             {
-              id: 41,
+              id: '41',
               code: '402',
               floor: 4,
               bedrooms: 2,
@@ -270,7 +272,7 @@ describe('BrokerUnitsDialog', () => {
               status: 'sold',
             },
             {
-              id: 42,
+              id: '42',
               code: '403',
               floor: 4,
               bedrooms: 3,
@@ -327,7 +329,7 @@ describe('BrokerUnitsDialog', () => {
 
     vi.mocked(brokerApi.createDraft).mockResolvedValue({
       id: 77,
-      unit_id: 10,
+      unit_id: '10',
       client_id: null,
       broker_id: 1,
       status: 'proposal_draft',
@@ -354,7 +356,7 @@ describe('BrokerUnitsDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => {
-      expect(brokerApi.createDraft).toHaveBeenCalledWith(10, [])
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('10', [])
     })
   })
 
@@ -409,13 +411,13 @@ describe('BrokerUnitsDialog', () => {
     vi.mocked(brokerApi.createDraft).mockReset()
     vi.mocked(brokerApi.createDraft).mockResolvedValue({
       id: 88,
-      unit_id: 10,
+      unit_id: '10',
       client_id: null,
       broker_id: 1,
       status: 'proposal_draft',
       expires_at: null,
       draft_expires_at: '2026-07-10T21:20:00.000000Z',
-      garage_units: [{ id: 30, code: 'S1-01', price: '45000', status: 'pre_reserved', floor_kind: 'garage' }],
+      garage_units: [{ id: '30', code: 'S1-01', price: '45000', status: 'pre_reserved', floor_kind: 'garage' }],
     })
 
     render(
@@ -426,7 +428,7 @@ describe('BrokerUnitsDialog', () => {
           ...building,
           units: [
             {
-              id: 10,
+              id: '10',
               code: '1201',
               floor: 12,
               floor_id: 'floor-12',
@@ -436,7 +438,7 @@ describe('BrokerUnitsDialog', () => {
               garage_stock_floor_ids: ['floor-hall'],
             },
             {
-              id: 30,
+              id: '30',
               code: 'S1-01',
               floor: 0,
               floor_id: 'floor-hall',
@@ -476,7 +478,7 @@ describe('BrokerUnitsDialog', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => {
-      expect(brokerApi.createDraft).toHaveBeenCalledWith(10, [30])
+      expect(brokerApi.createDraft).toHaveBeenCalledWith('10', ['30'])
     })
   })
 
@@ -1074,7 +1076,7 @@ describe('BrokerUnitsDialog', () => {
     vi.mocked(brokerApi.listBuildingMedia).mockResolvedValue([
       {
         id: 7,
-        building_id: 1,
+        building_id: '1',
         category: 'external',
         original_name: 'fachada.jpg',
         mime_type: 'image/jpeg',
@@ -1085,7 +1087,7 @@ describe('BrokerUnitsDialog', () => {
       },
       {
         id: 8,
-        building_id: 1,
+        building_id: '1',
         category: 'floor_plan',
         original_name: 'catalogo.pdf',
         mime_type: 'application/pdf',
@@ -1142,7 +1144,7 @@ describe('BrokerUnitsDialog', () => {
   it('opens on informações and keeps a loader until each tab is ready', async () => {
     const user = userEvent.setup()
     let resolveMedia: (items: []) => void = () => {}
-    let resolveUnits: (items: undefined) => void = () => {}
+    let resolveUnits: (items: Unit[] | undefined) => void = () => {}
     let resolveMap: (point: { latitude: number; longitude: number; label: string }) => void = () => {}
 
     vi.mocked(brokerApi.listBuildingMedia).mockReturnValue(
@@ -1150,11 +1152,10 @@ describe('BrokerUnitsDialog', () => {
         resolveMedia = resolve
       }),
     )
-    vi.mocked(brokerApi.listUnits).mockReturnValue(
-      new Promise((resolve) => {
-        resolveUnits = resolve as (items: undefined) => void
-      }),
-    )
+    const unitsPromise = new Promise<Unit[] | undefined>((resolve) => {
+      resolveUnits = resolve
+    })
+    vi.mocked(brokerApi.listUnits).mockReturnValue(unitsPromise as Promise<Unit[]>)
     vi.mocked(brokerApi.buildingMap).mockReturnValue(
       new Promise((resolve) => {
         resolveMap = resolve

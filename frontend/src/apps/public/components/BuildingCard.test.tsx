@@ -5,7 +5,7 @@ import { BuildingCard } from '@/apps/public/components/BuildingCard'
 import type { PublicBuildingListItem } from '@/lib/api'
 
 const building: PublicBuildingListItem = {
-  id: 1,
+  id: '1',
   slug: 'aurora',
   name: 'Aurora',
   description: 'Lançamento na zona sul',

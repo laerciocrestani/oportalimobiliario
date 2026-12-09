@@ -16,7 +16,7 @@ const units: Unit[] = [
     area_m2: '72.50',
     private_area_m2: '72.50',
     bedrooms: 2,
-    tower: { id: 't1', name: 'Torre A', sort_order: 0 },
+    tower: { id: 't1', name: 'Torre A' },
     tower_id: 't1',
   },
   {
@@ -30,7 +30,7 @@ const units: Unit[] = [
     area_m2: '85.00',
     private_area_m2: '85.00',
     bedrooms: 3,
-    tower: { id: 't1', name: 'Torre A', sort_order: 0 },
+    tower: { id: 't1', name: 'Torre A' },
     tower_id: 't1',
   },
   {
@@ -43,10 +43,10 @@ const units: Unit[] = [
     area_m2: '12.50',
     private_area_m2: '12.50',
     is_garage: true,
-    tower: { id: 't1', name: 'Torre A', sort_order: 0 },
+    tower: { id: 't1', name: 'Torre A' },
     tower_id: 't1',
   },
-] as Unit[]
+]
 
 describe('UnitsTable', () => {
   it('shows floor rows and opens unit cards like the broker profile', async () => {

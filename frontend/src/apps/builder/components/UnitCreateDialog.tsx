@@ -110,7 +110,7 @@ export function UnitCreateDialog({
 
     const payload: Partial<Unit> & { amenity_ids?: number[] } = {
       code: identity.code,
-      tower_id: Number(identity.tower_id),
+      tower_id: identity.tower_id,
       floor: identity.floor ? Number(identity.floor) : null,
       status: identity.status,
       ...unitSpecPayload(spec),

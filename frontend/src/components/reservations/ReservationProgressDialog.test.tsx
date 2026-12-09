@@ -32,7 +32,7 @@ describe('ReservationProgressDialog', () => {
         price: '530660',
         building_name: 'Condomínio Jardim Europa',
       },
-      garage_units: [{ id: 30, code: 'S1-02', price: '48000', status: 'pre_reserved', floor_kind: 'garage' }],
+      garage_units: [{ id: '30', code: 'S1-02', price: '48000', status: 'pre_reserved', floor_kind: 'garage' }],
       deposit_overdue: false,
       client: { id: 1, name: 'João Silva', phone: '11999999999', email: null },
       current_proposal: null,

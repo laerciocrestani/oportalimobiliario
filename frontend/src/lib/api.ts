@@ -494,7 +494,7 @@ export type Unit = {
 }
 
 export type GarageUnit = {
-  id: number
+  id: string
   code: string
   price: string | null
   status: string
@@ -608,11 +608,11 @@ export type LinkedBroker = {
   accepted_at: string
   revoked_at: string | null
   buildings_count: number
-  buildings: Array<{ id: number; name: string }>
+  buildings: Array<{ id: string; name: string }>
 }
 
 export type GrantedBuilding = {
-  id: number
+  id: string
   name: string
   granted_at: string | null
 }
@@ -626,7 +626,7 @@ export type BrokerClient = {
 
 export type Reservation = {
   id: number
-  unit_id: number
+  unit_id: string
   client_id: number | null
   broker_id: number
   status?: string
@@ -700,7 +700,7 @@ export type BuilderReservationListItem = {
   client: Pick<BrokerClient, 'id' | 'name'> | null
   broker: Pick<LinkedBroker, 'id' | 'name'> | null
   unit: {
-    id: number
+    id: string
     code: string
     price?: string | null
     building: Pick<Building, 'id' | 'name'> | null
@@ -791,7 +791,7 @@ export type ReservationTimeline = {
   expires_at: string | null
   deposit_overdue: boolean
   unit: {
-    id: number
+    id: string
     code: string
     status: string
     price?: string | null
@@ -911,6 +911,8 @@ export type Paginated<T> = {
   data: T[]
   current_page: number
   last_page: number
+  per_page?: number
+  total?: number
 }
 
 export type UserActivityActor = {
@@ -960,7 +962,7 @@ export type BuildingMapPoint = {
 
 export type BuildingMedia = {
   id: number
-  building_id: number
+  building_id: string
   category: BuildingMediaCategory
   original_name: string
   mime_type: string
@@ -1241,6 +1243,12 @@ export async function fetchMe(): Promise<AuthUser> {
   return apiFetch<AuthUser>('/auth/me')
 }
 
+export type BuildingUpdateInput = Omit<Partial<Building>, 'slug'> & {
+  slug?: string | null
+  amenity_ids?: number[]
+  deactivated?: boolean
+}
+
 export const builderApi = {
   listBuildings: (listingStatus?: 'published' | 'draft' | 'inactive') => {
     const query = listingStatus ? `?listing_status=${listingStatus}` : ''
@@ -1293,7 +1301,7 @@ export const builderApi = {
       method: 'DELETE',
     }),
   listInccIndices: () => apiFetch<Pick<InccIndex, 'competence' | 'value'>[]>('/builder/incc-indices'),
-  updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[]; deactivated?: boolean }) =>
+  updateBuilding: (id: string, data: BuildingUpdateInput) =>
     apiFetch<Building>(`/builder/buildings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),

@@ -16,9 +16,11 @@ export function ImpersonatePage() {
       return
     }
 
+    const impersonationCode = code
+
     async function exchange() {
       try {
-        const result = await exchangeImpersonationCode(code)
+        const result = await exchangeImpersonationCode(impersonationCode)
         saveToken(result.token)
         navigate('/', { replace: true })
       } catch {

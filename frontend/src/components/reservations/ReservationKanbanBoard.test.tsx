@@ -34,10 +34,10 @@ const reservation: BuilderReservationListItem = {
   client: { id: 1, name: 'João Silva' },
   broker: { id: 2, name: 'Corretor Alpha' },
   unit: {
-    id: 10,
+    id: '10',
     code: '1201',
     price: '850000.00',
-    building: { id: 3, name: 'Residencial Aurora' },
+    building: { id: '3', name: 'Residencial Aurora' },
   },
 }
 
@@ -229,7 +229,7 @@ describe('ReservationKanbanBoard', () => {
             needs_proposal_decision: false,
             garage_units: [
               {
-                id: 30,
+                id: '30',
                 code: 'S1-01',
                 price: '45000.00',
                 status: 'pre_reserved',

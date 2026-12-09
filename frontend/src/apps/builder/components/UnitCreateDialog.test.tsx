@@ -17,12 +17,12 @@ vi.mock('@/lib/api', async (importOriginal) => {
 })
 
 const towers = [
-  { id: 1, name: 'Torre A', sort_order: 0 },
-  { id: 2, name: 'Torre B', sort_order: 1 },
+  { id: '1', name: 'Torre A', sort_order: 0 },
+  { id: '2', name: 'Torre B', sort_order: 1 },
 ]
 
 const defaultProps = {
-  buildingId: 10,
+  buildingId: '10',
   towers,
   open: true,
   onOpenChange: () => {},
@@ -50,14 +50,14 @@ describe('UnitCreateDialog', () => {
     const user = userEvent.setup()
     const onCreated = vi.fn()
     const created: Unit = {
-      id: 99,
+      id: '99',
       code: '501',
       floor: 5,
       area_m2: '72',
       price: '500000',
       status: 'available',
-      tower_id: 1,
-      tower: { id: 1, name: 'Torre A' },
+      tower_id: '1',
+      tower: { id: '1', name: 'Torre A' },
     }
 
     vi.mocked(builderApi.createUnit).mockResolvedValue(created)
@@ -71,9 +71,9 @@ describe('UnitCreateDialog', () => {
     await user.type(screen.getByLabelText('Preço-base (R$)'), '500000')
     await user.click(screen.getByRole('button', { name: 'Criar unidade' }))
 
-    expect(builderApi.createUnit).toHaveBeenCalledWith(10, expect.objectContaining({
+    expect(builderApi.createUnit).toHaveBeenCalledWith('10', expect.objectContaining({
       code: '501',
-      tower_id: 1,
+      tower_id: '1',
       floor: 5,
       area_m2: '72',
       price_base: '500000',
@@ -101,7 +101,7 @@ describe('UnitCreateDialog', () => {
     render(
       <UnitCreateDialog
         {...defaultProps}
-        towers={[{ id: 7, name: 'Torre única', sort_order: 0 }]}
+        towers={[{ id: '7', name: 'Torre única', sort_order: 0 }]}
       />,
     )
 

@@ -9,7 +9,7 @@ const sampleTimeline: ReservationTimelineData = {
   reservation_id: 1,
   current_stage: 'pre_hold',
   expires_at: '2026-07-10T20:00:00+00:00',
-  unit: { id: 10, code: '101', status: 'pre_reserved' },
+  unit: { id: '10', code: '101', status: 'pre_reserved' },
   deposit_overdue: false,
   client: null,
   current_proposal: null,
@@ -68,6 +68,8 @@ describe('ReservationTimeline', () => {
             version: 2,
             client_name: 'Ana Silva',
             client_phone: '11999999999',
+            party_kind: 'individual',
+            deposit_kind: 'pix',
             client_cpf: '52998224725',
             payment_terms: 'Entrada de R$ 50.000 + 24x de R$ 5.000',
             commercial_terms: {

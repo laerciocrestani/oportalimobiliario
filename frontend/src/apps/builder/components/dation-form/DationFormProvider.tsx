@@ -7,6 +7,7 @@ import {
   type DationKind,
   type DationOccupancy,
   type DationMedia,
+  type DationStatus,
   type DationTopography,
   type DationWrite,
 } from '@/lib/api'
@@ -124,6 +125,8 @@ type DationFormState = {
   error: string | null
   media: DationMedia[]
   description: string
+  status: DationStatus
+  publishing: boolean
 }
 
 type DationFormActions = {
@@ -136,6 +139,8 @@ type DationFormActions = {
   moveMedia: (index: number, direction: -1 | 1) => void
   removeMedia: (mediaId: number) => void
   setDescription: (description: string) => void
+  publish: () => void
+  unpublish: () => void
   save: (event: FormEvent) => void
 }
 
@@ -154,6 +159,53 @@ export function useDationForm(): DationFormContextValue {
   }
 
   return value
+}
+
+export function publishReasons(fields: DationGeneralFields, photoCount: number): string[] {
+  const reasons: string[] = []
+
+  if (!addressIsReady(fields)) {
+    reasons.push('Informe o endereço completo para publicar.')
+  }
+
+  if (photoCount < 1) {
+    reasons.push('Inclua ao menos uma foto para publicar.')
+  }
+
+  return reasons
+}
+
+function addressIsReady(fields: DationGeneralFields): boolean {
+  const zip = fields.zip.replace(/\D/g, '')
+
+  return zip.length === 8
+    && fields.street.trim() !== ''
+    && fields.number.trim() !== ''
+    && fields.neighborhood.trim() !== ''
+    && fields.city.trim() !== ''
+    && /^[A-Za-z]{2}$/.test(fields.state.trim())
+}
+
+function serverErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err !== 'object' || err === null || !('status' in err) || err.status !== 422) {
+    return fallback
+  }
+
+  if ('errors' in err && err.errors && typeof err.errors === 'object') {
+    const messages = Object.values(err.errors as Record<string, unknown>)
+      .flatMap((value) => (Array.isArray(value) ? value : []))
+      .filter((value): value is string => typeof value === 'string' && value !== '')
+
+    if (messages.length > 0) {
+      return messages.join(' ')
+    }
+  }
+
+  if ('message' in err && typeof err.message === 'string' && err.message !== '') {
+    return err.message
+  }
+
+  return fallback
 }
 
 function blank(value: string): string | null {
@@ -295,6 +347,8 @@ export function DationFormProvider({
   const [error, setError] = useState<string | null>(null)
   const [media, setMedia] = useState<DationMedia[]>([])
   const [description, setDescription] = useState('')
+  const [status, setStatus] = useState<DationStatus>('draft')
+  const [publishing, setPublishing] = useState(false)
 
   useEffect(() => {
     if (!dationId) {
@@ -313,6 +367,7 @@ export function DationFormProvider({
           setFeatures(featuresFromDation(dation))
           setMedia(dation.media ?? [])
           setDescription(dation.description ?? '')
+          setStatus(dation.status)
         }
       })
       .catch(() => {
@@ -426,6 +481,42 @@ export function DationFormProvider({
     setMedia((current) => current.filter((photo) => photo.id !== mediaId))
   }
 
+  async function publish() {
+    if (!dationId || publishing || publishReasons(fields, media.length).length > 0) {
+      return
+    }
+
+    setPublishing(true)
+    setError(null)
+
+    try {
+      const published = await builderApi.publishDation(dationId)
+      setStatus(published.status)
+    } catch (err: unknown) {
+      setError(serverErrorMessage(err, 'Não foi possível publicar a ficha.'))
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  async function unpublish() {
+    if (!dationId || publishing) {
+      return
+    }
+
+    setPublishing(true)
+    setError(null)
+
+    try {
+      const draft = await builderApi.unpublishDation(dationId)
+      setStatus(draft.status)
+    } catch (err: unknown) {
+      setError(serverErrorMessage(err, 'Não foi possível voltar a ficha para rascunho.'))
+    } finally {
+      setPublishing(false)
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault()
     setSaving(true)
@@ -464,6 +555,8 @@ export function DationFormProvider({
       error,
       media,
       description,
+      status,
+      publishing,
     },
     actions: {
       selectTab: setTab,
@@ -483,6 +576,12 @@ export function DationFormProvider({
         void removeMedia(mediaId)
       },
       setDescription,
+      publish: () => {
+        void publish()
+      },
+      unpublish: () => {
+        void unpublish()
+      },
       save: (event) => {
         void save(event)
       },

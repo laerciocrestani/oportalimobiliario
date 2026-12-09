@@ -10,7 +10,7 @@ export type PlotReviewBlock = {
 }
 
 type PlotFormReviewStepProps = {
-  kind: 'subdivision' | 'house_and_lot'
+  kind: 'subdivision' | 'row'
   name: string
   place: string
   priceMode: 'incc' | 'fixed'

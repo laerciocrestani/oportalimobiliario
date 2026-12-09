@@ -19,6 +19,8 @@ import { InvitesPage } from '@/apps/builder/InvitesPage'
 import { BrokersPage } from '@/apps/builder/BrokersPage'
 import { ReservationsPage } from '@/apps/builder/ReservationsPage'
 import { ContractsPage } from '@/apps/builder/ContractsPage'
+import { DationFormPage } from '@/apps/builder/DationFormPage'
+import { DationsPage } from '@/apps/builder/DationsPage'
 import { TeamPage } from '@/apps/builder/TeamPage'
 import { ActivityPage } from '@/apps/builder/ActivityPage'
 import { BrokerBuildingsPage } from '@/apps/broker/BrokerBuildingsPage'
@@ -174,6 +176,30 @@ function AuthenticatedPortal() {
               element={
                 <ProfileGuard profile={profile}>
                   <ContractsPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/dations"
+              element={
+                <ProfileGuard profile={profile}>
+                  <DationsPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/dations/new"
+              element={
+                <ProfileGuard profile={profile}>
+                  <DationFormPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/dations/:id"
+              element={
+                <ProfileGuard profile={profile}>
+                  <DationFormPage />
                 </ProfileGuard>
               }
             />

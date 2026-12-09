@@ -32,8 +32,8 @@
 
 ## Sessão atual
 
-- **Fase:** tipos comerciais do empreendimento. T3 (OPO-32) concluída na branch `laercio/opo-29-tipos-comerciais-casa-sobrados-e-geminados`
-- **Próxima etapa:** T4 (OPO-33), fileira na API, depois da aprovação. O menu de Casa fica na T6 (OPO-35)
+- **Fase:** tipos comerciais do empreendimento. T4 (OPO-33) concluída na branch `laercio/opo-29-tipos-comerciais-casa-sobrados-e-geminados`
+- **Próxima etapa:** T5 (OPO-34), fileira na tela, depois da aprovação. O menu de Casa fica na T6 (OPO-35)
 - **Spec:** `.specs/features/building-commercial-types/spec.md`
 - **Design:** `.specs/features/building-commercial-types/design.md`
 - **Descoberta:** `docs/discovery/resumo-casa-sobrados-geminados.md`

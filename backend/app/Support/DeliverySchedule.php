@@ -22,10 +22,27 @@ class DeliverySchedule
         12 => 'dez',
     ];
 
-    public static function prepare(Request $request): void
+    /**
+     * Blank months become null. Ready-to-move stays on only when the month that
+     * will be stored is present. $currentMonth is the value already saved when
+     * this request does not send a month.
+     */
+    public static function prepare(Request $request, ?string $currentMonth = null): void
     {
         if ($request->exists('delivery_month') && $request->input('delivery_month') === '') {
             $request->merge(['delivery_month' => null]);
+        }
+
+        if (! $request->exists('delivery_month') && ! $request->exists('ready_to_move')) {
+            return;
+        }
+
+        $month = $request->exists('delivery_month')
+            ? $request->input('delivery_month')
+            : $currentMonth;
+
+        if ($month === null || $month === '') {
+            $request->merge(['ready_to_move' => false]);
         }
     }
 

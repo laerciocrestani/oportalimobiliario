@@ -1,0 +1,51 @@
+name: CD Backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'docker/prod/**'
+      - 'docker-compose.prod.yml'
+      - 'scripts/build-opim-prod.sh'
+      - 'scripts/deploy-backend.sh'
+      - '.github/workflows/cd-backend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cd-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy API na VPS
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sync e publicar na Oracle
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.OPIM_SSH_HOST }}
+          username: ${{ secrets.OPIM_SSH_USER }}
+          key: ${{ secrets.OPIM_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            OPIM_HOME=/home/ubuntu/opim
+            REPO="$OPIM_HOME/repo"
+            if [ ! -d "$REPO/.git" ]; then
+              echo "Clone ausente em $REPO. Configure o deploy key e rode o bootstrap uma vez." >&2
+              exit 1
+            fi
+            cd "$REPO"
+            git remote set-url origin git@github.com:laerciocrestani/oportalimobiliario.git
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+            OPIM_HOME="$OPIM_HOME" OPIM_ENV_FILE="$OPIM_HOME/.env" bash scripts/deploy-backend.sh

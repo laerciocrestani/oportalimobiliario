@@ -1,0 +1,8 @@
+name = "opim-sites"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "SESSION"
+id = "3927d630e21a4b75be738ce019de84f7"

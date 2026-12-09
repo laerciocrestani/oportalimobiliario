@@ -13,6 +13,12 @@ describe('resolveProfile', () => {
     expect(resolveProfile('www.localhost')).toBeNull()
   })
 
+  it('maps production hostnames to portal profiles', () => {
+    expect(resolveProfile('construtora.oportalimobiliario.com.br')).toBe('builder')
+    expect(resolveProfile('corretor.oportalimobiliario.com.br')).toBe('broker')
+    expect(resolveProfile('admin.oportalimobiliario.com.br')).toBe('admin')
+  })
+
   it('returns null for unknown hostnames', () => {
     expect(resolveProfile('localhost')).toBeNull()
     expect(resolveProfile('example.com')).toBeNull()

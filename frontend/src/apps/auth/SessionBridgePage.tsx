@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { clearSharedToken, currentToken, writeSharedToken } from '@/lib/auth-token'
 
-const ALLOWED_ORIGINS = new Set(['http://www.localhost:4321', 'http://corretor.localhost:5173'])
+const ALLOWED_ORIGINS = new Set(['http://localhost:4321', 'http://corretor.localhost:5173'])
 
 function parentOrigin(): string | null {
   if (!document.referrer) {

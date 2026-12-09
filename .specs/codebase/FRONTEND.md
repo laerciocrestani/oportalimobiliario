@@ -9,8 +9,8 @@
 | `construtora.localhost` | `builder` | sim |
 | `corretor.localhost` | `broker` | sim |
 | `admin.localhost` | `admin` | sim |
-| `www.localhost` | `public` | não |
-| `localhost` (sem subdomínio) | — | `PortalGuidePage` |
+| `localhost` | — | redireciona para o portal público em `:4321` |
+| `www.localhost` | — | redireciona para o mesmo caminho sem `www` |
 
 Bootstrap em `App.tsx`: escolhe `AuthenticatedPortal`, `PublicPortal` ou `UnknownHostPortal`.
 
@@ -70,9 +70,9 @@ Definidas em `frontend/src/App.tsx`.
 |------|--------|---------------|
 | `/` | `PublicHome` (SPA legado) | `publicApi.listBuildings` / `getBuilding` |
 | `/` + `/empreendimentos/:slug` | portal `sites/` (Astro SSR, `:4321`) | `GET /api/public/buildings` |
-| `/modelo/construtoras` + `/modelo/construtoras/:slug` | portal modelo (`sites/`, `:4321`) | `GET /api/public/builders` |
+| `/construtoras` + `/construtoras/:slug` | portal `sites/` (Astro SSR, `:4321`) | `GET /api/public/builders` |
 
-O portal público de produção é `sites/` (`www.localhost:4321`). O SPA em `www.localhost:5173` permanece para smoke interno.
+O portal público de produção é `sites/` (`localhost:4321`). `www` redireciona para o host sem `www`.
 
 ## Navegação (sidebar)
 

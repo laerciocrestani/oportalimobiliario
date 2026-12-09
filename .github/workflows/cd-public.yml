@@ -1,0 +1,55 @@
+name: CD Public
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sites/**'
+      - '.github/workflows/cd-public.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cd-public
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy Astro no Pages
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: sites
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: sites/pnpm-lock.yaml
+
+      - name: Dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        env:
+          PUBLIC_API_BASE_URL: ${{ vars.PUBLIC_API_BASE_URL }}
+          PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
+          # Adapter Cloudflare (não usar ASTRO_ADAPTER=node)
+        run: pnpm build
+
+      - name: Publish Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: sites
+          command: pages deploy dist --project-name=opim-sites --branch=main --commit-dirty=true

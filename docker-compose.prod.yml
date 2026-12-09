@@ -1,0 +1,171 @@
+name: opim
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    platform: linux/arm64
+    pull_policy: if_not_present
+    container_name: opim-postgres
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-oportalimobiliario}
+      POSTGRES_USER: ${POSTGRES_USER:-oportalimobiliario}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - opim_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - opim
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    image: opim-api:8.4
+    pull_policy: if_not_present
+    container_name: opim-api
+    restart: unless-stopped
+    init: true
+    mem_limit: 1g
+    cpus: 1
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    ports:
+      - "127.0.0.1:8096:80"
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-oportalimobiliario}
+      DB_USERNAME: ${POSTGRES_USER:-oportalimobiliario}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      FILESYSTEM_DISK: local
+    volumes:
+      - opim_storage:/var/www/html/storage/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - opim
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  queue:
+    image: opim-api:8.4
+    pull_policy: if_not_present
+    container_name: opim-queue
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    cpus: 0.5
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    entrypoint: ["php"]
+    command: ["artisan", "queue:work", "--sleep=1", "--tries=3", "--max-time=3600"]
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-oportalimobiliario}
+      DB_USERNAME: ${POSTGRES_USER:-oportalimobiliario}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      FILESYSTEM_DISK: local
+    volumes:
+      - opim_storage:/var/www/html/storage/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - opim
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  scheduler:
+    image: opim-api:8.4
+    pull_policy: if_not_present
+    container_name: opim-scheduler
+    restart: unless-stopped
+    init: true
+    mem_limit: 512m
+    cpus: 0.5
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    entrypoint: ["php"]
+    command: ["artisan", "schedule:work"]
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-oportalimobiliario}
+      DB_USERNAME: ${POSTGRES_USER:-oportalimobiliario}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      FILESYSTEM_DISK: local
+    volumes:
+      - opim_storage:/var/www/html/storage/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    networks:
+      - opim
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  opim_postgres_data:
+  opim_storage:
+
+networks:
+  opim:
+    name: opim

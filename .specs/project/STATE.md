@@ -32,13 +32,12 @@
 
 ## Sessão atual
 
-- **Fase:** dações da construtora, T3 e T16 concluídas na branch `feature/dations`
-- **Próxima etapa:** T4 em `.specs/features/dations/tasks.md`
-- **Spec:** `.specs/features/dations/spec.md`
-- **Design:** `.specs/features/dations/design.md`
-- **Descoberta:** `docs/discovery/resumo-dacoes.md`
-- **Handoff:** `.specs/HANDOFF.md`
-- **Nota:** a entrega de data do empreendimento segue na branch `laercio/data-entrega-empreendimento`, com Pest e Vitest daquela frente já verdes. Não misturar com dação.
+- **Fase:** tipos comerciais do empreendimento. T1 (OPO-30) concluída na branch `laercio/opo-29-tipos-comerciais-casa-sobrados-e-geminados`
+- **Próxima etapa:** T2 (OPO-31), Casa na API, depois da aprovação
+- **Spec:** `.specs/features/building-commercial-types/spec.md`
+- **Design:** `.specs/features/building-commercial-types/design.md`
+- **Descoberta:** `docs/discovery/resumo-casa-sobrados-geminados.md`
+- **Nota:** dações já estão na `main`. Não misturar com esta frente.
 
 ## Preferences
 

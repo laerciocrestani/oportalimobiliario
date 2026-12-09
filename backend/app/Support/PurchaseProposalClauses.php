@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Enums\BuildingCategory;
-use App\Enums\HouseCategory;
+use App\Enums\BuildingForm;
 use App\Enums\PartyKind;
 use App\Models\Building;
 use App\Models\Reservation;
@@ -49,9 +49,7 @@ final class PurchaseProposalClauses
         );
         $values['nome_construtora'] = $builderName;
         $isLot = $unit?->block_id !== null;
-        $values['tipo_unidade'] = $isLot
-            ? (self::houseKind($unit?->house?->category) ?: self::unitKind($building?->category))
-            : self::unitKind($building?->category);
+        $values['tipo_unidade'] = self::houseKind($building?->form) ?: self::unitKind($building?->category);
         $values['endereco_empreendimento'] = $address;
         $values['texto_empreendimento'] = self::join([
             self::text($building?->name) !== '' ? 'denominado '.self::text($building?->name) : '',
@@ -189,12 +187,12 @@ final class PurchaseProposalClauses
         return $parts === [] ? '' : implode(', ', $parts).'.';
     }
 
-    private static function houseKind(?HouseCategory $category): string
+    private static function houseKind(?BuildingForm $form): string
     {
-        return match ($category) {
-            HouseCategory::House => 'Casa',
-            HouseCategory::TwoStory => 'Sobrado',
-            HouseCategory::SemiDetached => 'Geminada',
+        return match ($form) {
+            BuildingForm::House => 'Casa',
+            BuildingForm::Townhouse => 'Sobrado',
+            BuildingForm::SemiDetached => 'Geminada',
             default => '',
         };
     }
@@ -264,7 +262,7 @@ final class PurchaseProposalClauses
         $details = array_filter([
             $land !== '' ? "área de terreno de {$land} m²" : '',
             $frontage !== '' ? "frente de {$frontage} m" : '',
-            self::houseKind($unit?->house?->category),
+            self::houseKind($unit?->building?->form),
             self::countLabel($unit?->house?->bedrooms, 'quarto', 'quartos'),
             self::countLabel($unit?->house?->parking_spaces, 'vaga', 'vagas'),
         ]);

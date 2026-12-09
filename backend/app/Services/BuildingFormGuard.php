@@ -10,17 +10,18 @@ use Illuminate\Validation\ValidationException;
  * @see REQ-FORMA-003
  * @see REQ-FORMA-004
  * @see REQ-FORMA-005
+ * @see REQ-TIPO-007
  */
 class BuildingFormGuard
 {
     public function assertCanChange(Building $building): void
     {
-        if (! $building->towers()->exists() && ! $building->blocks()->exists()) {
+        if (! $building->towers()->exists() && ! $building->blocks()->exists() && ! $building->units()->exists()) {
             return;
         }
 
         throw ValidationException::withMessages([
-            'form' => 'A forma não pode mudar depois que o empreendimento tem torre ou quadra.',
+            'form' => 'A forma não pode mudar depois que o empreendimento tem torre, quadra ou unidade.',
         ]);
     }
 

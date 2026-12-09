@@ -112,7 +112,7 @@ it('rejects a building delivery date on a vertical building', function () {
 it('rejects an invalid delivery month', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
-    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
 
     Sanctum::actingAs($user);
 
@@ -289,7 +289,7 @@ it('drops ready to move when a non-vertical building has no month', function (Bu
 
     expect($building->fresh()->ready_to_move)->toBeFalse();
 })->with([
-    'house and lot' => [BuildingForm::HouseAndLot, null],
+    'house and lot' => [BuildingForm::SemiDetached, null],
     'subdivision' => [BuildingForm::Subdivision, ''],
 ]);
 

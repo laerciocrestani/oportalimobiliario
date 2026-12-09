@@ -264,7 +264,7 @@ export type CoverImage = {
   url: string
 }
 
-export type BuildingFormKind = 'vertical' | 'subdivision' | 'house_and_lot'
+export type BuildingFormKind = 'vertical' | 'subdivision' | 'semi_detached'
 
 export type BlockLayout = 'single' | 'double'
 

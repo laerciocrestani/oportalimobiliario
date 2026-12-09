@@ -469,6 +469,20 @@ OpenAPI do CRUD, de publicar/despublicar e da galeria: `docs/api/openapi.yaml`.
 
 ---
 
+## building-commercial-types
+
+| REQ | Descrição | BE | FE | Testes |
+|-----|-----------|----|----|--------|
+| REQ-TIPO-001 | Forma `vertical`, `subdivision`, `house`, `townhouse` ou `semi_detached` | `Enums/BuildingForm.php`, `BuildingController.php` | `lib/api.ts` | `BuildingFormTest.php` |
+| REQ-TIPO-002 | `house_and_lot` vira `semi_detached`; a categoria do lote deixa de ser gravada | `BuildingCommercialFormMigration.php`, `UnitHouse.php` | — | `BuildingCommercialFormMigrationTest.php` |
+| REQ-TIPO-007 | A forma muda só sem torre, sem quadra e sem unidade | `BuildingFormGuard.php` | — | `BuildingFormTest.php` |
+| REQ-TIPO-009 | Loteamento segue aceitando coluna dupla; edifício segue exigindo torre | `SubdivisionStructureService.php`, `BuildingFormGuard.php` | — | `SubdivisionStructureTest.php`, `BuildingFormTest.php` |
+| REQ-TIPO-010 | Quadra dupla do valor antigo vira fileira, na ordem `sort_order`, `grid_column` | `BuildingCommercialFormMigration.php` | — | `BuildingCommercialFormMigrationTest.php` |
+
+OpenAPI da forma e da ficha da casa: `docs/api/openapi.yaml`. REQ-TIPO-003 a REQ-TIPO-006, REQ-TIPO-008 e REQ-TIPO-011 ficam nas issues seguintes.
+
+---
+
 ## Manutenção
 
 Ao implementar feature nova:

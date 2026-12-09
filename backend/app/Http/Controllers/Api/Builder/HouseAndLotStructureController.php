@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Builder;
 use App\Enums\BlockLayout;
 use App\Enums\CeilingType;
 use App\Enums\FlooringType;
-use App\Enums\HouseCategory;
 use App\Enums\OpeningType;
 use App\Enums\SolarPosition;
 use App\Enums\SunPeriod;
@@ -53,7 +52,6 @@ class HouseAndLotStructureController extends Controller
             'blocks.*.lots.*.price' => ['nullable', 'numeric', 'min:0'],
             'blocks.*.lots.*.status' => ['sometimes', Rule::enum(UnitStatus::class)],
             'blocks.*.lots.*.house' => ['required', 'array'],
-            'blocks.*.lots.*.house.category' => ['required', Rule::enum(HouseCategory::class)],
             'blocks.*.lots.*.house.built_area_m2' => ['nullable', 'numeric', 'min:0'],
             'blocks.*.lots.*.house.bedrooms' => ['nullable', 'integer', 'min:0'],
             'blocks.*.lots.*.house.suites' => ['nullable', 'integer', 'min:0'],

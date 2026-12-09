@@ -56,7 +56,7 @@ function buildingHref(building: Building): string {
       return `/buildings/${building.id}/subdivision`
     }
 
-    if (building.form === 'house_and_lot') {
+    if (building.form === 'semi_detached') {
       return `/buildings/${building.id}/houses`
     }
 

@@ -94,7 +94,7 @@ describe('BuildingEditPage', () => {
       id: 'house-1',
       slug: 'casas-do-parque',
       name: 'Casas do Parque',
-      form: 'house_and_lot',
+      form: 'semi_detached',
       description: null,
       city: 'Campinas',
       state: 'SP',

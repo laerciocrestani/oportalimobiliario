@@ -10,7 +10,7 @@ const building: Building = {
   id: 'house-1',
   slug: 'casas-do-parque',
   name: 'Casas do Parque',
-  form: 'house_and_lot',
+  form: 'semi_detached',
   category: 'residential',
   description: null,
   city: 'Campinas',
@@ -125,7 +125,7 @@ describe('HouseAndLotPage', () => {
     await waitFor(() => expect(createBuilding).toHaveBeenCalled())
     expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Casas do Parque',
-      form: 'house_and_lot',
+      form: 'semi_detached',
       block_naming: 'letters',
     }))
 
@@ -224,7 +224,7 @@ describe('HouseAndLotPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('house-1', expect.objectContaining({
-      form: 'house_and_lot',
+      form: 'semi_detached',
       delivery_month: '2027-06',
       ready_to_move: true,
     })))
@@ -251,7 +251,7 @@ describe('HouseAndLotPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('house-1', expect.objectContaining({
-      form: 'house_and_lot',
+      form: 'semi_detached',
       delivery_month: null,
       ready_to_move: false,
     })))

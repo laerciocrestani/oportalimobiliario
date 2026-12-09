@@ -129,7 +129,7 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
           return
         }
 
-        if (building.form === 'subdivision' || building.form === 'house_and_lot') {
+        if (building.form === 'subdivision' || building.form === 'semi_detached') {
           navigate(buildingEditorPath(building), { replace: true })
           return
         }

@@ -7,7 +7,6 @@
  */
 
 use App\Enums\BuildingForm;
-use App\Enums\HouseCategory;
 use App\Models\Block;
 use App\Models\BrokerTenant;
 use App\Models\Building;
@@ -49,7 +48,6 @@ function sellableLot(Building $building, Tenant $tenant): Unit
         'corner' => true,
     ]);
     UnitHouse::factory()->for($tenant)->for($lot)->create([
-        'category' => HouseCategory::SemiDetached,
         'built_area_m2' => 92,
         'bedrooms' => 3,
         'parking_spaces' => 2,
@@ -65,7 +63,7 @@ it('publishes the lot with the land sheet and the house sheet', function () {
         'name' => 'Loteamento das Palmeiras',
     ]);
     $houses = Building::factory()->for($tenant)->published()->create([
-        'form' => BuildingForm::HouseAndLot,
+        'form' => BuildingForm::SemiDetached,
         'name' => 'Casas do Parque',
     ]);
     sellableLot($subdivision, $tenant);
@@ -80,7 +78,7 @@ it('publishes the lot with the land sheet and the house sheet', function () {
 
     $this->getJson("/api/public/buildings/{$houses->slug}")
         ->assertOk()
-        ->assertJsonPath('units.0.house.category', 'semi_detached')
+        ->assertJsonMissingPath('units.0.house.category')
         ->assertJsonPath('units.0.house.parking_spaces', 2)
         ->assertJsonPath('units.0.house.bedrooms', 3)
         ->assertJsonPath('units.0.price_base', '480000.00');
@@ -105,7 +103,7 @@ it('keeps a vertical unit without a lot sheet', function () {
 it('shows the lot to the broker with the sheets and without garage stock', function () {
     $tenant = Tenant::factory()->create();
     $broker = User::factory()->broker()->create();
-    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
     sellableLot($building, $tenant);
 
     BrokerTenant::factory()->create([
@@ -125,7 +123,7 @@ it('shows the lot to the broker with the sheets and without garage stock', funct
         ->assertJsonPath('0.code', '1')
         ->assertJsonPath('0.block.name', 'Quadra A')
         ->assertJsonPath('0.plot.area_m2', '360.00')
-        ->assertJsonPath('0.house.category', 'semi_detached')
+        ->assertJsonMissingPath('0.house.category')
         ->assertJsonPath('0.house.parking_spaces', 2)
         ->assertJsonPath('0.assigned_garage_units', []);
 });
@@ -134,7 +132,7 @@ it('keeps the sold price on the lot and describes the house without a garage spo
     $tenant = Tenant::factory()->create();
     $broker = User::factory()->broker()->create();
     $building = Building::factory()->for($tenant)->create([
-        'form' => BuildingForm::HouseAndLot,
+        'form' => BuildingForm::SemiDetached,
         'name' => 'Casas do Parque',
     ]);
     $lot = sellableLot($building, $tenant);

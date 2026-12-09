@@ -30,7 +30,7 @@ class HouseAndLotStructureService
      */
     public function replace(Building $building, array $blocks): array
     {
-        if ($building->form !== BuildingForm::HouseAndLot) {
+        if ($building->form !== BuildingForm::SemiDetached) {
             throw ValidationException::withMessages([
                 'form' => 'Este cadastro é só de geminados.',
             ]);
@@ -304,7 +304,6 @@ class HouseAndLotStructureService
     private function upsertHouse(Unit $unit, array $house): void
     {
         $attributes = [
-            'category' => $house['category'],
             'built_area_m2' => $house['built_area_m2'] ?? null,
             'bedrooms' => $house['bedrooms'] ?? null,
             'suites' => $house['suites'] ?? null,
@@ -379,8 +378,7 @@ class HouseAndLotStructureService
             return false;
         }
 
-        return $this->sameValue($house['category'] ?? null, $current->category)
-            && $this->sameDecimal($house['built_area_m2'] ?? null, $current->built_area_m2)
+        return $this->sameDecimal($house['built_area_m2'] ?? null, $current->built_area_m2)
             && $this->sameInt($house['bedrooms'] ?? null, $current->bedrooms)
             && $this->sameInt($house['suites'] ?? null, $current->suites)
             && $this->sameInt($house['bathrooms'] ?? null, $current->bathrooms)
@@ -481,7 +479,6 @@ class HouseAndLotStructureService
             'status' => $unit->status->value,
             'locked' => $this->isLocked($unit),
             'house' => $house === null ? null : [
-                'category' => $house->category->value,
                 'built_area_m2' => $house->built_area_m2,
                 'bedrooms' => $house->bedrooms,
                 'suites' => $house->suites,

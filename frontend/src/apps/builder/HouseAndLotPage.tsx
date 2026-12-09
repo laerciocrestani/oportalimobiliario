@@ -400,7 +400,7 @@ export function HouseAndLotPage() {
           return
         }
 
-        if (building.form !== 'house_and_lot') {
+        if (building.form !== 'semi_detached') {
           setError('Este empreendimento não é de geminados.')
           return
         }
@@ -640,7 +640,7 @@ export function HouseAndLotPage() {
   async function persistIdentity() {
     const payload = {
       ...identityUpdatePayload(form),
-      form: 'house_and_lot' as const,
+      form: 'semi_detached' as const,
       block_naming: blockNaming,
       delivery_month: deliveryMonth || null,
       ready_to_move: Boolean(deliveryMonth) && readyToMove,

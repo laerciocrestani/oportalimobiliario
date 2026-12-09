@@ -433,6 +433,42 @@ Emissão de PDF (override de REQ-RTL-018: corretor **vê/baixa** o PDF): ver **b
 
 ---
 
+## dations
+
+Ficha de imóvel recebido em dação, só no portal da construtora. Spec em `.specs/features/dations/spec.md`.
+
+| REQ | Descrição | BE | FE | Testes |
+|-----|-----------|----|----|--------|
+| REQ-DAC-001 | Módulo só no portal da construtora | `routes/api.php`, `DationController.php` | — | `DationPublishTest.php` |
+| REQ-DAC-002 | `dations.manage` cobre listar, ver, criar, editar, publicar, rascunho e excluir | `BuilderPermissions.php`, `DationPolicy.php` | `builder-permissions.ts` | `DationPermissionTest.php`, `DationTest.php` |
+| REQ-DAC-003 | Dono do alpha recebe a permissão; comercial do seed não | `BuilderPermissions.php` | `builder-permissions.ts` | `DationPermissionTest.php` |
+| REQ-DAC-004 | Sem chave para unidade, reserva ou venda | migration `create_dations_tables`, `Dation.php` | — | `DationLabelTest.php`, `DationSeederTest.php` |
+| REQ-DAC-005 | Tipo `land`, `house` ou `apartment`, vazio no rascunho | `DationKind.php`, `Dation.php` | — | `DationLabelTest.php`, `DationServiceTest.php` |
+| REQ-DAC-006 | O mesmo formulário no novo e na edição | — | — | tela nas tasks seguintes |
+| REQ-DAC-007 | Rascunho incompleto grava | `DationService.php`, `DationRequest.php`, `DationSeeder.php` | — | `DationTest.php`, `DationSeederTest.php` |
+| REQ-DAC-008 | Lista com rótulo, tipo, valor e status; `q` filtra o endereço | `Dation.php`, `DationController.php` | — | `DationLabelTest.php`, `DationTest.php` |
+| REQ-DAC-009 | CEP reusa o endpoint da construtora | `CepController.php` | — | — |
+| REQ-DAC-010 | Endereço completo: CEP, logradouro, número, bairro, cidade e UF | `Dation.php` | — | `DationLabelTest.php` |
+| REQ-DAC-011 | Valor em reais, opcional, `>= 0`, sem INCC | `DationService.php` | — | `DationServiceTest.php`, `DationTest.php` |
+| REQ-DAC-012 | Patrimônio opcional | `DationOccupancy.php`, `DationEncumbrance.php`, `DationService.php` | — | `DationServiceTest.php` |
+| REQ-DAC-013 | CPF válido só em dígitos; a lista omite patrimônio | `DationController.php`, `DationService.php` | — | `DationServiceTest.php`, `DationTest.php` |
+| REQ-DAC-014 | Números conforme o tipo | `DationService.php`, `DationTopography.php` | — | `DationServiceTest.php` |
+| REQ-DAC-015 | Adicionais do catálogo atual, sem filtro por tipo | `DationService.php` | — | `DationServiceTest.php` |
+| REQ-DAC-016 | Troca de tipo zera só os números do tipo antigo | `DationService.php` | — | `DationServiceTest.php` |
+| REQ-DAC-017 | Descrição livre, sem geração por IA | `Dation.php`, `DationRequest.php` | — | — |
+| REQ-DAC-018 | Galeria JPEG, PNG e WebP; capa é o menor `sort_order` | `DationMedia.php`, `DationMediaController.php` | — | `DationMediaTest.php` |
+| REQ-DAC-019 | Publicar exige endereço completo e uma foto | `DationService.php`, `DationController.php` | — | `DationServiceTest.php`, `DationPublishTest.php` |
+| REQ-DAC-020 | Sem rota pública, de corretor ou de admin | `routes/api.php` | — | `DationPublishTest.php` |
+| REQ-DAC-021 | Sem foto ou sem endereço completo despublica | `DationService.php`, `DationMediaController.php` | — | `DationServiceTest.php`, `DationMediaTest.php` |
+| REQ-DAC-022 | Voltar para rascunho é ação explícita | `DationController.php` | — | `DationPublishTest.php` |
+| REQ-DAC-023 | Excluir a ficha apaga vínculos e arquivos | `DationService.php`, `DationMediaController.php` | — | `DationTest.php`, `DationMediaTest.php` |
+| REQ-DAC-024 | Outro tenant não lista, não lê e não altera | `DationPolicy.php`, `routes/api.php` | — | `DationTest.php`, `DationMediaTest.php` |
+| REQ-DAC-025 | Corretor, visitante e admin não têm tela nem rota | `routes/api.php` | — | `DationPublishTest.php` |
+
+OpenAPI do CRUD, de publicar/despublicar e da galeria: `docs/api/openapi.yaml`.
+
+---
+
 ## Manutenção
 
 Ao implementar feature nova:

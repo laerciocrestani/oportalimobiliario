@@ -199,6 +199,19 @@ describe('DationFormPage', () => {
     expect(createDation).not.toHaveBeenCalled()
   })
 
+  it('shows draft when the server unpublishes on save', async () => {
+    const user = userEvent.setup()
+    getDation.mockResolvedValue({ ...existing, status: 'published', media: [photo] })
+    updateDation.mockResolvedValue({ ...existing, status: 'draft', media: [photo] })
+    renderForm('/dations/dation-1')
+
+    expect(await screen.findByRole('button', { name: 'Voltar para rascunho' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(await screen.findByText('Rascunho')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Voltar para rascunho' })).not.toBeInTheDocument()
+  })
+
   it('keeps publish from calling the API without a photo or a complete address', async () => {
     const draft = renderForm('/dations/dation-1')
 
@@ -235,6 +248,10 @@ describe('DationFormPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Informe o endereço completo para publicar.')
     expect(screen.getByText('Rascunho')).toBeInTheDocument()
+    expect(updateDation).toHaveBeenCalledWith('dation-1', expect.objectContaining({
+      street: 'Rua Santo Antão',
+    }))
+    expect(updateDation.mock.invocationCallOrder[0]).toBeLessThan(publishDation.mock.invocationCallOrder[0])
     expect(publishDation).toHaveBeenCalledWith('dation-1')
 
     publishDation.mockResolvedValueOnce({

@@ -4,6 +4,7 @@ import {
   CalendarClockIcon,
   FileTextIcon,
   HandshakeIcon,
+  KeyRoundIcon,
   LayersIcon,
   LayoutDashboardIcon,
   Settings2Icon,
@@ -61,6 +62,11 @@ export const dashboardNav: Record<DashboardRole, DashboardNavConfig> = {
         title: 'Contratos',
         url: '/contracts',
         icon: <FileTextIcon />,
+      },
+      {
+        title: 'Dações',
+        url: '/dations',
+        icon: <KeyRoundIcon />,
       },
       {
         title: 'Convites',

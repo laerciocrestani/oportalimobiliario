@@ -35,7 +35,7 @@ export function PendingApprovalPage() {
     }
 
     void load()
-  }, [])
+  }, [navigate])
 
   return (
     <BrokerDashboardShell title="Aguardando aprovação">

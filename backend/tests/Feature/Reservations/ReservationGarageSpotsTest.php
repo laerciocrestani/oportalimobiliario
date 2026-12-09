@@ -24,6 +24,7 @@ use App\Models\UnitGarageAssignment;
 use App\Models\User;
 use App\Services\PreReservationService;
 use App\Services\ReservationGarageService;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 
 function garageSpotFor(Building $building, Tenant $tenant, string $code = 'S1-01', UnitStatus $status = UnitStatus::Available): Unit
@@ -367,7 +368,7 @@ it('releases garage spots when pre-hold is cancelled', function () {
 
     expect($unit->fresh()->status)->toBe(UnitStatus::Available)
         ->and($garage->fresh()->status)->toBe(UnitStatus::Available)
-        ->and(\Illuminate\Support\Facades\DB::table('reservation_garage_units')->count())->toBe(0);
+        ->and(DB::table('reservation_garage_units')->count())->toBe(0);
 });
 
 it('releases garage spots when pre-hold expires', function () {
@@ -389,7 +390,7 @@ it('releases garage spots when pre-hold expires', function () {
     expect($count)->toBe(1)
         ->and($unit->fresh()->status)->toBe(UnitStatus::Available)
         ->and($garage->fresh()->status)->toBe(UnitStatus::Available)
-        ->and(\Illuminate\Support\Facades\DB::table('reservation_garage_units')->count())->toBe(0);
+        ->and(DB::table('reservation_garage_units')->count())->toBe(0);
 });
 
 it('exposes floor_kind on broker unit listing', function () {
@@ -652,7 +653,7 @@ it('keeps the assignment row when the pre-hold is cancelled', function () {
     expect($unit->fresh()->status)->toBe(UnitStatus::Available)
         ->and($garage->fresh()->status)->toBe(UnitStatus::Available)
         ->and(UnitGarageAssignment::query()->where('unit_id', $unit->id)->where('garage_unit_id', $garage->id)->count())->toBe(1)
-        ->and(\Illuminate\Support\Facades\DB::table('reservation_garage_units')->count())->toBe(0)
+        ->and(DB::table('reservation_garage_units')->count())->toBe(0)
         ->and(app(ReservationGarageService::class)->allowedGarageIds($unit->fresh()))->not->toContain((string) $garage->id);
 });
 

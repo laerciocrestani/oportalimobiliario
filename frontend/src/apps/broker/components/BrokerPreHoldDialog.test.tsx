@@ -15,7 +15,7 @@ vi.mock('@/lib/api', () => ({
 import { brokerApi } from '@/lib/api'
 
 const unit = {
-  id: 10,
+  id: '10',
   code: '1201',
   floor: 12,
   area_m2: '72',
@@ -66,7 +66,7 @@ describe('BrokerPreHoldDialog', () => {
     vi.mocked(brokerApi.listClients).mockResolvedValue([existingClient])
     vi.mocked(brokerApi.attachPreHoldClient).mockResolvedValue({
       id: 55,
-      unit_id: 10,
+      unit_id: '10',
       client_id: 2,
       broker_id: 1,
       status: 'pre_hold',
@@ -120,7 +120,7 @@ describe('BrokerPreHoldDialog', () => {
     })
     vi.mocked(brokerApi.attachPreHoldClient).mockResolvedValue({
       id: 55,
-      unit_id: 10,
+      unit_id: '10',
       client_id: 9,
       broker_id: 1,
       status: 'pre_hold',

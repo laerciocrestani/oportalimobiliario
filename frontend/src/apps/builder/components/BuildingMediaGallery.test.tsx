@@ -10,7 +10,7 @@ describe('BuildingMediaGallery', () => {
     vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([
       {
         id: 1,
-        building_id: 1,
+        building_id: '1',
         category: 'internal',
         original_name: 'interna.jpg',
         mime_type: 'image/jpeg',
@@ -21,7 +21,7 @@ describe('BuildingMediaGallery', () => {
       },
       {
         id: 2,
-        building_id: 1,
+        building_id: '1',
         category: 'floor_plan',
         original_name: 'planta.pdf',
         mime_type: 'application/pdf',
@@ -35,7 +35,7 @@ describe('BuildingMediaGallery', () => {
   })
 
   it('shows publish toggle for internal images and not for floor plans', async () => {
-    render(<BuildingMediaGallery buildingId={1} />)
+    render(<BuildingMediaGallery buildingId="1" />)
 
     await waitFor(() => {
       expect(screen.getByText('Publicar no portal')).toBeInTheDocument()
@@ -51,7 +51,7 @@ describe('BuildingMediaGallery', () => {
   })
 
   it('accepts pdf upload on floor plans tab', async () => {
-    render(<BuildingMediaGallery buildingId={1} />)
+    render(<BuildingMediaGallery buildingId="1" />)
 
     await userEvent.click(screen.getByRole('tab', { name: 'Plantas' }))
 
@@ -63,7 +63,7 @@ describe('BuildingMediaGallery', () => {
   })
 
   it('hides floor plans when showFloorPlans is false', async () => {
-    render(<BuildingMediaGallery buildingId={1} showFloorPlans={false} />)
+    render(<BuildingMediaGallery buildingId="1" showFloorPlans={false} />)
 
     await waitFor(() => {
       expect(screen.getByRole('tab', { name: 'Internas' })).toBeInTheDocument()

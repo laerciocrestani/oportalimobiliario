@@ -17,20 +17,20 @@ vi.mock('@/lib/api', async (importOriginal) => {
 })
 
 const unit: Unit = {
-  id: 1,
+  id: '1',
   code: '1201',
   floor: 12,
   area_m2: '72',
   price: '650000',
   status: 'available',
-  tower_id: 1,
-  tower: { id: 1, name: 'Torre A' },
+  tower_id: '1',
+  tower: { id: '1', name: 'Torre A' },
 }
 
-const towers = [{ id: 1, name: 'Torre A', sort_order: 0 }]
+const towers = [{ id: '1', name: 'Torre A', sort_order: 0 }]
 
 const defaultProps = {
-  buildingId: 10,
+  buildingId: '10',
   buildingName: 'Residencial Aurora',
   towers,
   open: true,
@@ -88,7 +88,7 @@ describe('UnitDetailDrawer', () => {
     await user.type(screen.getByLabelText('Sacadas'), '2')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
-    expect(builderApi.updateUnit).toHaveBeenCalledWith(10, 1, expect.objectContaining({
+    expect(builderApi.updateUnit).toHaveBeenCalledWith('10', '1', expect.objectContaining({
       code: '1202',
       price_base: null,
       suites: 1,

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\ReservationStatus;
 use App\Models\BrokerClient;
 use App\Models\Reservation;
 use App\Models\Tenant;
@@ -25,7 +26,7 @@ class ReservationFactory extends Factory
             'unit_id' => Unit::factory()->reserved(),
             'broker_id' => $broker,
             'client_id' => BrokerClient::factory()->for($broker, 'broker'),
-            'status' => \App\Enums\ReservationStatus::DepositPending,
+            'status' => ReservationStatus::DepositPending,
             'expires_at' => now()->addHours(48),
         ];
     }
@@ -39,7 +40,7 @@ class ReservationFactory extends Factory
     {
         return $this->state(fn () => [
             'client_id' => null,
-            'status' => \App\Enums\ReservationStatus::PreHold,
+            'status' => ReservationStatus::PreHold,
             'expires_at' => now()->addMinutes(10),
         ]);
     }
@@ -48,7 +49,7 @@ class ReservationFactory extends Factory
     {
         return $this->state(fn () => [
             'client_id' => null,
-            'status' => \App\Enums\ReservationStatus::ProposalPending,
+            'status' => ReservationStatus::ProposalPending,
             'expires_at' => null,
         ]);
     }
@@ -56,7 +57,7 @@ class ReservationFactory extends Factory
     public function depositProofPending(): static
     {
         return $this->state(fn () => [
-            'status' => \App\Enums\ReservationStatus::DepositProofPending,
+            'status' => ReservationStatus::DepositProofPending,
             'expires_at' => now()->addHours(48),
         ]);
     }
@@ -64,7 +65,7 @@ class ReservationFactory extends Factory
     public function contractDataPending(): static
     {
         return $this->state(fn () => [
-            'status' => \App\Enums\ReservationStatus::ContractDataPending,
+            'status' => ReservationStatus::ContractDataPending,
             'expires_at' => now()->addHours(48),
         ]);
     }
@@ -72,7 +73,7 @@ class ReservationFactory extends Factory
     public function contractIssued(): static
     {
         return $this->state(fn () => [
-            'status' => \App\Enums\ReservationStatus::ContractIssued,
+            'status' => ReservationStatus::ContractIssued,
             'expires_at' => null,
         ]);
     }
@@ -80,7 +81,7 @@ class ReservationFactory extends Factory
     public function contractUploaded(): static
     {
         return $this->state(fn () => [
-            'status' => \App\Enums\ReservationStatus::ContractUploaded,
+            'status' => ReservationStatus::ContractUploaded,
             'expires_at' => null,
         ]);
     }
@@ -88,7 +89,7 @@ class ReservationFactory extends Factory
     public function contractBuilderSigned(): static
     {
         return $this->state(fn () => [
-            'status' => \App\Enums\ReservationStatus::ContractBuilderSigned,
+            'status' => ReservationStatus::ContractBuilderSigned,
             'expires_at' => null,
         ]);
     }

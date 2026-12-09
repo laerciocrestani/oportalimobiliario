@@ -5,20 +5,20 @@ import { DigitalMirror } from '@/apps/builder/components/DigitalMirror'
 import type { Tower } from '@/lib/api'
 
 const towerA: Tower = {
-  id: 1,
+  id: '1',
   name: 'Torre A',
   sort_order: 0,
   units: [
-    { id: 1, code: '1801', floor: 18, area_m2: '90', price: '800000', status: 'available' },
-    { id: 2, code: '1201', floor: 12, area_m2: '70', price: '600000', status: 'sold' },
+    { id: '1', code: '1801', floor: 18, area_m2: '90', price: '800000', status: 'available' },
+    { id: '2', code: '1201', floor: 12, area_m2: '70', price: '600000', status: 'sold' },
   ],
 }
 
 const towerB: Tower = {
-  id: 2,
+  id: '2',
   name: 'Torre B',
   sort_order: 1,
-  units: [{ id: 3, code: '1801', floor: 18, area_m2: '80', price: '750000', status: 'reserved' }],
+  units: [{ id: '3', code: '1801', floor: 18, area_m2: '80', price: '750000', status: 'reserved' }],
 }
 
 describe('DigitalMirror', () => {
@@ -65,7 +65,7 @@ describe('DigitalMirror', () => {
     await user.click(screen.getByRole('button', { name: 'Unidade 1201' }))
 
     expect(onUnitSelect).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 2, code: '1201' }),
+      expect.objectContaining({ id: '2', code: '1201' }),
     )
   })
 })

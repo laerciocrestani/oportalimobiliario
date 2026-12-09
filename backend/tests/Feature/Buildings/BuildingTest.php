@@ -22,9 +22,9 @@ use App\Models\Floor;
 use App\Models\FloorGarageStock;
 use App\Models\InccIndex;
 use App\Models\Tenant;
-use App\Models\UnitGarageAssignment;
 use App\Models\Tower;
 use App\Models\Unit;
+use App\Models\UnitGarageAssignment;
 use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 

@@ -18,7 +18,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
 })
 
 const building: Building = {
-  id: 1,
+  id: '1',
   slug: 'residencial-aurora',
   name: 'Residencial Aurora',
   description: 'Descrição',
@@ -67,7 +67,7 @@ describe('BuildingEditForm', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar dados' }))
 
     expect(builderApi.updateBuilding).toHaveBeenCalledWith(
-      1,
+      '1',
       expect.objectContaining({
         zip: '01310100',
         street: 'Avenida Paulista',

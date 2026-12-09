@@ -1,5 +1,5 @@
 import { createContext, use, type FormEvent } from 'react'
-import type { BuildingIdentityForm } from '@/apps/builder/components/BuildingWizardIdentityStep'
+import type { BuildingIdentityForm } from '@/apps/builder/lib/building-identity-form'
 import type { BuildingDefaultsForm } from '@/apps/builder/lib/unit-spec'
 import type { MirrorDraft, SkeletonInput, StackTower, StackUnit } from '@/apps/builder/lib/floor-stack'
 import type { ListingStatus } from '@/apps/builder/lib/building-card'

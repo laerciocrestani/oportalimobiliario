@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Models\TenantBrokerInviteLink;
 use App\Models\User;
 use App\Support\BuilderPermissions;
 

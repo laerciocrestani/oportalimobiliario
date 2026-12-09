@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layersBottomToTop } from '@/apps/builder/components/FloorPerspective'
+import { layersBottomToTop } from '@/apps/builder/lib/floor-layers'
 
 describe('FloorPerspective', () => {
   it('stacks basements under the hall and the upper floors', () => {

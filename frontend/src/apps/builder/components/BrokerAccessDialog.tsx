@@ -24,7 +24,7 @@ export function BrokerAccessDialog({
   onUpdated,
 }: BrokerAccessDialogProps) {
   const [buildings, setBuildings] = useState<Building[]>([])
-  const [grantedBuildingIds, setGrantedBuildingIds] = useState<Set<number>>(new Set())
+  const [grantedBuildingIds, setGrantedBuildingIds] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,6 +33,8 @@ export function BrokerAccessDialog({
       return
     }
 
+    const currentBroker = broker
+
     async function load() {
       setLoading(true)
       setError(null)
@@ -40,7 +42,7 @@ export function BrokerAccessDialog({
       try {
         const [allBuildings, grantedBuildings] = await Promise.all([
           builderApi.listBuildings(),
-          builderApi.listBrokerBuildings(broker.id),
+          builderApi.listBrokerBuildings(currentBroker.id),
         ])
 
         setBuildings(allBuildings)

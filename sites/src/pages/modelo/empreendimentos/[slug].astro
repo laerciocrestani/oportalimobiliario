@@ -16,6 +16,7 @@ import {
 import {
   activeAmenityNames,
   browserMediaUrl,
+  buildingFormLabel,
   categoryLabel,
   descriptionParagraphs,
   formatBuildingAddress,
@@ -112,7 +113,7 @@ if (loadError) {
 
 const units = isExample
   ? []
-  : saleUnits((detail?.units ?? []).map((unit, index) => normalizeUnit(unit, index)))
+  : saleUnits((detail?.units ?? []).map((unit, index) => normalizeUnit(unit, index, detail?.form)))
 const paragraphs = isExample ? exemploParagraphs() : descriptionParagraphs(detail?.description)
 const brief = isExample
   ? { facts: exemploFacts, extras: exemploExtras }
@@ -135,7 +136,7 @@ const heroUrl = isExample
   ? exemploGalleries[0]?.shots[0]?.url ?? null
   : landingHeroUrl(gallery, coverUrl)
 const address = isExample ? exemploAddress() : detail ? formatBuildingAddress(detail) : null
-const kind = isExample ? 'Uso misto' : categoryLabel(detail?.category)
+const kind = isExample ? 'Uso misto' : buildingFormLabel(detail?.form) ?? categoryLabel(detail?.category)
 const builder = detail?.builder ?? listItem?.builder ?? null
 const builderPhone = formatPhone(builder?.phone)
 const builderPhoneHref = builder?.phone ? phoneHref(builder.phone) : null

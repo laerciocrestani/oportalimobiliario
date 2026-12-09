@@ -56,7 +56,7 @@ const labels: Record<UnitColumn, string> = {
   floor: 'Andar',
   privateArea: areaColumnLabel(units),
   frontage: 'Frente',
-  category: 'Categoria',
+  category: 'Forma',
   bedrooms: 'Dormitórios',
   suites: 'Suítes',
   bathrooms: 'Banheiros',
@@ -259,8 +259,8 @@ const clearHref = detailHref(path, query, {
                   </td>
                 )}
                 {columns.includes('category') && (
-                  <td data-label="Categoria" data-field="category" data-value={unit.houseCategory ?? ''}>
-                    {unit.houseCategory ?? ''}
+                  <td data-label="Forma" data-field="category" data-value={unit.formLabel ?? ''}>
+                    {unit.formLabel ?? ''}
                   </td>
                 )}
                 {columns.includes('bedrooms') && (

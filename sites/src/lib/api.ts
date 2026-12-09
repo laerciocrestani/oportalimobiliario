@@ -42,6 +42,7 @@ export type PublicBuildingListItem = {
   seo_title: string | null
   seo_description: string | null
   units_count: number
+  form?: 'vertical' | 'subdivision' | 'house' | 'townhouse' | 'semi_detached' | null
   cheapest_unit: CheapestUnit | null
   cover_image: CoverImage | null
   builder?: PublicBuilder | null
@@ -65,7 +66,6 @@ export type PublicLotPlot = {
 }
 
 export type PublicLotHouse = {
-  category: 'house' | 'two_story' | 'semi_detached'
   built_area_m2?: string | null
   bedrooms?: number | null
   suites?: number | null

@@ -8,6 +8,27 @@ export const buildingFormLabels: Record<BuildingFormKind, string> = {
   semi_detached: 'Geminados',
 }
 
+const newBuildingPaths: Record<BuildingFormKind, string> = {
+  vertical: '/buildings/new',
+  subdivision: '/buildings/new/subdivision',
+  house: '/buildings/new/house',
+  townhouse: '/buildings/new/townhouses',
+  semi_detached: '/buildings/new/houses',
+}
+
+export function newBuildingPath(form: BuildingFormKind): string {
+  return newBuildingPaths[form]
+}
+
+/** Rótulo comercial da forma. Edifício e loteamento não entram nessa leitura. */
+export function commercialFormLabel(form: BuildingFormKind | null | undefined): string | null {
+  if (form === 'house' || form === 'townhouse' || form === 'semi_detached') {
+    return buildingFormLabels[form]
+  }
+
+  return null
+}
+
 export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): string {
   if (building.form === 'subdivision') {
     return `/buildings/${building.id}/subdivision`

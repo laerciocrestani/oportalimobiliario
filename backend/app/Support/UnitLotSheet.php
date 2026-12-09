@@ -16,7 +16,9 @@ final class UnitLotSheet
 {
     public static function expose(Unit $unit, ?Building $building = null): void
     {
-        $unit->loadMissing(['plot', 'house', 'block', 'building']);
+        $unit->loadMissing($building === null
+            ? ['plot', 'house', 'block', 'building']
+            : ['plot', 'house', 'block']);
         $plot = $unit->plot;
         $house = $unit->house;
         $block = $unit->block;

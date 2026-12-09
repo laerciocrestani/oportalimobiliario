@@ -5406,6 +5406,10 @@ components:
           nullable: true
         units_count:
           type: integer
+        form:
+          type: string
+          enum: [vertical, subdivision, house, townhouse, semi_detached]
+          description: Commercial form. Casa, Sobrados and Geminados are read from this value.
         cheapest_unit:
           $ref: '#/components/schemas/PublicCheapestUnit'
         cover_image:

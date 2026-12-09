@@ -69,7 +69,7 @@ export type ModeloUnit = {
   role: 'habitable' | 'garage' | string | null
   amenities: string[]
   frontageM: number | null
-  houseCategory: string | null
+  formLabel: string | null
   parkingSpaces: number | null
   isLot: boolean
 }
@@ -588,13 +588,23 @@ export function compareUnitValues(a: UnitSortRecord, b: UnitSortRecord, ordem: s
   return compareNullableNumber(a[field], b[field], direction) || a.index - b.index
 }
 
-const HOUSE_CATEGORY_LABELS: Record<string, string> = {
-  house: 'Casa',
-  two_story: 'Sobrado',
-  semi_detached: 'Geminada',
+export function buildingFormLabel(form: string | null | undefined): string | null {
+  if (form === 'house') {
+    return 'Casa'
+  }
+
+  if (form === 'townhouse') {
+    return 'Sobrados'
+  }
+
+  if (form === 'semi_detached') {
+    return 'Geminados'
+  }
+
+  return null
 }
 
-export function normalizeUnit(raw: PublicUnit, index: number): ModeloUnit {
+export function normalizeUnit(raw: PublicUnit, index: number, form?: string | null): ModeloUnit {
   const house = raw.house
 
   return {
@@ -613,7 +623,7 @@ export function normalizeUnit(raw: PublicUnit, index: number): ModeloUnit {
     role: raw.role ?? null,
     amenities: activeAmenityNames(raw.amenities),
     frontageM: toNumber(raw.plot?.frontage_m),
-    houseCategory: house?.category ? HOUSE_CATEGORY_LABELS[house.category] ?? null : null,
+    formLabel: buildingFormLabel(form),
     parkingSpaces: house?.parking_spaces ?? null,
     isLot: raw.block != null || raw.plot != null,
   }
@@ -656,7 +666,7 @@ export function visibleColumns(units: ModeloUnit[]): UnitColumn[] {
     columns.push('frontage')
   }
 
-  if (has((unit) => unit.houseCategory != null)) {
+  if (has((unit) => unit.formLabel != null)) {
     columns.push('category')
   }
 

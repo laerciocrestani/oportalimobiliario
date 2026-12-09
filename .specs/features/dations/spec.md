@@ -1,6 +1,6 @@
 ---
 branch: feature/dations
-status: planned
+status: in_progress
 depends_on: tenancy, auth, buildings
 source: docs/discovery/resumo-dacoes.md
 ---

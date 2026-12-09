@@ -32,8 +32,8 @@
 
 ## Sessão atual
 
-- **Fase:** dações da construtora, desenho aprovado, tarefas prontas, implementação ainda não começou
-- **Próxima etapa:** T1 em `.specs/features/dations/tasks.md`
+- **Fase:** dações da construtora, T1 concluída na branch `feature/dations`
+- **Próxima etapa:** T2 em `.specs/features/dations/tasks.md`
 - **Spec:** `.specs/features/dations/spec.md`
 - **Design:** `.specs/features/dations/design.md`
 - **Descoberta:** `docs/discovery/resumo-dacoes.md`

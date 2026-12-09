@@ -223,6 +223,33 @@ describe('SubdivisionPage', () => {
     })))
   })
 
+  it('does not send an inherited ready flag when the month is empty', async () => {
+    const user = userEvent.setup()
+    const updateBuilding = vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      ...building,
+      wizard_step: 1,
+      delivery_month: null,
+      ready_to_move: true,
+    })
+    vi.spyOn(api.builderApi, 'getSubdivision').mockResolvedValue({
+      building_id: 'lot-1',
+      blocks: [],
+    })
+
+    renderSubdivision('/buildings/lot-1/subdivision')
+
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('lot-1', expect.objectContaining({
+      form: 'subdivision',
+      delivery_month: null,
+      ready_to_move: false,
+    })))
+  })
+
   it('keeps a locked lot read-only', async () => {
     const user = userEvent.setup()
     vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)

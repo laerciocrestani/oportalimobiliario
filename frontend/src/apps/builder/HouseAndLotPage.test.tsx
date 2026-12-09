@@ -230,6 +230,33 @@ describe('HouseAndLotPage', () => {
     })))
   })
 
+  it('does not send an inherited ready flag when the month is empty', async () => {
+    const user = userEvent.setup()
+    const updateBuilding = vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      ...building,
+      wizard_step: 1,
+      delivery_month: null,
+      ready_to_move: true,
+    })
+    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'house-1',
+      blocks: [],
+    })
+
+    renderHouses('/buildings/house-1/houses')
+
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('house-1', expect.objectContaining({
+      form: 'house_and_lot',
+      delivery_month: null,
+      ready_to_move: false,
+    })))
+  })
+
   it('keeps a locked house read-only', async () => {
     vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
     vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue(structure)

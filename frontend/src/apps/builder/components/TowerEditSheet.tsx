@@ -33,7 +33,7 @@ function toFormState(tower: Tower | null): FormState {
     name: tower?.name ?? '',
     sort_order: tower?.sort_order != null ? String(tower.sort_order) : '0',
     delivery_month: tower?.delivery_month ?? '',
-    ready_to_move: tower?.ready_to_move ?? false,
+    ready_to_move: Boolean(tower?.delivery_month) && Boolean(tower?.ready_to_move),
   }
 }
 
@@ -65,7 +65,7 @@ export function TowerEditSheet({
       name: form.name,
       sort_order: Number(form.sort_order) || 0,
       delivery_month: form.delivery_month || null,
-      ready_to_move: form.ready_to_move,
+      ready_to_move: Boolean(form.delivery_month) && form.ready_to_move,
     }
 
     try {

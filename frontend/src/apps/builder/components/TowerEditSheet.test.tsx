@@ -16,17 +16,6 @@ function tower(overrides: Partial<Tower> = {}): Tower {
   }
 }
 
-function switchInput(toggle: HTMLElement): HTMLInputElement {
-  const checkbox =
-    toggle.querySelector('input[type="checkbox"]') ?? toggle.parentElement?.querySelector('input[type="checkbox"]')
-
-  if (!(checkbox instanceof HTMLInputElement)) {
-    throw new Error('Switch sem input')
-  }
-
-  return checkbox
-}
-
 function renderSheet(current: Tower | null) {
   const onSaved = vi.fn()
 
@@ -66,7 +55,7 @@ describe('TowerEditSheet', () => {
 
     expect(screen.queryByText('Informe o mês para marcar pronto para morar.')).not.toBeInTheDocument()
     expect(ready).not.toHaveAttribute('aria-disabled', 'true')
-    fireEvent.click(switchInput(ready))
+    await user.click(ready)
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     await waitFor(() => expect(updateTower).toHaveBeenCalledWith('building-1', 'tower-1', {
@@ -84,6 +73,20 @@ describe('TowerEditSheet', () => {
     renderSheet(tower({ delivery_month: '2027-06', ready_to_move: true }))
 
     fireEvent.change(await screen.findByLabelText('Previsão de entrega'), { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => expect(updateTower).toHaveBeenCalledWith('building-1', 'tower-1', expect.objectContaining({
+      delivery_month: null,
+      ready_to_move: false,
+    })))
+  })
+
+  it('does not send an inherited ready flag when the month is empty', async () => {
+    const user = userEvent.setup()
+    const updateTower = vi.spyOn(api.builderApi, 'updateTower').mockResolvedValue(tower())
+    renderSheet(tower({ delivery_month: null, ready_to_move: true }))
+
+    expect(await screen.findByRole('switch', { name: 'Pronto para morar' })).toHaveAttribute('aria-disabled', 'true')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     await waitFor(() => expect(updateTower).toHaveBeenCalledWith('building-1', 'tower-1', expect.objectContaining({

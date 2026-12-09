@@ -254,7 +254,10 @@ it('drops the delivery phrase when the month is cleared', function (mixed $month
     ])
         ->assertOk()
         ->assertJsonPath('delivery_month', null)
+        ->assertJsonPath('ready_to_move', false)
         ->assertJsonPath('delivery_label', null);
+
+    expect($tower->fresh()->ready_to_move)->toBeFalse();
 
     $this->getJson("/api/builder/buildings/{$building->id}")
         ->assertOk()
@@ -262,6 +265,32 @@ it('drops the delivery phrase when the month is cleared', function (mixed $month
 })->with([
     'empty string' => [''],
     'null' => [null],
+]);
+
+it('drops ready to move when a non-vertical building has no month', function (BuildingForm $form, mixed $month) {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'form' => $form,
+        'delivery_month' => '2027-06',
+        'ready_to_move' => true,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'delivery_month' => $month,
+        'ready_to_move' => true,
+    ])
+        ->assertOk()
+        ->assertJsonPath('delivery_month', null)
+        ->assertJsonPath('ready_to_move', false)
+        ->assertJsonPath('delivery_label', null);
+
+    expect($building->fresh()->ready_to_move)->toBeFalse();
+})->with([
+    'house and lot' => [BuildingForm::HouseAndLot, null],
+    'subdivision' => [BuildingForm::Subdivision, ''],
 ]);
 
 it('clears the building delivery when the form becomes vertical', function () {

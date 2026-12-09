@@ -97,7 +97,7 @@ class BuildingController extends Controller
         ];
     }
 
-    private function prepareBuildingRequest(Request $request): void
+    private function prepareBuildingRequest(Request $request, ?string $currentMonth = null): void
     {
         $merge = [];
 
@@ -110,7 +110,7 @@ class BuildingController extends Controller
             $merge['state'] = strtoupper($request->input('state')) ?: null;
         }
 
-        DeliverySchedule::prepare($request);
+        DeliverySchedule::prepare($request, $currentMonth);
 
         if ($merge !== []) {
             $request->merge($merge);
@@ -321,7 +321,7 @@ class BuildingController extends Controller
     {
         $this->authorize('update', $building);
 
-        $this->prepareBuildingRequest($request);
+        $this->prepareBuildingRequest($request, $building->delivery_month);
         $data = $this->blankAddressToNull($request->validate([
             ...$this->buildingRules($building),
             ...$amenities->rules(),

@@ -85,7 +85,7 @@ class TowerController extends Controller
         $this->ensureTowerBelongsToBuilding($building, $tower);
         $this->authorize('update', $tower);
 
-        DeliverySchedule::prepare($request);
+        DeliverySchedule::prepare($request, $tower->delivery_month);
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],

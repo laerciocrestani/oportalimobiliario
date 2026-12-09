@@ -260,7 +260,7 @@ export function SubdivisionPage() {
 
         setForm(identityFromBuilding(building))
         setDeliveryMonth(building.delivery_month ?? '')
-        setReadyToMove(building.ready_to_move ?? false)
+        setReadyToMove(Boolean(building.delivery_month) && Boolean(building.ready_to_move))
         setBlockNaming(building.block_naming === 'numbers' ? 'numbers' : 'letters')
         setDescription(building.description ?? '')
         setStatus(listingStatus(building))
@@ -475,7 +475,7 @@ export function SubdivisionPage() {
       form: 'subdivision' as const,
       block_naming: blockNaming,
       delivery_month: deliveryMonth || null,
-      ready_to_move: readyToMove,
+      ready_to_move: Boolean(deliveryMonth) && readyToMove,
       published: false,
       wizard_step: 1,
     }

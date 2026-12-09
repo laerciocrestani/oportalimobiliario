@@ -358,7 +358,7 @@ paths:
                   description: Month of delivery. Refused on a vertical building; that date belongs on each tower.
                 ready_to_move:
                   type: boolean
-                  description: When true, showcases phrase the month as delivered. Refused on a vertical building.
+                  description: When true, showcases phrase the month as delivered. Stored as false when delivery_month is null. Refused on a vertical building.
                 seo_title:
                   type: string
                   nullable: true
@@ -873,7 +873,7 @@ paths:
                   description: Month of delivery. Refused on a vertical building; that date belongs on each tower.
                 ready_to_move:
                   type: boolean
-                  description: When true, showcases phrase the month as delivered. Refused on a vertical building.
+                  description: When true, showcases phrase the month as delivered. Stored as false when delivery_month is null. Refused on a vertical building.
                 seo_title:
                   type: string
                   nullable: true
@@ -1527,6 +1527,7 @@ paths:
                   example: '2027-12'
                 ready_to_move:
                   type: boolean
+                  description: Stored as false when delivery_month is null.
       responses:
         '200':
           description: Updated
@@ -5582,6 +5583,7 @@ components:
           description: Set on subdivision and house-and-lot buildings. Null on a vertical building.
         ready_to_move:
           type: boolean
+          description: False when delivery_month is null.
         delivery_label:
           type: string
           nullable: true
@@ -5873,6 +5875,7 @@ components:
           example: '2027-12'
         ready_to_move:
           type: boolean
+          description: False when delivery_month is null.
         delivery_label:
           type: string
           nullable: true

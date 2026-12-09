@@ -1014,3 +1014,45 @@ it('persists a non-sellable floor and a non-sellable unit', function () {
         ->and($blockedUnit->not_sellable)->toBeTrue()
         ->and($blockedUnit->isForSale())->toBeFalse();
 });
+
+it('returns the tower delivery label on the unit grid', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create([
+        'published' => false,
+        'wizard_step' => 2,
+    ]);
+    $tower = makeDraftTower($tenant, $building, 'Torre A', 1);
+    $tower->update([
+        'delivery_month' => '2027-12',
+        'ready_to_move' => false,
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/unit-grid", [
+        'towers' => [
+            [
+                'id' => $tower->id,
+                'floors' => [
+                    [
+                        'number' => 0,
+                        'kind' => 'hall',
+                        'units' => [],
+                    ],
+                    [
+                        'number' => 2,
+                        'kind' => 'residential',
+                        'units' => [
+                            ['code' => '201'],
+                        ],
+                    ],
+                ],
+            ],
+        ],
+    ])
+        ->assertOk()
+        ->assertJsonPath('towers.0.delivery_month', '2027-12')
+        ->assertJsonPath('towers.0.ready_to_move', false)
+        ->assertJsonPath('towers.0.delivery_label', 'entrega dez/2027');
+});

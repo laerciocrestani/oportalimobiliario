@@ -64,6 +64,26 @@ describe('BuilderDashboardShell', () => {
     expect(screen.getByRole('link', { name: 'Contratos' })).toHaveAttribute('href', '/contracts')
   })
 
+  it('shows Dações only when dations.manage is granted', () => {
+    permissionsRef.current = ['buildings.view', 'reservations.cancel']
+    const { rerender } = render(
+      <BuilderDashboardShell title="Visão geral">
+        <p>conteúdo</p>
+      </BuilderDashboardShell>,
+    )
+
+    expect(screen.queryByRole('link', { name: 'Dações' })).not.toBeInTheDocument()
+
+    permissionsRef.current = ['buildings.view', 'reservations.cancel', 'dations.manage']
+    rerender(
+      <BuilderDashboardShell title="Visão geral">
+        <p>conteúdo</p>
+      </BuilderDashboardShell>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Dações' })).toHaveAttribute('href', '/dations')
+  })
+
   it('shows Atividade even without audit.view', () => {
     permissionsRef.current = ['buildings.view']
 

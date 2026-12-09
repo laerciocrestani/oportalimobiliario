@@ -738,7 +738,7 @@ function restoreListLink(): void {
     referrer = null
   }
 
-  if (!referrer || referrer.origin !== location.origin || referrer.pathname !== '/modelo') {
+  if (!referrer || referrer.origin !== location.origin || referrer.pathname !== '/') {
     return
   }
 
@@ -751,8 +751,8 @@ function restoreListLink(): void {
   document.querySelectorAll<HTMLAnchorElement>('[data-modelo-back]').forEach((anchor) => {
     const href = anchor.getAttribute('href') ?? ''
 
-    if (href === '/modelo' || href === '/modelo#lancamentos') {
-      anchor.setAttribute('href', `/modelo${search}#lancamentos`)
+    if (href === '/' || href === '/#lancamentos') {
+      anchor.setAttribute('href', `/${search}#lancamentos`)
     }
   })
 }

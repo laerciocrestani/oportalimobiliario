@@ -34,7 +34,7 @@ A URL pública é `https://hooks-dev.oportalimobiliario.com.br/api/webhooks/zaps
 | Construtora | http://construtora.localhost:5173 |
 | Corretor | http://corretor.localhost:5173 |
 | Admin SaaS | http://admin.localhost:5173 |
-| Público | http://www.localhost:4321 |
+| Público | http://localhost:4321 |
 | API | http://api.localhost:8011 |
 | API health | http://api.localhost:8011/api/health |
 

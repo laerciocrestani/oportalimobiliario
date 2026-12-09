@@ -45,6 +45,6 @@ describe('isRoleAllowedOnProfile', () => {
 describe('PORTAL_URLS', () => {
   it('defines dev URLs for every portal', () => {
     expect(PORTAL_URLS.builder).toContain('construtora.localhost')
-    expect(PORTAL_URLS.public).toContain('www.localhost:4321')
+    expect(PORTAL_URLS.public).toBe('http://localhost:4321')
   })
 })

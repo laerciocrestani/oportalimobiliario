@@ -341,7 +341,7 @@ Emissão de PDF (override de REQ-RTL-018: corretor **vê/baixa** o PDF): ver **b
 | REQ-PUB-006 | cheapest_unit | `Public/BuildingController.php` | `BuildingCard.tsx` | `BuildingTest.php` |
 | REQ-PUB-007 | cover_image | `Support/BuildingCoverImage.php` | `BuildingCard.tsx` | `BuildingTest.php` |
 | REQ-PUB-008 | Layout hero/header/footer | — | `PublicLayout.tsx`, `PublicHero.tsx` | — |
-| REQ-PUB-011 | Catálogo público de construtoras | `Public/BuilderController.php` | `sites/src/pages/modelo/construtoras/` | `tests/Feature/Public/BuilderCatalogTest.php` |
+| REQ-PUB-011 | Catálogo público de construtoras | `Public/BuilderController.php` | `sites/src/pages/construtoras/` | `tests/Feature/Public/BuilderCatalogTest.php` |
 | REQ-PUB-012 | Corretor pede o empreendimento no site modelo e confirma o acesso por e-mail | `Services/BrokerBuildingRequestService.php`, `Services/BrokerEmailConfirmationService.php`, `Public/BrokerAccountController.php`, `Public/BrokerEmailConfirmationController.php`, `Broker/BuildingRequestController.php`, `Builder/BuildingRequestController.php` | `sites/src/scripts/modelo-access.ts`, `apps/broker/JoinAcceptPage.tsx`, `apps/builder/components/PendingBrokersSection.tsx`, `lib/auth-token.ts` | `tests/Feature/Public/BrokerBuildingRequestTest.php`, `tests/Feature/TenantBrokerInviteLinkTest.php` |
 
 ---
@@ -354,7 +354,7 @@ Emissão de PDF (override de REQ-RTL-018: corretor **vê/baixa** o PDF): ver **b
 | REQ-SUB-007 | CORS | `config/cors.php` | — | `tests/Feature/Api/CorsTest.php` |
 | REQ-SUB-008–009 | VITE_API_URL + env | `docker-compose.yml`, `.env.example` | `lib/api.ts` | — |
 | REQ-SUB-010 | Testes Vitest host | — | `lib/profile.test.ts` | idem |
-| REQ-SUB-011 | Paths legados | — | `LegacyPathNotice.tsx`, `PortalGuidePage.tsx` | `App.test.tsx` |
+| REQ-SUB-011 | Paths legados | — | `LegacyPathNotice.tsx` | `App.test.tsx` |
 | REQ-SUB-012 | Deploy produção DNS | — | — | deferred |
 
 ---

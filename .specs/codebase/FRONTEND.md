@@ -26,6 +26,8 @@ Definidas em `frontend/src/App.tsx`.
 | `/` | `BuilderHome` | — |
 | `/buildings` | `BuildingsPage` | `builderApi.getBuildings` |
 | `/buildings/new` | `BuildingWizardPage` | `builderApi.createBuilding`, `lookupCep` |
+| `/buildings/new/house` | `HousePage` | `builderApi.createBuilding`, `replaceHouse` |
+| `/buildings/:id/house` | `HousePage` | `builderApi.getHouse`, `replaceHouse` |
 | `/buildings/:id/wizard` | `BuildingWizardPage` | `builderApi.getBuilding` / `updateBuilding` / `replaceBuildingStructure` / `replaceBuildingUnitGrid` / `generateBuildingDescription` |
 | `/buildings/:id` | `BuildingDetailPage` | `builderApi.getBuilding` |
 | `/buildings/:id/edit` | `BuildingEditPage` | `builderApi.updateBuilding` |

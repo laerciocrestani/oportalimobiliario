@@ -3,7 +3,7 @@ import { ArrowLeftIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { BuildingWizardSteps } from '@/apps/builder/components/BuildingWizardSteps'
 import { listingSubmitLabel, type ListingStatus } from '@/apps/builder/lib/building-card'
-import { WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
+import { WIZARD_LAST_STEP, type WizardStepView } from '@/apps/builder/lib/wizard-steps'
 import { Button } from '@/components/ui/button'
 
 type FormWizardChromeProps = {
@@ -16,6 +16,7 @@ type FormWizardChromeProps = {
   error: string | null
   onSelectStep: (step: number) => void
   onSubmit: (event: FormEvent) => void
+  steps?: readonly WizardStepView[]
   children: ReactNode
 }
 
@@ -29,6 +30,7 @@ export function FormWizardChrome({
   error,
   onSelectStep,
   onSubmit,
+  steps,
   children,
 }: FormWizardChromeProps) {
   const lastStep = currentStep === WIZARD_LAST_STEP
@@ -59,6 +61,7 @@ export function FormWizardChrome({
             current={currentStep}
             maxReachable={maxReachable}
             onSelect={onSelectStep}
+            steps={steps}
           />
         </div>
         <div className="flex shrink-0 items-center gap-2">

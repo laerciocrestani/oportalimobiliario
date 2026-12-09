@@ -17,8 +17,12 @@ export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): str
     return `/buildings/${building.id}/houses`
   }
 
-  // Casa e Sobrados ainda não têm editor (OPO-32 e OPO-34). A tela de torres não serve a eles, então ficam no detalhe.
-  if (building.form === 'house' || building.form === 'townhouse') {
+  if (building.form === 'house') {
+    return `/buildings/${building.id}/house`
+  }
+
+  // Sobrados ainda não têm editor (OPO-34). A tela de torres não serve a eles, então ficam no detalhe.
+  if (building.form === 'townhouse') {
     return `/buildings/${building.id}`
   }
 

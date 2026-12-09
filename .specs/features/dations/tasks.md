@@ -62,11 +62,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] `dations` não tem chave para unidade, reserva ou venda
-- [ ] Rótulo com bairro, só com cidade, e sem tipo ("Imóvel")
-- [ ] Endereço completo exige CEP de 8 dígitos, logradouro, número, bairro, cidade e UF. Complemento não entra
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationLabel`
-- [ ] Test count: 5 testes novos passam, nenhum teste antigo removido
+- [x] `dations` não tem chave para unidade, reserva ou venda
+- [x] Rótulo com bairro, só com cidade, e sem tipo ("Imóvel")
+- [x] Endereço completo exige CEP de 8 dígitos, logradouro, número, bairro, cidade e UF. Complemento não entra
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationLabel`
+- [x] Test count: 5 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick

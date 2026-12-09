@@ -63,7 +63,42 @@ export function ActivityPage() {
   }
 
   useEffect(() => {
-    void load(1, null)
+    let cancelled = false
+    const range = defaultActivityRange()
+
+    void brokerApi
+      .listActivity({
+        from: range.from,
+        to: range.to,
+        tenant_id: undefined,
+        page: 1,
+      })
+      .then((result) => {
+        if (cancelled) {
+          return
+        }
+
+        setEvents(result.data)
+        setPage(result.current_page)
+        setLastPage(result.last_page)
+      })
+      .catch(() => {
+        if (cancelled) {
+          return
+        }
+
+        setError('Não foi possível carregar a atividade.')
+        setEvents([])
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {

@@ -65,20 +65,78 @@ export function ActivityPage() {
     }
   }
 
+  const [previousCanAudit, setPreviousCanAudit] = useState(canAudit)
+
+  if (previousCanAudit !== canAudit) {
+    setPreviousCanAudit(canAudit)
+
+    if (!canAudit) {
+      setMembers([])
+    }
+  }
+
   useEffect(() => {
-    void load(1, null)
+    let cancelled = false
+    const range = defaultActivityRange()
+
+    void builderApi
+      .listActivity({
+        from: range.from,
+        to: range.to,
+        user_id: undefined,
+        page: 1,
+      })
+      .then((result) => {
+        if (cancelled) {
+          return
+        }
+
+        setEvents(result.data)
+        setPage(result.current_page)
+        setLastPage(result.last_page)
+      })
+      .catch(() => {
+        if (cancelled) {
+          return
+        }
+
+        setError('Não foi possível carregar a atividade.')
+        setEvents([])
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
     if (!canAudit) {
-      setMembers([])
       return
     }
 
+    let cancelled = false
+
     void builderApi
       .listActivityMembers()
-      .then(setMembers)
-      .catch(() => setMembers([]))
+      .then((next) => {
+        if (!cancelled) {
+          setMembers(next)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMembers([])
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [canAudit])
 
   function handleFilter(event: FormEvent) {

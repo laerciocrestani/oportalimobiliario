@@ -35,7 +35,32 @@ export function BrokerReservationsPage() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void brokerApi
+      .listReservations()
+      .then((next) => {
+        if (cancelled) {
+          return
+        }
+
+        setError(null)
+        setReservations(next)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar as reservas.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function handleCancel(reason: string) {

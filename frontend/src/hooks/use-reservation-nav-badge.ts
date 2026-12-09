@@ -6,6 +6,16 @@ export function useReservationNavBadge(profile: 'builder' | 'broker', enabled: b
   const [count, setCount] = useState(0)
   const [witnessScope, setWitnessScope] = useState(false)
   const requestId = useRef(0)
+  const [previousEnabled, setPreviousEnabled] = useState(enabled)
+
+  if (previousEnabled !== enabled) {
+    setPreviousEnabled(enabled)
+
+    if (!enabled) {
+      setCount(0)
+      setWitnessScope(false)
+    }
+  }
 
   const refresh = useCallback(async () => {
     const id = ++requestId.current
@@ -39,12 +49,38 @@ export function useReservationNavBadge(profile: 'builder' | 'broker', enabled: b
   }, [enabled, profile])
 
   useEffect(() => {
-    void refresh()
+    if (!enabled) {
+      return
+    }
+
+    const id = ++requestId.current
+    let cancelled = false
+    const request =
+      profile === 'builder' ? builderApi.pendingActionsCount() : brokerApi.pendingActionsCount()
+
+    void request
+      .then((result) => {
+        if (cancelled || requestId.current !== id) {
+          return
+        }
+
+        setCount(result.count)
+        setWitnessScope(result.witness_scope)
+      })
+      .catch(() => {
+        if (cancelled || requestId.current !== id) {
+          return
+        }
+
+        setCount(0)
+        setWitnessScope(false)
+      })
 
     return () => {
+      cancelled = true
       requestId.current += 1
     }
-  }, [refresh])
+  }, [enabled, profile])
 
   useEffect(() => {
     function handleRefresh() {

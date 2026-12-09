@@ -36,38 +36,55 @@ export function ContractReviewDialog({
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(open)
   const [saving, setSaving] = useState(false)
+  const [previousOpen, setPreviousOpen] = useState(open)
+  const [previousReservationId, setPreviousReservationId] = useState(reservationId)
+
+  if (previousOpen !== open) {
+    setPreviousOpen(open)
+
+    if (!open) {
+      setEditing(false)
+    } else {
+      setLoading(true)
+      setError(null)
+    }
+  }
+
+  if (open && previousReservationId !== reservationId) {
+    setPreviousReservationId(reservationId)
+    setLoading(true)
+    setError(null)
+  }
 
   useEffect(() => {
     if (!open) {
-      setEditing(false)
       return
     }
 
     let cancelled = false
 
-    async function load() {
-      try {
-        setLoading(true)
-        setError(null)
-        const next = await builderApi.getContractReview(reservationId)
-        if (!cancelled) {
-          setReview(next)
-          setDraft(next.body)
+    void builderApi
+      .getContractReview(reservationId)
+      .then((next) => {
+        if (cancelled) {
+          return
         }
-      } catch {
+
+        setReview(next)
+        setDraft(next.body)
+      })
+      .catch(() => {
         if (!cancelled) {
           setError('Não foi possível carregar o contrato.')
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) {
           setLoading(false)
         }
-      }
-    }
-
-    void load()
+      })
 
     return () => {
       cancelled = true

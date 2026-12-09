@@ -57,8 +57,41 @@ export function BuildingDetailPage() {
   }, [buildingId])
 
   useEffect(() => {
-    void loadBuilding()
-  }, [loadBuilding])
+    if (!buildingId) {
+      return
+    }
+
+    const request = ++loadRequest.current
+    const refreshing = loadedBuildingId.current === buildingId
+    let cancelled = false
+
+    void builderApi
+      .getBuilding(buildingId)
+      .then((next) => {
+        if (cancelled || request !== loadRequest.current) {
+          return
+        }
+
+        loadedBuildingId.current = buildingId
+        setError(null)
+        setBuilding(next)
+      })
+      .catch(() => {
+        if (cancelled || request !== loadRequest.current) {
+          return
+        }
+
+        setError(
+          refreshing
+            ? 'Não foi possível atualizar a ficha.'
+            : 'Empreendimento não encontrado.',
+        )
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [buildingId])
 
   function handleUnitSaved(updated: Unit) {
     setBuilding((current) => {

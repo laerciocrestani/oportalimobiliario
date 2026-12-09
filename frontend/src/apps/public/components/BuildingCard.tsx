@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { MapPinIcon } from 'lucide-react'
 import { formatListedPrice, formatUnitSpecSummary } from '@/lib/unit-listing'
 import { Badge } from '@/components/ui/badge'
@@ -25,16 +25,18 @@ function formatLocation(city: string | null, state: string | null): string {
 }
 
 export function BuildingCard({ building, onSelect }: BuildingCardProps) {
+  const coverUrl = building.cover_image ? publicMediaUrl(building.cover_image.url) : null
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageFailed, setImageFailed] = useState(false)
-  const coverUrl = building.cover_image ? publicMediaUrl(building.cover_image.url) : null
+  const [previousCoverUrl, setPreviousCoverUrl] = useState(coverUrl)
   const cheapest = building.cheapest_unit
   const cheapestSpec = cheapest ? formatUnitSpecSummary(cheapest) : ''
 
-  useEffect(() => {
+  if (previousCoverUrl !== coverUrl) {
+    setPreviousCoverUrl(coverUrl)
     setImageLoaded(false)
     setImageFailed(false)
-  }, [coverUrl])
+  }
 
   return (
     <button

@@ -27,7 +27,32 @@ export function BrokerClientsPage() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void brokerApi
+      .listClients()
+      .then((next) => {
+        if (cancelled) {
+          return
+        }
+
+        setError(null)
+        setClients(next)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar os clientes.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function handleSubmit(e: React.FormEvent) {

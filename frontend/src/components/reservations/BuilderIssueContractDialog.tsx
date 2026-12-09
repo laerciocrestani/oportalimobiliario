@@ -72,38 +72,51 @@ export function BuilderIssueContractDialog({
     }
   }, [open, reservationId])
 
+  const previewKey = open && templateId !== '' ? `${reservationId}:${templateId}` : null
+  const [previousPreviewKey, setPreviousPreviewKey] = useState<string | null | undefined>(undefined)
+
+  if (previousPreviewKey !== previewKey) {
+    setPreviousPreviewKey(previewKey)
+
+    if (previewKey === null) {
+      setPreview(null)
+    } else {
+      setLoading(true)
+      setError(null)
+    }
+  }
+
   useEffect(() => {
     if (!open || templateId === '') {
-      setPreview(null)
       return
     }
 
     let cancelled = false
 
-    async function loadPreview() {
-      try {
-        setLoading(true)
-        setError(null)
-        const nextPreview = await builderApi.previewContractIssue(reservationId, Number(templateId))
+    void builderApi
+      .previewContractIssue(reservationId, Number(templateId))
+      .then((nextPreview) => {
         if (cancelled) {
           return
         }
+
         setPreview(nextPreview)
         setValues({ ...nextPreview.system_values })
         setPrice(nextPreview.suggested_price === null ? '' : String(nextPreview.suggested_price))
-      } catch {
-        if (!cancelled) {
-          setError('Não foi possível carregar os dados do modelo.')
-          setPreview(null)
+      })
+      .catch(() => {
+        if (cancelled) {
+          return
         }
-      } finally {
+
+        setError('Não foi possível carregar os dados do modelo.')
+        setPreview(null)
+      })
+      .finally(() => {
         if (!cancelled) {
           setLoading(false)
         }
-      }
-    }
-
-    void loadPreview()
+      })
 
     return () => {
       cancelled = true

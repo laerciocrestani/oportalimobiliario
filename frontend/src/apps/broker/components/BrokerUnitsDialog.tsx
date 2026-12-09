@@ -600,19 +600,25 @@ export function BrokerUnitsDialog({
     const names = new Set(floorRows.flatMap((row) => (row.towerName ? [row.towerName] : [])))
     return names.size > 1
   }, [floorRows])
-  useEffect(() => {
-    if (!open || !building) {
-      return
+  const unitsSource = open && building ? building : null
+  const [previousUnitsSource, setPreviousUnitsSource] = useState(unitsSource)
+  const floorResetKey = `${building?.id ?? ''}:${open}`
+  const [previousFloorResetKey, setPreviousFloorResetKey] = useState(floorResetKey)
+
+  if (previousUnitsSource !== unitsSource) {
+    setPreviousUnitsSource(unitsSource)
+
+    if (open && building) {
+      setUnits(building.units)
+      previousStatusRef.current = buildStatusSnapshot(building.units)
+      toastShownForRef.current.clear()
     }
+  }
 
-    setUnits(building.units)
-    previousStatusRef.current = buildStatusSnapshot(building.units)
-    toastShownForRef.current.clear()
-  }, [building, open])
-
-  useEffect(() => {
+  if (previousFloorResetKey !== floorResetKey) {
+    setPreviousFloorResetKey(floorResetKey)
     setOpenFloorKey(null)
-  }, [building?.id, open])
+  }
 
   useEffect(() => {
     if (!open || !building || preHoldFormOpen || proposalOpen || cancelUnit !== null || garagePickerUnit !== null) {

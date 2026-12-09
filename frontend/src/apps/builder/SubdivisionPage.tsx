@@ -580,23 +580,22 @@ export function SubdivisionPage() {
     ?? blocks.find((block) => block.key === (side?.kind === 'block' ? side.key : null))
     ?? null
 
-  useEffect(() => {
-    if (side?.kind === 'lot' && blocks.some((block) => block.lots.some((lot) => lot.key === side.key))) {
-      return
-    }
+  const sideStillValid =
+    (side?.kind === 'lot' && blocks.some((block) => block.lots.some((lot) => lot.key === side.key)))
+    || (side?.kind === 'block' && blocks.some((block) => block.key === side.key))
 
-    if (side?.kind === 'block' && blocks.some((block) => block.key === side.key)) {
-      return
-    }
-
+  if (!sideStillValid) {
     const first = blocks[0]
-    if (!first) {
-      setSide(null)
-      return
-    }
+    const nextSide = !first
+      ? null
+      : first.lots[0]
+        ? { kind: 'lot' as const, key: first.lots[0].key }
+        : { kind: 'block' as const, key: first.key }
 
-    setSide(first.lots[0] ? { kind: 'lot', key: first.lots[0].key } : { kind: 'block', key: first.key })
-  }, [blocks, side])
+    if (side?.kind !== nextSide?.kind || side?.key !== nextSide?.key) {
+      setSide(nextSide)
+    }
+  }
   const canContinue =
     currentStep === 1
       ? form.name.trim() !== ''

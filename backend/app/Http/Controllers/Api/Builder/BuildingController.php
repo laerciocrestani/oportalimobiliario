@@ -237,6 +237,12 @@ class BuildingController extends Controller
         $data['wizard_step'] = $data['wizard_step'] ?? 1;
         $data = $this->applyDeactivated($data);
 
+        if ($data['published'] === true) {
+            $form = $this->resolvedForm(null, $data);
+            $this->assertHouseHasUnit(null, $form);
+            $this->assertRowHasTwoUnits(null, $form);
+        }
+
         $building = Building::query()->create($data);
 
         if ($amenityIds !== null) {
@@ -332,6 +338,9 @@ class BuildingController extends Controller
         $data = $this->applyDeactivated($data, $building);
 
         if (array_key_exists('published', $data) && $data['published'] === true) {
+            $form = $this->resolvedForm($building, $data);
+            $this->assertHouseHasUnit($building, $form);
+            $this->assertRowHasTwoUnits($building, $form);
             $data['wizard_completed_at'] = now();
             $data['wizard_step'] = $data['wizard_step'] ?? 4;
         }
@@ -388,6 +397,46 @@ class BuildingController extends Controller
         $delivery->attach($fresh);
 
         return response()->json($fresh);
+    }
+
+    /**
+     * Casa publishes only after the single unit is stored.
+     *
+     * @see REQ-TIPO-003
+     */
+    private function assertHouseHasUnit(?Building $building, BuildingForm $form): void
+    {
+        if ($form !== BuildingForm::House) {
+            return;
+        }
+
+        if ($building !== null && $building->units()->exists()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'published' => 'A casa só publica com a unidade gravada.',
+        ]);
+    }
+
+    /**
+     * Sobrados and Geminados publish only with two units already stored.
+     *
+     * @see REQ-TIPO-006
+     */
+    private function assertRowHasTwoUnits(?Building $building, BuildingForm $form): void
+    {
+        if (! $form->usesHouseRow()) {
+            return;
+        }
+
+        if ($building !== null && $building->units()->count() >= 2) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'published' => 'Sobrados e geminados só publicam com pelo menos duas unidades.',
+        ]);
     }
 
     /**

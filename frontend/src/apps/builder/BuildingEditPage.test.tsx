@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BuildingEditPage } from '@/apps/builder/BuildingEditPage'
 import { HouseAndLotPage } from '@/apps/builder/HouseAndLotPage'
+import { HousePage } from '@/apps/builder/HousePage'
 import { SubdivisionPage } from '@/apps/builder/SubdivisionPage'
 import * as api from '@/lib/api'
 
@@ -94,7 +95,7 @@ describe('BuildingEditPage', () => {
       id: 'house-1',
       slug: 'casas-do-parque',
       name: 'Casas do Parque',
-      form: 'house_and_lot',
+      form: 'semi_detached',
       description: null,
       city: 'Campinas',
       state: 'SP',
@@ -123,5 +124,83 @@ describe('BuildingEditPage', () => {
     expect(await screen.findByRole('heading', { name: 'Editar Casas do Parque' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
     expect(screen.getByLabelText('Previsão de entrega')).toBeInTheDocument()
+  })
+
+  it('sends a townhouse edit from the tower wizard to the townhouses screen', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      id: 'town-1',
+      slug: 'vila-dos-sobrados',
+      name: 'Vila dos Sobrados',
+      form: 'townhouse',
+      description: null,
+      city: 'Campinas',
+      state: 'SP',
+      published: true,
+      wizard_completed_at: '2026-12-01T00:00:00.000000Z',
+      seo_title: null,
+      seo_description: null,
+      wizard_step: 1,
+    })
+    const getTownhouses = vi.spyOn(api.builderApi, 'getTownhouses').mockResolvedValue({
+      building_id: 'town-1',
+      blocks: [],
+    })
+    const getHouseAndLot = vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'town-1',
+      blocks: [],
+    })
+    vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([])
+
+    render(
+      <MemoryRouter initialEntries={['/buildings/town-1/edit']}>
+        <Routes>
+          <Route path="/buildings/:buildingId/edit" element={<BuildingEditPage />} />
+          <Route path="/buildings/:buildingId/townhouses" element={<HouseAndLotPage />} />
+          <Route path="/buildings/:buildingId/houses" element={<HouseAndLotPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Editar Vila dos Sobrados' })).toBeInTheDocument()
+    expect(getTownhouses).toHaveBeenCalledWith('town-1')
+    expect(getHouseAndLot).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: '1. Dados básicos' }))
+    expect(screen.getByRole('heading', { name: 'Comece pelos sobrados' })).toBeInTheDocument()
+  })
+
+  it('sends a house edit to the house sheet', async () => {
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      id: 'casa-1',
+      slug: 'casa-do-lago',
+      name: 'Casa do Lago',
+      form: 'house',
+      description: null,
+      city: 'Campinas',
+      state: 'SP',
+      published: true,
+      wizard_completed_at: '2026-12-01T00:00:00.000000Z',
+      seo_title: null,
+      seo_description: null,
+      wizard_step: 2,
+    })
+    vi.spyOn(api.builderApi, 'getHouse').mockResolvedValue({
+      building_id: 'casa-1',
+      unit: null,
+    })
+    vi.spyOn(api.builderApi, 'listBuildingMedia').mockResolvedValue([])
+
+    render(
+      <MemoryRouter initialEntries={['/buildings/casa-1/edit']}>
+        <Routes>
+          <Route path="/buildings/:buildingId/edit" element={<BuildingEditPage />} />
+          <Route path="/buildings/:buildingId/house" element={<HousePage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Editar Casa do Lago' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Terreno e casa' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /quadra/i })).not.toBeInTheDocument()
   })
 })

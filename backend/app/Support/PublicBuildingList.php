@@ -60,6 +60,7 @@ class PublicBuildingList
             'seo_title' => $building->seo_title,
             'seo_description' => $building->seo_description,
             'units_count' => $building->units_count,
+            'form' => $building->form->value,
             'cheapest_unit' => $cheapest ? [
                 'code' => $cheapest->code,
                 'price' => $cheapest->price,

@@ -15,12 +15,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
+ * Shared row of blocks for Sobrados and Geminados.
+ * The caller passes the form of the route. Casa stays on its own service.
+ *
  * @see REQ-FORMA-006
  * @see REQ-FORMA-014
  * @see REQ-FORMA-015
  * @see REQ-FORMA-016
  * @see REQ-FORMA-017
  * @see REQ-FORMA-018
+ * @see REQ-TIPO-005
+ * @see REQ-TIPO-006
+ * @see REQ-TIPO-009
  */
 class HouseAndLotStructureService
 {
@@ -28,13 +34,9 @@ class HouseAndLotStructureService
      * @param  list<array<string, mixed>>  $blocks
      * @return array{building_id: string, blocks: list<array<string, mixed>>}
      */
-    public function replace(Building $building, array $blocks): array
+    public function replace(Building $building, array $blocks, BuildingForm $form): array
     {
-        if ($building->form !== BuildingForm::HouseAndLot) {
-            throw ValidationException::withMessages([
-                'form' => 'Este cadastro é só de geminados.',
-            ]);
-        }
+        $this->assertAccepts($building, $form);
 
         $existingBlocks = $building->blocks()
             ->with(['units.plot', 'units.house', 'units.reservation'])
@@ -60,14 +62,16 @@ class HouseAndLotStructureService
                 });
         });
 
-        return $this->present($building->fresh() ?? $building);
+        return $this->present($building->fresh() ?? $building, $form);
     }
 
     /**
      * @return array{building_id: string, blocks: list<array<string, mixed>>}
      */
-    public function present(Building $building): array
+    public function present(Building $building, BuildingForm $form): array
     {
+        $this->assertAccepts($building, $form);
+
         $building->load([
             'blocks' => fn ($query) => $query->orderBy('sort_order')->orderBy('name'),
             'blocks.units' => fn ($query) => $query->with(['plot', 'house', 'reservation'])->orderBy('sort_order')->orderBy('grid_column')->orderBy('code'),
@@ -82,15 +86,42 @@ class HouseAndLotStructureService
         ];
     }
 
+    private function assertAccepts(Building $building, BuildingForm $form): void
+    {
+        if (! $form->usesHouseRow() || $building->form !== $form) {
+            throw ValidationException::withMessages([
+                'form' => $form === BuildingForm::Townhouse
+                    ? 'Este cadastro é só de sobrados.'
+                    : 'Este cadastro é só de geminados.',
+            ]);
+        }
+
+        if ($building->towers()->exists()) {
+            throw ValidationException::withMessages([
+                'form' => 'Sobrados e geminados não têm torre.',
+            ]);
+        }
+    }
+
     /**
      * @param  Collection<string, Block>  $existingBlocks
      * @param  list<array<string, mixed>>  $blocks
      */
     private function assertPayload(Collection $existingBlocks, array $blocks): void
     {
+        $unitCount = 0;
         $seenBlockIds = [];
 
         foreach ($blocks as $index => $blockData) {
+            $layout = BlockLayout::from((string) $blockData['layout']);
+
+            if ($layout !== BlockLayout::Single) {
+                throw ValidationException::withMessages([
+                    "blocks.{$index}.layout" => 'Sobrados e geminados usam só a fileira.',
+                ]);
+            }
+
+            $unitCount += is_array($blockData['lots'] ?? null) ? count($blockData['lots']) : 0;
             $blockId = $this->nullableString($blockData['id'] ?? null);
 
             if ($blockId !== null) {
@@ -101,17 +132,15 @@ class HouseAndLotStructureService
                 }
 
                 $seenBlockIds[$blockId] = true;
-                $existing = $existingBlocks->get($blockId);
-                $layout = BlockLayout::from((string) $blockData['layout']);
-
-                if ($existing->units->isNotEmpty() && $existing->layout !== $layout) {
-                    throw ValidationException::withMessages([
-                        "blocks.{$index}.layout" => "A quadra {$existing->name} já tem lotes e o modelo não pode mudar.",
-                    ]);
-                }
             }
 
             $this->assertLots($existingBlocks->get($blockId), $blockData, $index);
+        }
+
+        if ($unitCount < 2) {
+            throw ValidationException::withMessages([
+                'blocks' => 'Sobrados e geminados precisam de pelo menos duas unidades.',
+            ]);
         }
 
         foreach ($existingBlocks as $block) {
@@ -141,7 +170,7 @@ class HouseAndLotStructureService
         foreach ($lots as $lotIndex => $lotData) {
             if (! is_array($lotData['house'] ?? null)) {
                 throw ValidationException::withMessages([
-                    "blocks.{$blockIndex}.lots.{$lotIndex}.house" => 'Cada lote de geminados precisa da ficha da casa.',
+                    "blocks.{$blockIndex}.lots.{$lotIndex}.house" => 'Cada lote precisa da ficha da casa.',
                 ]);
             }
 
@@ -304,7 +333,6 @@ class HouseAndLotStructureService
     private function upsertHouse(Unit $unit, array $house): void
     {
         $attributes = [
-            'category' => $house['category'],
             'built_area_m2' => $house['built_area_m2'] ?? null,
             'bedrooms' => $house['bedrooms'] ?? null,
             'suites' => $house['suites'] ?? null,
@@ -379,8 +407,7 @@ class HouseAndLotStructureService
             return false;
         }
 
-        return $this->sameValue($house['category'] ?? null, $current->category)
-            && $this->sameDecimal($house['built_area_m2'] ?? null, $current->built_area_m2)
+        return $this->sameDecimal($house['built_area_m2'] ?? null, $current->built_area_m2)
             && $this->sameInt($house['bedrooms'] ?? null, $current->bedrooms)
             && $this->sameInt($house['suites'] ?? null, $current->suites)
             && $this->sameInt($house['bathrooms'] ?? null, $current->bathrooms)
@@ -481,7 +508,6 @@ class HouseAndLotStructureService
             'status' => $unit->status->value,
             'locked' => $this->isLocked($unit),
             'house' => $house === null ? null : [
-                'category' => $house->category->value,
                 'built_area_m2' => $house->built_area_m2,
                 'bedrooms' => $house->bedrooms,
                 'suites' => $house->suites,

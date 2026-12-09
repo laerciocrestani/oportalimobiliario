@@ -78,6 +78,20 @@ function towerGroups(building: Building): RowGroup[] {
   })
 }
 
+function houseGroups(building: Building): RowGroup[] {
+  return [
+    {
+      key: 'house',
+      title: null,
+      rows: (building.units ?? []).map((unit) => ({
+        key: unit.id,
+        label: unit.code || 'Unidade',
+        ...countUnits([unit]),
+      })),
+    },
+  ]
+}
+
 function blockGroups(building: Building): RowGroup[] {
   const blocks = new Map<string, { name: string; sortOrder: number; units: Unit[] }>()
 
@@ -169,8 +183,10 @@ export function BuildingFloorsDialog({
     if (next) load()
   }
 
-  const vertical = (building.form ?? 'vertical') === 'vertical'
-  const groups = detail ? (vertical ? towerGroups(detail) : blockGroups(detail)) : []
+  const form = building.form ?? 'vertical'
+  const vertical = form === 'vertical'
+  const house = form === 'house'
+  const groups = detail ? (vertical ? towerGroups(detail) : house ? houseGroups(detail) : blockGroups(detail)) : []
   const hasRows = groups.length > 0 && (vertical || groups.some((group) => group.rows.length > 0))
 
   return (
@@ -190,7 +206,11 @@ export function BuildingFloorsDialog({
         <DialogHeader>
           <DialogTitle>{building.name}</DialogTitle>
           <DialogDescription>
-            {vertical ? 'Unidades por pavimento e status.' : 'Unidades por quadra e status.'}
+            {vertical
+              ? 'Unidades por pavimento e status.'
+              : house
+                ? 'Unidade e status.'
+                : 'Unidades por quadra e status.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -213,7 +233,10 @@ export function BuildingFloorsDialog({
               <section key={group.key} className="space-y-2">
                 {group.title ? <h3 className="text-sm font-semibold">{group.title}</h3> : null}
                 {group.rows.length > 0 ? (
-                  <StatusTable firstColumn={vertical ? 'Pavimento' : 'Quadra'} rows={group.rows} />
+                  <StatusTable
+                    firstColumn={vertical ? 'Pavimento' : house ? 'Unidade' : 'Quadra'}
+                    rows={group.rows}
+                  />
                 ) : (
                   <p className="text-sm text-muted-foreground">Nenhum pavimento cadastrado.</p>
                 )}

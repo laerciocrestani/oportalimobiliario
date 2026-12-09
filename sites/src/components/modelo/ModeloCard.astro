@@ -1,6 +1,6 @@
 ---
 import type { PublicBuildingListItem } from '@/lib/api'
-import { browserMediaUrl, cardMeta, formatBrl, formatPlace, listPrice, unitCount } from '@/lib/modelo'
+import { browserMediaUrl, buildingFormLabel, cardMeta, formatBrl, formatPlace, listPrice, unitCount } from '@/lib/modelo'
 
 interface Props {
   building: PublicBuildingListItem
@@ -13,6 +13,7 @@ const { building, index, hidden = false, query = '' } = Astro.props
 const href = `/modelo/empreendimentos/${encodeURIComponent(building.slug)}${query ? `?${query.replace(/^\?/, '')}` : ''}`
 const coverUrl = building.cover_image?.url ? browserMediaUrl(building.cover_image.url) : null
 const place = formatPlace(building.city, building.state)
+const formLabel = buildingFormLabel(building.form)
 const price = listPrice(building)
 const cheapest = building.cheapest_unit
 const meta = cheapest ? cardMeta(cheapest) : null
@@ -46,6 +47,7 @@ const meta = cheapest ? cardMeta(cheapest) : null
           </p>
         )
       }
+      {formLabel && <p class="modelo-card__place">{formLabel}</p>}
       {place && <p class="modelo-card__place">{place}</p>}
       {building.delivery_label && <p class="modelo-card__delivery">{building.delivery_label}</p>}
       {building.description?.trim() && <p class="modelo-card__text">{building.description}</p>}

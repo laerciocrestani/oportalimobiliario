@@ -68,7 +68,6 @@ describe('floor summaries', () => {
         id: '9',
         code: '1',
         house: {
-          category: 'semi_detached',
           built_area_m2: '92',
           bedrooms: 3,
           suites: 1,

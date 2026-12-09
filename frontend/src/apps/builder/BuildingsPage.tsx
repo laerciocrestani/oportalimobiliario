@@ -16,8 +16,10 @@ import {
 import { BuildingFloorsDialog } from '@/apps/builder/components/BuildingFloorsDialog'
 import {
   buildingCategoryLabels,
+  buildingEditorPath,
   buildingFormLabels,
   countPhrase,
+  newBuildingPath,
   floorsConfigured,
   formatBuildingAddress,
   formatPriceRange,
@@ -41,7 +43,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { BuildingCoverImage } from '@/components/buildings/BuildingCoverImage'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { useBuilderPermissions } from '@/apps/builder/hooks/use-builder-permissions'
-import { builderApi, type Building, type UnitsSummary } from '@/lib/api'
+import { builderApi, type Building, type BuildingFormKind, type UnitsSummary } from '@/lib/api'
 const statusPlurals: Record<UnitStatus, [string, string]> = {
   available: ['disponível', 'disponíveis'],
   pre_reserved: ['pré-reserva', 'pré-reserva'],
@@ -52,15 +54,11 @@ const statusPlurals: Record<UnitStatus, [string, string]> = {
 
 function buildingHref(building: Building): string {
   if (!building.published && !building.wizard_completed_at) {
-    if (building.form === 'subdivision') {
-      return `/buildings/${building.id}/subdivision`
+    if (building.form === undefined || building.form === 'vertical') {
+      return `/buildings/${building.id}/wizard`
     }
 
-    if (building.form === 'house_and_lot') {
-      return `/buildings/${building.id}/houses`
-    }
-
-    return `/buildings/${building.id}/wizard`
+    return buildingEditorPath(building)
   }
 
   return `/buildings/${building.id}`
@@ -166,6 +164,17 @@ function ListingMark({ status }: { status: ListingStatus }) {
 function PainelStructure({ building }: { building: Building }) {
   const card = building.list_card
   const form = building.form ?? 'vertical'
+
+  if (form === 'house') {
+    const total = building.units_summary?.total ?? building.units_count ?? 0
+
+    return (
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <HomeIcon className="size-3.5 shrink-0" aria-hidden />
+        {countPhrase(total, 'unidade', 'unidades')}
+      </p>
+    )
+  }
 
   if (form !== 'vertical') {
     return (
@@ -295,6 +304,14 @@ function PainelRow({ building }: { building: Building }) {
   )
 }
 
+const addBuildingMenu: Array<{ form: BuildingFormKind; icon: typeof Building2Icon }> = [
+  { form: 'vertical', icon: Building2Icon },
+  { form: 'subdivision', icon: LandPlotIcon },
+  { form: 'house', icon: HomeIcon },
+  { form: 'townhouse', icon: LayersIcon },
+  { form: 'semi_detached', icon: HomeIcon },
+]
+
 function AddBuildingMenu() {
   const navigate = useNavigate()
 
@@ -305,18 +322,12 @@ function AddBuildingMenu() {
         Adicionar
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
-        <DropdownMenuItem onClick={() => navigate('/buildings/new')}>
-          <Building2Icon />
-          Edifício
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate('/buildings/new/subdivision')}>
-          <LandPlotIcon />
-          Loteamento
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate('/buildings/new/houses')}>
-          <HomeIcon />
-          Geminados
-        </DropdownMenuItem>
+        {addBuildingMenu.map(({ form, icon: Icon }) => (
+          <DropdownMenuItem key={form} onClick={() => navigate(newBuildingPath(form))}>
+            <Icon />
+            {buildingFormLabels[form]}
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

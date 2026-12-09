@@ -1,5 +1,6 @@
 import { FileTextIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { commercialFormLabel } from '@/apps/builder/lib/building-card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -125,10 +126,13 @@ export function BrokerBuildingInfoPanel({ building }: { building: BuildingWithUn
     )
   }
 
+  const formLabel = commercialFormLabel(building.form)
+
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">Informações</h3>
+        {formLabel ? <p className="text-sm text-muted-foreground">{formLabel}</p> : null}
         {building.category ? (
           <p className="text-sm text-muted-foreground">{CATEGORY_LABEL[building.category]}</p>
         ) : null}

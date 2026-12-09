@@ -3,7 +3,30 @@ import type { Building, BuildingFormKind, CountRange } from '@/lib/api'
 export const buildingFormLabels: Record<BuildingFormKind, string> = {
   vertical: 'Edifício',
   subdivision: 'Loteamento',
-  house_and_lot: 'Geminados',
+  house: 'Casa',
+  townhouse: 'Sobrados',
+  semi_detached: 'Geminados',
+}
+
+const newBuildingPaths: Record<BuildingFormKind, string> = {
+  vertical: '/buildings/new',
+  subdivision: '/buildings/new/subdivision',
+  house: '/buildings/new/house',
+  townhouse: '/buildings/new/townhouses',
+  semi_detached: '/buildings/new/houses',
+}
+
+export function newBuildingPath(form: BuildingFormKind): string {
+  return newBuildingPaths[form]
+}
+
+/** Rótulo comercial da forma. Edifício e loteamento não entram nessa leitura. */
+export function commercialFormLabel(form: BuildingFormKind | null | undefined): string | null {
+  if (form === 'house' || form === 'townhouse' || form === 'semi_detached') {
+    return buildingFormLabels[form]
+  }
+
+  return null
 }
 
 export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): string {
@@ -11,8 +34,16 @@ export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): str
     return `/buildings/${building.id}/subdivision`
   }
 
-  if (building.form === 'house_and_lot') {
+  if (building.form === 'semi_detached') {
     return `/buildings/${building.id}/houses`
+  }
+
+  if (building.form === 'house') {
+    return `/buildings/${building.id}/house`
+  }
+
+  if (building.form === 'townhouse') {
+    return `/buildings/${building.id}/townhouses`
   }
 
   return `/buildings/${building.id}/edit`

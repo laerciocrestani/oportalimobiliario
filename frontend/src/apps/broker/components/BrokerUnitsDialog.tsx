@@ -3,6 +3,7 @@ import { BrokerBuildingMap } from '@/apps/broker/components/BrokerBuildingMap'
 import { BrokerPreHoldDialog } from '@/apps/broker/components/BrokerPreHoldDialog'
 import { BrokerReservationDialog } from '@/apps/broker/components/BrokerReservationDialog'
 import { ReservationMessagesDialog } from '@/apps/builder/components/ReservationMessagesDialog'
+import { commercialFormLabel } from '@/apps/builder/lib/building-card'
 import { ReservationCancelDialog } from '@/components/reservations/ReservationCancelDialog'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -22,7 +23,7 @@ import {
   type BrokerFloorRow,
 } from '@/apps/broker/lib/broker-floor-rows'
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
-import { brokerApi, ApiRequestError, type FloorKind, type GarageUnit, type HouseCategoryKind, type Unit } from '@/lib/api'
+import { brokerApi, ApiRequestError, type BuildingFormKind, type FloorKind, type GarageUnit, type Unit } from '@/lib/api'
 import { FloorRangeSpecs } from '@/components/FloorRangeSpecs'
 import { FloorStockRow } from '@/components/FloorStockRow'
 import { floorStockBadgeLabel, floorStockTone, floorStockUnitCountLabel } from '@/components/floor-stock'
@@ -56,13 +57,7 @@ function isLot(unit: Unit): boolean {
   return unit.block_id != null || unit.block != null
 }
 
-const HOUSE_CATEGORY_LABEL: Record<HouseCategoryKind, string> = {
-  house: 'Casa',
-  two_story: 'Sobrado',
-  semi_detached: 'Geminada',
-}
-
-function lotCaption(unit: Unit): string | null {
+function lotCaption(unit: Unit, form: BuildingFormKind | undefined): string | null {
   if (!isLot(unit)) {
     return null
   }
@@ -70,7 +65,7 @@ function lotCaption(unit: Unit): string | null {
   const frontage = Number(unit.plot?.frontage_m)
   const parking = unit.house?.parking_spaces
   const parts = [
-    unit.house?.category ? HOUSE_CATEGORY_LABEL[unit.house.category] : null,
+    commercialFormLabel(form),
     Number.isFinite(frontage) && frontage > 0
       ? `frente ${frontage.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m`
       : null,
@@ -368,6 +363,7 @@ function unitStatusStamp(unit: Unit): string | null {
 function FloorMapRow({
   row,
   title,
+  form,
   expanded,
   priceMode,
   holdingUnitId,
@@ -381,6 +377,7 @@ function FloorMapRow({
 }: {
   row: BrokerFloorRow
   title: string
+  form?: BuildingFormKind
   expanded: boolean
   priceMode?: 'incc' | 'fixed'
   holdingUnitId: string | null
@@ -420,6 +417,7 @@ function FloorMapRow({
         <UnitFloorCard
           key={unit.id}
           unit={unit}
+          form={form}
           priceMode={priceMode}
           holdingUnitId={holdingUnitId}
           cancelling={cancellingUnitId === unit.id}
@@ -491,6 +489,7 @@ function GarageSpotCard({
 
 function UnitFloorCard({
   unit,
+  form,
   priceMode,
   holdingUnitId,
   cancelling,
@@ -501,6 +500,7 @@ function UnitFloorCard({
   onOpenMessages,
 }: {
   unit: Unit
+  form?: BuildingFormKind
   priceMode?: 'incc' | 'fixed'
   holdingUnitId: string | null
   cancelling: boolean
@@ -514,7 +514,7 @@ function UnitFloorCard({
   const stamp = unitStatusStamp(unit)
   const hasOwnActions = Boolean(unit.reservation?.client?.name) || Boolean(unit.pre_hold?.held_by_me)
   const locked = tone !== 'open' && !hasOwnActions
-  const caption = lotCaption(unit)
+  const caption = lotCaption(unit, form)
   const competence = formatPriceCompetence(unit.price_competence)
   const bedrooms = unit.bedrooms ?? unit.house?.bedrooms ?? null
   const bathrooms = unit.bathrooms ?? unit.house?.bathrooms ?? null
@@ -881,8 +881,9 @@ export function BrokerUnitsDialog({
               ) : (
                 <>
                   <p className="text-sm text-muted-foreground">
-                    Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser
-                    escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.
+                    {building?.form === 'house'
+                      ? 'A unidade aparece abaixo. Vendidas e reservadas não podem ser escolhidas.'
+                      : 'Abra um pavimento para ver as unidades. Vendidas e reservadas não podem ser escolhidas. Vagas vinculadas entram na reserva da unidade. Vagas livres podem ser reservadas.'}
                   </p>
                   {error ? <p className="text-sm text-destructive">{error}</p> : null}
                   {floorRows.length === 0 ? (
@@ -896,6 +897,7 @@ export function BrokerUnitsDialog({
                           key={row.key}
                           row={row}
                           title={rowTitle(row, showTowerName)}
+                          form={building?.form}
                           expanded={openFloorKey === row.key}
                           priceMode={building?.price_mode}
                           holdingUnitId={holdingUnitId}

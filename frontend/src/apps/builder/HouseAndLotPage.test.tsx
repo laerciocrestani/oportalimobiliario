@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HouseAndLotPage } from '@/apps/builder/HouseAndLotPage'
+import { HousePage } from '@/apps/builder/HousePage'
 import * as api from '@/lib/api'
 import type { Building, HouseAndLotStructure } from '@/lib/api'
 
@@ -10,7 +11,7 @@ const building: Building = {
   id: 'house-1',
   slug: 'casas-do-parque',
   name: 'Casas do Parque',
-  form: 'house_and_lot',
+  form: 'semi_detached',
   category: 'residential',
   description: null,
   city: 'Campinas',
@@ -46,7 +47,6 @@ const structure: HouseAndLotStructure = {
           status: 'available',
           locked: true,
           house: {
-            category: 'semi_detached',
             built_area_m2: '92.00',
             bedrooms: 3,
             suites: 1,
@@ -81,8 +81,11 @@ function renderHouses(path = '/buildings/new/houses') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
+        <Route path="/buildings/new/townhouses" element={<HouseAndLotPage />} />
+        <Route path="/buildings/:buildingId/townhouses" element={<HouseAndLotPage />} />
         <Route path="/buildings/new/houses" element={<HouseAndLotPage />} />
         <Route path="/buildings/:buildingId/houses" element={<HouseAndLotPage />} />
+        <Route path="/buildings/:buildingId/house" element={<HousePage />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -118,6 +121,7 @@ describe('HouseAndLotPage', () => {
 
     expect(screen.getByRole('button', { name: '1. Dados básicos' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '4. Fotos e descritivo' })).toBeInTheDocument()
+    expect(screen.queryByText(/pavimentos/i)).not.toBeInTheDocument()
 
     await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Casas do Parque')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -125,20 +129,19 @@ describe('HouseAndLotPage', () => {
     await waitFor(() => expect(createBuilding).toHaveBeenCalled())
     expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
       name: 'Casas do Parque',
-      form: 'house_and_lot',
+      form: 'semi_detached',
       block_naming: 'letters',
     }))
 
     expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
-    await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
+    expect(screen.queryByLabelText('Categoria da casa')).not.toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
     await user.click(screen.getByRole('button', { name: 'Lote 2' }))
 
-    expect(screen.getByLabelText('Categoria da casa')).toHaveValue('semi_detached')
     expect(screen.getByLabelText('Quartos')).toHaveValue('3')
     expect(screen.getByLabelText('Número do lote')).toHaveValue('2')
 
@@ -153,18 +156,19 @@ describe('HouseAndLotPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(replaceHouseAndLot).toHaveBeenCalled())
-    const lots = replaceHouseAndLot.mock.calls[0][1].blocks[0].lots
+    const block = replaceHouseAndLot.mock.calls[0][1].blocks[0]
+    expect(block.layout).toBe('single')
+    const lots = block.lots
     expect(lots).toHaveLength(2)
     expect(lots[0].house).toEqual(expect.objectContaining({
-      category: 'semi_detached',
       bedrooms: 3,
       parking_spaces: 2,
     }))
+    expect(lots[0].house).not.toHaveProperty('category')
     expect(lots[1]).toEqual(expect.objectContaining({
       code: '2',
       status: 'available',
       house: expect.objectContaining({
-        category: 'semi_detached',
         bedrooms: 3,
         parking_spaces: 2,
       }),
@@ -224,7 +228,7 @@ describe('HouseAndLotPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('house-1', expect.objectContaining({
-      form: 'house_and_lot',
+      form: 'semi_detached',
       delivery_month: '2027-06',
       ready_to_move: true,
     })))
@@ -251,7 +255,7 @@ describe('HouseAndLotPage', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(updateBuilding).toHaveBeenCalledWith('house-1', expect.objectContaining({
-      form: 'house_and_lot',
+      form: 'semi_detached',
       delivery_month: null,
       ready_to_move: false,
     })))
@@ -263,9 +267,132 @@ describe('HouseAndLotPage', () => {
 
     renderHouses('/buildings/house-1/houses')
 
-    expect(await screen.findByLabelText('Categoria da casa')).toBeDisabled()
-    expect(screen.getByLabelText('Vagas')).toBeDisabled()
+    expect(await screen.findByLabelText('Vagas')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remover lote' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Duplicar' })).toBeEnabled()
+  })
+
+  it('creates townhouses on the townhouses route and keeps a single row without a category', async () => {
+    const user = userEvent.setup()
+    const townhouse = { ...building, id: 'town-1', form: 'townhouse' as const, name: 'Vila dos Sobrados' }
+    const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(townhouse)
+    vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(townhouse)
+    const replaceTownhouses = vi.spyOn(api.builderApi, 'replaceTownhouses').mockResolvedValue({
+      ...structure,
+      building_id: 'town-1',
+    })
+    const replaceHouseAndLot = vi.spyOn(api.builderApi, 'replaceHouseAndLot').mockResolvedValue(structure)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(townhouse)
+    vi.spyOn(api.builderApi, 'getTownhouses').mockResolvedValue({
+      building_id: 'town-1',
+      blocks: [],
+    })
+
+    renderHouses('/buildings/new/townhouses')
+
+    expect(screen.getByRole('heading', { name: 'Sobrados' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Comece pelos sobrados' })).toBeInTheDocument()
+    expect(screen.getByText('Quadras e lotes')).toBeInTheDocument()
+    expect(screen.queryByText(/pavimentos/i)).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Vila dos Sobrados')
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Vila dos Sobrados',
+      form: 'townhouse',
+    })))
+
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Categoria da casa')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /coluna/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/coluna dupla/i)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
+    await user.selectOptions(screen.getByLabelText('Vagas'), '2')
+    await user.click(screen.getByRole('button', { name: 'Duplicar' }))
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(replaceTownhouses).toHaveBeenCalled())
+    expect(replaceHouseAndLot).not.toHaveBeenCalled()
+    const block = replaceTownhouses.mock.calls[0][1].blocks[0]
+    expect(block.layout).toBe('single')
+    expect(block.lots).toHaveLength(2)
+    expect(block.lots[0].house).not.toHaveProperty('category')
+    expect(await screen.findByRole('heading', { name: 'Revisão estrutural' })).toBeInTheDocument()
+  })
+
+  it.each([
+    {
+      form: 'townhouse' as const,
+      path: '/buildings/town-1/townhouses',
+      load: 'getTownhouses' as const,
+      save: 'replaceTownhouses' as const,
+    },
+    {
+      form: 'semi_detached' as const,
+      path: '/buildings/house-1/houses',
+      load: 'getHouseAndLot' as const,
+      save: 'replaceHouseAndLot' as const,
+    },
+  ])('shows the API error when $form is saved with a single unit', async ({ form, path, load, save }) => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      ...building,
+      id: form === 'townhouse' ? 'town-1' : 'house-1',
+      form,
+      wizard_step: 2,
+    })
+    vi.spyOn(api.builderApi, load).mockResolvedValue({
+      building_id: form === 'townhouse' ? 'town-1' : 'house-1',
+      blocks: [
+        {
+          ...structure.blocks[0],
+          layout: 'double',
+        },
+      ],
+    })
+    const replace = vi.spyOn(api.builderApi, save).mockRejectedValue(
+      new api.ApiRequestError('The given data was invalid.', 422, {
+        blocks: ['Sobrados e geminados precisam de pelo menos duas unidades.'],
+      }),
+    )
+
+    renderHouses(path)
+
+    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Categoria da casa')).not.toBeInTheDocument()
+    expect(screen.queryByText(/coluna dupla/i)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    await waitFor(() => expect(replace).toHaveBeenCalled())
+    expect(replace.mock.calls[0][1].blocks[0].layout).toBe('single')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sobrados e geminados precisam de pelo menos duas unidades.',
+    )
+  })
+
+  it('sends a house opened on the geminados route to the house sheet', async () => {
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      ...building,
+      form: 'house',
+      name: 'Casa do Lago',
+      wizard_step: 2,
+    })
+    const getHouse = vi.spyOn(api.builderApi, 'getHouse').mockResolvedValue({
+      building_id: 'house-1',
+      unit: null,
+    })
+    const getHouseAndLot = vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      building_id: 'house-1',
+      blocks: [],
+    })
+
+    renderHouses('/buildings/house-1/houses')
+
+    expect(await screen.findByRole('heading', { name: 'Terreno e casa' })).toBeInTheDocument()
+    expect(getHouse).toHaveBeenCalledWith('house-1')
+    expect(getHouseAndLot).not.toHaveBeenCalled()
   })
 })

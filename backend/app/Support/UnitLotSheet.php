@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use App\Enums\BuildingForm;
 use App\Models\Block;
 use App\Models\Building;
 use App\Models\Unit;
@@ -17,7 +16,9 @@ final class UnitLotSheet
 {
     public static function expose(Unit $unit, ?Building $building = null): void
     {
-        $unit->loadMissing(['plot', 'house', 'block', 'building']);
+        $unit->loadMissing($building === null
+            ? ['plot', 'house', 'block', 'building']
+            : ['plot', 'house', 'block']);
         $plot = $unit->plot;
         $house = $unit->house;
         $block = $unit->block;
@@ -34,7 +35,7 @@ final class UnitLotSheet
         $unit->setAttribute('plot', self::plot($plot));
         $unit->setAttribute('block', self::block($block));
 
-        if ($form === BuildingForm::HouseAndLot) {
+        if ($form?->includesHouse()) {
             $unit->setAttribute('house', self::house($house));
         }
     }
@@ -83,7 +84,6 @@ final class UnitLotSheet
         }
 
         return [
-            'category' => $house->category->value,
             'built_area_m2' => $house->built_area_m2,
             'bedrooms' => $house->bedrooms,
             'suites' => $house->suites,

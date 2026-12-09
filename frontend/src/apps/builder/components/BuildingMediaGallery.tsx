@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FileIcon, Trash2Icon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -185,20 +185,34 @@ export function BuildingMediaGallery({ buildingId, showFloorPlans = true }: Buil
   const [error, setError] = useState<string | null>(null)
   const [imageTab, setImageTab] = useState<ImageTab>('internal')
 
-  const loadMedia = useCallback(async () => {
-    try {
-      setError(null)
-      setMedia(await builderApi.listBuildingMedia(buildingId))
-    } catch {
-      setError('Não foi possível carregar a galeria.')
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    let cancelled = false
+
+    void builderApi
+      .listBuildingMedia(buildingId)
+      .then((next) => {
+        if (cancelled) {
+          return
+        }
+
+        setError(null)
+        setMedia(next)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar a galeria.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
     }
   }, [buildingId])
-
-  useEffect(() => {
-    void loadMedia()
-  }, [loadMedia])
 
   async function handleUpload(category: BuildingMediaCategory, files: FileList | null) {
     if (!files || files.length === 0) {

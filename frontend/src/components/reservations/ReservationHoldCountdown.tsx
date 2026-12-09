@@ -38,10 +38,10 @@ function useNow(expiresAt: string): number {
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    setNow(Date.now())
+    const kick = window.setTimeout(() => setNow(Date.now()), 0)
 
     if (Date.parse(expiresAt) <= Date.now()) {
-      return
+      return () => window.clearTimeout(kick)
     }
 
     const id = window.setInterval(() => {
@@ -53,7 +53,10 @@ function useNow(expiresAt: string): number {
       }
     }, 1000)
 
-    return () => window.clearInterval(id)
+    return () => {
+      window.clearTimeout(kick)
+      window.clearInterval(id)
+    }
   }, [expiresAt])
 
   return now

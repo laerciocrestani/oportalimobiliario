@@ -70,7 +70,44 @@ export function ActivityPage() {
   }
 
   useEffect(() => {
-    void load(1)
+    let cancelled = false
+    const range = defaultActivityRange()
+
+    void adminApi
+      .listActivity({
+        from: range.from,
+        to: range.to,
+        user_id: undefined,
+        tenant_id: undefined,
+        action: undefined,
+        page: 1,
+      })
+      .then((result) => {
+        if (cancelled) {
+          return
+        }
+
+        setEvents(result.data)
+        setPage(result.current_page)
+        setLastPage(result.last_page)
+      })
+      .catch(() => {
+        if (cancelled) {
+          return
+        }
+
+        setError('Não foi possível carregar a atividade.')
+        setEvents([])
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   function handleFilter(event: FormEvent) {

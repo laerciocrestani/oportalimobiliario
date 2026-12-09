@@ -80,13 +80,70 @@ export function ReservationsPage() {
     }
   }
 
+  const reloadKey = permissionsLoading ? null : canManage
+  const [previousReloadKey, setPreviousReloadKey] = useState(reloadKey)
+
+  if (previousReloadKey !== reloadKey) {
+    setPreviousReloadKey(reloadKey)
+
+    if (reloadKey !== null) {
+      setLoading(true)
+      setError(null)
+
+      if (reloadKey) {
+        setWitnessAccess(false)
+      }
+    }
+  }
+
   useEffect(() => {
     if (permissionsLoading) {
       return
     }
 
-    setLoading(true)
-    void load()
+    const requestId = ++loadRequestId.current
+    let cancelled = false
+    const pending = canManage
+      ? builderApi.listReservations().then((items) => ({
+          items,
+          witness: false,
+        }))
+      : builderApi.pendingActionsCount().then(async (payload) => {
+          if (!payload.witness_scope) {
+            return { items: [] as BuilderReservationListItem[], witness: false }
+          }
+
+          return {
+            items: await builderApi.listReservations(),
+            witness: true,
+          }
+        })
+
+    void pending
+      .then((result) => {
+        if (cancelled || requestId !== loadRequestId.current) {
+          return
+        }
+
+        setWitnessAccess(result.witness)
+        setReservations(result.items)
+      })
+      .catch(() => {
+        if (cancelled || requestId !== loadRequestId.current) {
+          return
+        }
+
+        setError('Não foi possível carregar as reservas.')
+      })
+      .finally(() => {
+        if (!cancelled && requestId === loadRequestId.current) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [canManage, permissionsLoading])
 
   async function handleCancel(reason: string) {

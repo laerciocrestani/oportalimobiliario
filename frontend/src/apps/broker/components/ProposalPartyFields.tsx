@@ -49,12 +49,12 @@ export function ProposalPartyFields({
   const [spouseTouched, setSpouseTouched] = useState(false)
   const [lookupNote, setLookupNote] = useState<string | null>(null)
   const [documentLooking, setDocumentLooking] = useState(false)
+  const [lookedUpDigits, setLookedUpDigits] = useState('')
   const [cepLooking, setCepLooking] = useState(false)
   const cepRequestRef = useRef<AbortController | null>(null)
   const formRef = useRef(form)
   const onChangeRef = useRef(onChange)
   const onContactChangeRef = useRef(onContactChange)
-  const lookedUpRef = useRef('')
 
   useEffect(() => {
     formRef.current = form
@@ -79,21 +79,28 @@ export function ProposalPartyFields({
     }
   }, [])
 
-  useEffect(() => {
-    if (!documentValid) {
-      lookedUpRef.current = ''
+  const lookupKey = documentValid ? documentDigits : null
+  const [previousLookupKey, setPreviousLookupKey] = useState<string | null | undefined>(undefined)
+
+  if (previousLookupKey !== lookupKey) {
+    setPreviousLookupKey(lookupKey)
+
+    if (lookupKey === null) {
+      setLookedUpDigits('')
       setLookupNote(null)
       setDocumentLooking(false)
-      return
+    } else if (lookedUpDigits !== lookupKey) {
+      setDocumentLooking(true)
     }
+  }
 
-    if (lookedUpRef.current === documentDigits) {
+  useEffect(() => {
+    if (!documentValid || lookedUpDigits === documentDigits) {
       return
     }
 
     const controller = new AbortController()
     let active = true
-    setDocumentLooking(true)
 
     void brokerApi.lookupBuyer(documentDigits, controller.signal)
       .then((buyer) => {
@@ -101,7 +108,7 @@ export function ProposalPartyFields({
           return
         }
 
-        lookedUpRef.current = documentDigits
+        setLookedUpDigits(documentDigits)
 
         if (buyer === null) {
           setLookupNote(null)
@@ -146,7 +153,7 @@ export function ProposalPartyFields({
       active = false
       controller.abort()
     }
-  }, [documentDigits, documentValid])
+  }, [documentDigits, documentValid, lookedUpDigits])
 
   function update(patch: Partial<ProposalPartyForm>) {
     onChange({ ...form, ...patch })

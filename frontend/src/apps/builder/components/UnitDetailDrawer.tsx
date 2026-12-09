@@ -97,15 +97,20 @@ export function UnitDetailDrawer({
   const [amenities, setAmenities] = useState<Amenity[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [previousOpen, setPreviousOpen] = useState(open)
+  const [previousUnit, setPreviousUnit] = useState(unit)
 
-  useEffect(() => {
+  if (previousOpen !== open || previousUnit !== unit) {
+    setPreviousOpen(open)
+    setPreviousUnit(unit)
+
     if (open && unit) {
       setIdentity(toIdentity(unit))
       setSpec(unitSpecFromUnit(unit))
       setEditing(false)
       setError(null)
     }
-  }, [open, unit])
+  }
 
   useEffect(() => {
     if (!open) {

@@ -94,10 +94,7 @@ export function BrokerReservationDialog({
   const [depositKind, setDepositKind] = useState<'pix' | 'asset'>('pix')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [remainingTime, setRemainingTime] = useState<string | null>(null)
-  const [remainingPercent, setRemainingPercent] = useState(100)
-  const [remainingTone, setRemainingTone] = useState<'green' | 'yellow' | 'red'>('green')
-  const [expired, setExpired] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
   const [party, setParty] = useState<ProposalPartyForm>(emptyProposalPartyForm)
   const [buyerName, setBuyerName] = useState('')
   const [buyerPhone, setBuyerPhone] = useState('')
@@ -205,30 +202,47 @@ export function BrokerReservationDialog({
       : (paymentTerms.trim() === '' ? ['Proposta'] : [])),
   ]
 
+  const countdown = open && expiresAt ? draftSendProgress(expiresAt, now) : null
+  const remainingTime = countdown?.label ?? null
+  const remainingPercent = countdown?.percent ?? 100
+  const remainingTone = countdown?.tone ?? 'green'
+  const expired = countdown?.expired ?? false
+
   useEffect(() => {
-    if (!open || !expiresAt) {
-      setRemainingTime(null)
-      setRemainingPercent(100)
-      setRemainingTone('green')
-      setExpired(false)
-      return
+    const kick = window.setTimeout(() => setNow(Date.now()), 0)
+
+    if (!open || !expiresAt || new Date(expiresAt).getTime() <= Date.now()) {
+      return () => window.clearTimeout(kick)
     }
 
     const deadline = expiresAt
+    const intervalId = window.setInterval(() => {
+      const next = Date.now()
+      setNow(next)
 
-    function tick() {
-      const progress = draftSendProgress(deadline)
-      setExpired(progress.expired)
-      setRemainingTime(progress.label)
-      setRemainingPercent(progress.percent)
-      setRemainingTone(progress.tone)
+      if (new Date(deadline).getTime() <= next) {
+        window.clearInterval(intervalId)
+      }
+    }, 1000)
+
+    return () => {
+      window.clearTimeout(kick)
+      window.clearInterval(intervalId)
     }
-
-    tick()
-    const intervalId = window.setInterval(tick, 1000)
-
-    return () => window.clearInterval(intervalId)
   }, [expiresAt, open])
+
+  const templateKey = !open || reservationId === null
+    ? null
+    : `${reservationId}:${clientName}:${clientPhone}:${clientEmail}:${unit?.code ?? ''}:${buildingName}`
+  const [previousTemplateKey, setPreviousTemplateKey] = useState<string | null | undefined>(undefined)
+
+  if (previousTemplateKey !== templateKey) {
+    setPreviousTemplateKey(templateKey)
+
+    if (templateKey !== null) {
+      setTemplates(null)
+    }
+  }
 
   useEffect(() => {
     if (!open || reservationId === null) {
@@ -236,7 +250,6 @@ export function BrokerReservationDialog({
     }
 
     let cancelled = false
-    setTemplates(null)
 
     void brokerApi.listReservationProposalTemplates(reservationId)
       .then((nextTemplates) => {
@@ -267,24 +280,23 @@ export function BrokerReservationDialog({
     }
   }, [open, reservationId, clientName, clientPhone, clientEmail, unit?.code, buildingName])
 
-  useEffect(() => {
-    if (!open) {
-      return
-    }
+  const buyerKey = open ? `${clientName}\0${clientPhone}\0${clientEmail}` : null
+  const [previousBuyerKey, setPreviousBuyerKey] = useState<string | null | undefined>(undefined)
 
-    setBuyerName(clientName)
-    setBuyerPhone(clientPhone)
-    setBuyerEmail(clientEmail)
-  }, [open, clientName, clientPhone, clientEmail])
+  if (previousBuyerKey !== buyerKey) {
+    setPreviousBuyerKey(buyerKey)
+
+    if (buyerKey !== null) {
+      setBuyerName(clientName)
+      setBuyerPhone(clientPhone)
+      setBuyerEmail(clientEmail)
+    }
+  }
 
   function resetState() {
     setPaymentTerms('')
     setDepositKind('pix')
     setError(null)
-    setExpired(false)
-    setRemainingTime(null)
-    setRemainingPercent(100)
-    setRemainingTone('green')
     setParty(emptyProposalPartyForm())
     setBuyerName('')
     setBuyerPhone('')

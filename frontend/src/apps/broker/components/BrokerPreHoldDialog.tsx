@@ -74,8 +74,9 @@ export function BrokerPreHoldDialog({
   const [observations, setObservations] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [remainingTime, setRemainingTime] = useState<string | null>(null)
-  const [expired, setExpired] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const remainingTime = open && expiresAt ? formatRemainingTime(expiresAt) : null
+  const expired = open && expiresAt ? new Date(expiresAt).getTime() <= now : false
 
   const query = name.trim()
   const trimmedEmail = email.trim()
@@ -91,27 +92,34 @@ export function BrokerPreHoldDialog({
     suggestions.length > 0 &&
     selectedClient?.name !== query
 
+  const searchKey = open && query.length >= CLIENT_SEARCH_MIN_LENGTH ? query : null
+  const [previousSearchKey, setPreviousSearchKey] = useState<string | null | undefined>(undefined)
+
+  if (previousSearchKey !== searchKey) {
+    setPreviousSearchKey(searchKey)
+    setSuggestions([])
+    setSettledQuery(null)
+    setSearching(searchKey !== null)
+  }
+
   useEffect(() => {
-    if (!open || query.length < CLIENT_SEARCH_MIN_LENGTH) {
-      setSuggestions([])
-      setSearching(false)
-      setSettledQuery(null)
+    if (searchKey === null) {
       return
     }
 
+    const term = searchKey
     let cancelled = false
-    setSearching(true)
 
     const timer = window.setTimeout(() => {
       void brokerApi
-        .listClients(query)
+        .listClients(term)
         .then((results) => {
           if (cancelled) {
             return
           }
 
           setSuggestions(results)
-          setSettledQuery(query)
+          setSettledQuery(term)
         })
         .catch(() => {
           if (cancelled) {
@@ -133,27 +141,29 @@ export function BrokerPreHoldDialog({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [open, query])
+  }, [searchKey])
 
   useEffect(() => {
-    if (!open || !expiresAt) {
-      setRemainingTime(null)
-      setExpired(false)
-      return
+    const kick = window.setTimeout(() => setNow(Date.now()), 0)
+
+    if (!open || !expiresAt || new Date(expiresAt).getTime() <= Date.now()) {
+      return () => window.clearTimeout(kick)
     }
 
     const deadline = expiresAt
+    const intervalId = window.setInterval(() => {
+      const next = Date.now()
+      setNow(next)
 
-    function tick() {
-      const isExpired = new Date(deadline).getTime() <= Date.now()
-      setExpired(isExpired)
-      setRemainingTime(formatRemainingTime(deadline))
+      if (new Date(deadline).getTime() <= next) {
+        window.clearInterval(intervalId)
+      }
+    }, 1000)
+
+    return () => {
+      window.clearTimeout(kick)
+      window.clearInterval(intervalId)
     }
-
-    tick()
-    const intervalId = window.setInterval(tick, 1000)
-
-    return () => window.clearInterval(intervalId)
   }, [expiresAt, open])
 
   function resetState() {
@@ -167,8 +177,6 @@ export function BrokerPreHoldDialog({
     setListDismissed(false)
     setObservations('')
     setError(null)
-    setExpired(false)
-    setRemainingTime(null)
   }
 
   async function releaseHoldIfNeeded() {

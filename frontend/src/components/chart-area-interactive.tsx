@@ -143,12 +143,14 @@ const chartConfig = {
 export function ChartAreaInteractive() {
   const isMobile = useIsMobile()
   const [timeRange, setTimeRange] = React.useState("90d")
+  const [appliedMobileDefault, setAppliedMobileDefault] = React.useState(false)
 
-  React.useEffect(() => {
-    if (isMobile) {
-      setTimeRange("7d")
-    }
-  }, [isMobile])
+  if (isMobile && !appliedMobileDefault) {
+    setAppliedMobileDefault(true)
+    setTimeRange("7d")
+  } else if (!isMobile && appliedMobileDefault) {
+    setAppliedMobileDefault(false)
+  }
 
   const filteredData = chartData.filter((item) => {
     const date = new Date(item.date)

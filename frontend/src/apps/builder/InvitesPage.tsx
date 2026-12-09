@@ -302,15 +302,21 @@ export function InvitesPage() {
     setInvites(await builderApi.listInvites())
   }, [canSendInvites])
 
-  useEffect(() => {
-    if (permissionsLoading) {
-      return
-    }
+  const inviteGate = permissionsLoading ? 'loading' : canSendInvites ? 'allowed' : 'denied'
+  const [previousInviteGate, setPreviousInviteGate] = useState<string | undefined>(undefined)
 
-    if (!canSendInvites) {
+  if (previousInviteGate !== inviteGate) {
+    setPreviousInviteGate(inviteGate)
+
+    if (inviteGate === 'denied') {
       setLoading(false)
       setInviteLinkLoading(false)
       setPendingLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (permissionsLoading || !canSendInvites) {
       return
     }
 

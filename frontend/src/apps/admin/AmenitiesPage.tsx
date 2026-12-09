@@ -34,7 +34,32 @@ export function AmenitiesPage() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void adminApi
+      .listAmenities()
+      .then((items) => {
+        if (cancelled) {
+          return
+        }
+
+        setAmenities(items)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Faça login como admin para gerenciar adicionais.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function handleCreate(event: FormEvent) {
@@ -158,10 +183,12 @@ function AmenityRow({
   onSave: (id: number, data: Partial<Pick<Amenity, 'name' | 'active'>>) => Promise<void>
 }) {
   const [name, setName] = useState(amenity.name)
+  const [previousName, setPreviousName] = useState(amenity.name)
 
-  useEffect(() => {
+  if (previousName !== amenity.name) {
+    setPreviousName(amenity.name)
     setName(amenity.name)
-  }, [amenity.name])
+  }
 
   return (
     <TableRow>

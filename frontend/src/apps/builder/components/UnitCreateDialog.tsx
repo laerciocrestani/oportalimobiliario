@@ -64,14 +64,19 @@ export function UnitCreateDialog({
   const [error, setError] = useState<string | null>(null)
   const buildingAmenityIds = (building?.amenities ?? []).map((item) => item.id)
   const defaults = building ? defaultsFromBuilding(building) : emptyBuildingDefaults()
+  const [previousOpen, setPreviousOpen] = useState(open)
+  const [previousTowers, setPreviousTowers] = useState(towers)
 
-  useEffect(() => {
+  if (previousOpen !== open || previousTowers !== towers) {
+    setPreviousOpen(open)
+    setPreviousTowers(towers)
+
     if (open) {
       setIdentity(initialIdentity(towers))
       setSpec(emptyUnitSpecForm())
       setError(null)
     }
-  }, [open, towers])
+  }
 
   useEffect(() => {
     if (!open) {

@@ -20,7 +20,7 @@ Environment `production` (os workflows já apontam para ele):
 | `OPIM_SSH_USER` | `ubuntu` |
 | `OPIM_SSH_KEY` | chave privada cujo público está em `~/.ssh/authorized_keys` na VPS |
 | `CLOUDFLARE_API_TOKEN` | token com **Cloudflare Pages — Edit** (e Account se precisar) |
-| `CLOUDFLARE_ACCOUNT_ID` | conta onde estão `opim-spa` e `opim-sites` |
+| `CLOUDFLARE_ACCOUNT_ID` | conta do token (hoje `Pidia@pidia.com.br` → `b5fa7f93c73b39ce5af57966974b154f`) |
 
 ## Variables (mesmo environment)
 

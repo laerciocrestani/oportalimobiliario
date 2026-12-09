@@ -39,10 +39,16 @@ jobs:
             set -euo pipefail
             OPIM_HOME=/home/ubuntu/opim
             REPO="$OPIM_HOME/repo"
+            DEPLOY_KEY=/home/ubuntu/.ssh/opim_deploy
             if [ ! -d "$REPO/.git" ]; then
               echo "Clone ausente em $REPO. Configure o deploy key e rode o bootstrap uma vez." >&2
               exit 1
             fi
+            if [ ! -f "$DEPLOY_KEY" ]; then
+              echo "Deploy key ausente em $DEPLOY_KEY." >&2
+              exit 1
+            fi
+            export GIT_SSH_COMMAND="ssh -i $DEPLOY_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
             cd "$REPO"
             git remote set-url origin git@github.com:laerciocrestani/oportalimobiliario.git
             git fetch origin main

@@ -154,4 +154,54 @@ describe('DationPhotosTab', () => {
     })
     expect(screen.queryByText('fundos.jpg')).not.toBeInTheDocument()
   })
+
+  it('returns a published ficha to draft when the last photo is removed', async () => {
+    const user = userEvent.setup()
+    getDation.mockResolvedValue({
+      id: 'dation-1',
+      kind: 'house',
+      price_brl: null,
+      status: 'published',
+      label: 'Ficha',
+      city: 'Bento Gonçalves',
+      neighborhood: 'Santo Antão',
+      updated_at: '2026-12-08T21:00:00.000Z',
+      zip: '95700000',
+      street: 'Rua Santo Antão',
+      number: '100',
+      complement: null,
+      state: 'RS',
+      occupancy: null,
+      encumbrance: null,
+      encumbrance_notes: null,
+      registry_number: null,
+      previous_owner_name: null,
+      previous_owner_cpf: null,
+      land_area_m2: null,
+      built_area_m2: null,
+      private_area_m2: null,
+      topography: null,
+      walled: null,
+      bedrooms: null,
+      suites: null,
+      bathrooms: null,
+      parking_spaces: null,
+      floor_number: null,
+      condominium_name: null,
+      description: null,
+      amenity_ids: [],
+      published_at: '2026-12-09T12:00:00.000Z',
+      media: [fundos],
+    })
+    renderForm('/dations/dation-1')
+
+    expect(await screen.findByRole('button', { name: 'Voltar para rascunho' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fotos' }))
+    await user.click(await screen.findByRole('button', { name: 'Excluir fundos.jpg' }))
+
+    expect(await screen.findByText('Rascunho')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Voltar para rascunho' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    expect(screen.getByText('Inclua ao menos uma foto para publicar.')).toBeInTheDocument()
+  })
 })

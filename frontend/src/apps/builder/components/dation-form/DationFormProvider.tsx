@@ -444,13 +444,33 @@ export function DationFormProvider({
     }
   }
 
+  function writePayload(): DationWrite {
+    return {
+      ...generalPayload(fields),
+      ...featurePayload(fields.kind, features),
+      description: blank(description),
+    }
+  }
+
+  function applySavedStatus(saved: { status?: DationStatus } | null | undefined) {
+    if (saved?.status === 'draft' || saved?.status === 'published') {
+      setStatus(saved.status)
+    }
+  }
+
   async function uploadMedia(file: File) {
     if (!dationId) {
       return
     }
 
-    const created = await builderApi.uploadDationMedia(dationId, file)
-    setMedia((current) => [...current, created].toSorted((a, b) => a.sort_order - b.sort_order))
+    setError(null)
+
+    try {
+      const created = await builderApi.uploadDationMedia(dationId, file)
+      setMedia((current) => [...current, created].toSorted((a, b) => a.sort_order - b.sort_order))
+    } catch (err: unknown) {
+      setError(serverErrorMessage(err, 'Não foi possível enviar a foto.'))
+    }
   }
 
   async function moveMedia(index: number, direction: -1 | 1) {
@@ -469,7 +489,13 @@ export function DationFormProvider({
       return
     }
     next.splice(target, 0, item)
-    setMedia(await builderApi.reorderDationMedia(dationId, next.map((photo) => photo.id)))
+    setError(null)
+
+    try {
+      setMedia(await builderApi.reorderDationMedia(dationId, next.map((photo) => photo.id)))
+    } catch (err: unknown) {
+      setError(serverErrorMessage(err, 'Não foi possível reordenar as fotos.'))
+    }
   }
 
   async function removeMedia(mediaId: number) {
@@ -477,8 +503,19 @@ export function DationFormProvider({
       return
     }
 
-    await builderApi.deleteDationMedia(dationId, mediaId)
-    setMedia((current) => current.filter((photo) => photo.id !== mediaId))
+    setError(null)
+
+    try {
+      await builderApi.deleteDationMedia(dationId, mediaId)
+      const remaining = media.filter((photo) => photo.id !== mediaId)
+      setMedia(remaining)
+
+      if (remaining.length === 0) {
+        setStatus('draft')
+      }
+    } catch (err: unknown) {
+      setError(serverErrorMessage(err, 'Não foi possível excluir a foto.'))
+    }
   }
 
   async function publish() {
@@ -490,6 +527,7 @@ export function DationFormProvider({
     setError(null)
 
     try {
+      applySavedStatus(await builderApi.updateDation(dationId, writePayload()))
       const published = await builderApi.publishDation(dationId)
       setStatus(published.status)
     } catch (err: unknown) {
@@ -522,21 +560,17 @@ export function DationFormProvider({
     setSaving(true)
     setError(null)
 
-    const payload = {
-      ...generalPayload(fields),
-      ...featurePayload(fields.kind, features),
-      description: blank(description),
-    }
+    const payload = writePayload()
 
     try {
       if (dationId) {
-        await builderApi.updateDation(dationId, payload)
+        applySavedStatus(await builderApi.updateDation(dationId, payload))
       } else {
         const created = await builderApi.createDation(payload)
         navigate(`/dations/${created.id}`, { replace: true })
       }
-    } catch {
-      setError('Não foi possível salvar a ficha.')
+    } catch (err: unknown) {
+      setError(serverErrorMessage(err, 'Não foi possível salvar a ficha.'))
     } finally {
       setSaving(false)
     }

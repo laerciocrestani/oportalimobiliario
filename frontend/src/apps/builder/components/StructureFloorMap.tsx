@@ -266,6 +266,11 @@ export function StructureFloorMap() {
     actions.selectFloor(number)
   }
 
+  function selectFloorRow(number: number) {
+    setSelectedUnitKey(null)
+    expandFloor(number)
+  }
+
   function setVisibleFloorsOpen(open: boolean) {
     setOpenFloors((current) => {
       const next = new Set(current)
@@ -371,6 +376,7 @@ export function StructureFloorMap() {
                   expanded={openFloors.has(item.number)}
                   selectedUnitKey={selectedUnitKey}
                   onSelect={() => toggleFloor(item.number)}
+                  onSelectFloor={() => selectFloorRow(item.number)}
                   onShowDetails={() => {
                     setSelectedUnitKey(null)
                     actions.selectFloor(item.number)
@@ -543,6 +549,7 @@ function FloorRow({
   expanded,
   selectedUnitKey,
   onSelect,
+  onSelectFloor,
   onShowDetails,
   onSelectUnit,
   onExpand,
@@ -558,6 +565,7 @@ function FloorRow({
   expanded: boolean
   selectedUnitKey: string | null
   onSelect: () => void
+  onSelectFloor: () => void
   onShowDetails: () => void
   onSelectUnit: (unitKey: string) => void
   onExpand: () => void
@@ -586,6 +594,7 @@ function FloorRow({
       <FloorActionsMenu
         floor={floor}
         selected={selected}
+        onSelectFloor={onSelectFloor}
         onSelectUnit={onSelectUnit}
         onExpand={onExpand}
         copiedFloor={copiedFloor}
@@ -728,6 +737,7 @@ function UnitFloorCard({
       floor={floor}
       unit={unit}
       copiedCharacteristics={copiedCharacteristics}
+      onActivate={selectThisUnit}
       onSelectUnit={onSelectUnit}
       onCopyCharacteristics={onCopyCharacteristics}
       triggerClassName=""
@@ -747,6 +757,10 @@ function UnitFloorCard({
             !selected && !blocked && UNIT_CARD_OPEN,
           )}
           onClick={(event) => {
+            event.stopPropagation()
+            selectThisUnit()
+          }}
+          onContextMenu={(event) => {
             event.stopPropagation()
             selectThisUnit()
           }}
@@ -785,6 +799,7 @@ function UnitFloorCard({
 function FloorActionsMenu({
   floor,
   selected,
+  onSelectFloor,
   onSelectUnit,
   onExpand,
   copiedFloor,
@@ -793,6 +808,7 @@ function FloorActionsMenu({
 }: {
   floor: StackFloor
   selected: boolean
+  onSelectFloor: () => void
   onSelectUnit: (unitKey: string) => void
   onExpand: () => void
   copiedFloor: FloorClipboard | null
@@ -900,10 +916,20 @@ function FloorActionsMenu({
   return (
     <>
     <ContextMenu>
-      <ContextMenuTrigger className="block w-full">
+      <ContextMenuTrigger
+        className="block w-full"
+        onContextMenu={(event) => {
+          if (event.target instanceof Element && event.target.closest('[data-unit-row]')) {
+            return
+          }
+
+          onSelectFloor()
+        }}
+      >
         {children(
           <DropdownMenu>
             <DropdownMenuTrigger
+              onClick={onSelectFloor}
               render={
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={`Ações do pavimento ${floor.number}`} />
               }
@@ -1017,6 +1043,7 @@ function UnitActionsMenu({
   floor,
   unit,
   copiedCharacteristics,
+  onActivate,
   onSelectUnit,
   onCopyCharacteristics,
   triggerClassName = 'block w-fit',
@@ -1026,6 +1053,7 @@ function UnitActionsMenu({
   floor: StackFloor
   unit: StackUnit
   copiedCharacteristics: Partial<StackUnit> | null
+  onActivate: () => void
   onSelectUnit: (unitKey: string) => void
   onCopyCharacteristics: () => void
   triggerClassName?: string
@@ -1093,6 +1121,7 @@ function UnitActionsMenu({
         {children(
           <DropdownMenu>
             <DropdownMenuTrigger
+              onClick={onActivate}
               render={<Button type="button" variant="ghost" size="icon-xs" aria-label={`Ações da unidade ${unit.code}`} />}
             >
               <EllipsisVerticalIcon />

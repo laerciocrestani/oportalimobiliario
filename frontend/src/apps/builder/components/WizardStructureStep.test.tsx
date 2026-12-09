@@ -475,6 +475,56 @@ describe('WizardStructureStep', () => {
     expect(screen.getByRole('menuitem', { name: 'Colar características' })).toBeInTheDocument()
   })
 
+  it('selects the floor or the unit when the context menu or the actions trigger opens', async () => {
+    const user = userEvent.setup()
+    const towers = buildSkeleton({
+      ...DEFAULT_SKELETON,
+      towerCount: 1,
+      floorsAbove: 3,
+      unitsPerFloor: 2,
+    })
+    const { actions } = renderStep({}, towers, { selectedFloor: 2 })
+    const floor2 = document.getElementById('floor-units-2')
+
+    if (!floor2) {
+      throw new Error('Sanfona do pavimento ausente')
+    }
+
+    await user.click(within(floor2).getByRole('button', { name: 'Unidade 201' }))
+    expect(screen.getByLabelText('Unidade')).toHaveValue('201')
+
+    fireEvent.contextMenu(screen.getByRole('button', { name: /3º pavimento/ }))
+
+    expect(actions.setSelectedFloor).toHaveBeenCalledWith(3)
+    expect(screen.queryByLabelText('Unidade')).not.toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Adicionar unidade' })).toBeInTheDocument()
+    expect(document.getElementById('floor-units-2')?.parentElement).not.toHaveAttribute('aria-hidden')
+
+    await user.keyboard('{Escape}')
+    fireEvent.click(floor2)
+
+    fireEvent.contextMenu(within(floor2).getByRole('button', { name: 'Unidade 202' }))
+
+    expect(actions.setSelectedFloor).toHaveBeenCalledWith(2)
+    expect(screen.getByLabelText('Unidade')).toHaveValue('202')
+    expect(await screen.findByRole('menuitem', { name: 'Duplicar unidade' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    fireEvent.click(floor2)
+    await user.click(screen.getByRole('button', { name: 'Ações da unidade 201' }))
+
+    expect(screen.getByLabelText('Unidade')).toHaveValue('201')
+    expect(await screen.findByRole('menuitem', { name: 'Copiar características da unidade' })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Ações do pavimento 3' }))
+
+    expect(actions.setSelectedFloor).toHaveBeenCalledWith(3)
+    expect(screen.queryByLabelText('Unidade')).not.toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Duplicar pavimento acima' })).toBeInTheDocument()
+    expect(document.getElementById('floor-units-3')?.parentElement).not.toHaveAttribute('aria-hidden')
+  })
+
   it('shows floor details from the row or the accordion body, and unit details from a unit', async () => {
     const user = userEvent.setup()
     const towers = buildSkeleton({

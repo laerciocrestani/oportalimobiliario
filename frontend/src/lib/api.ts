@@ -971,6 +971,95 @@ export type BuildingMedia = {
   created_at?: string
 }
 
+export type DationKind = 'land' | 'house' | 'apartment'
+
+export type DationStatus = 'draft' | 'published'
+
+export type DationOccupancy = 'vacant' | 'occupied' | 'rented'
+
+export type DationEncumbrance = 'clear' | 'encumbered'
+
+export type DationTopography = 'flat' | 'uphill' | 'downhill'
+
+export type DationListItem = {
+  id: string
+  label: string
+  kind: DationKind | null
+  price_brl: string | null
+  status: DationStatus
+  city: string | null
+  neighborhood: string | null
+  updated_at: string
+}
+
+export type DationMedia = {
+  id: number
+  original_name: string
+  mime_type: 'image/jpeg' | 'image/png' | 'image/webp'
+  size_bytes: number
+  sort_order: number
+}
+
+export type Dation = DationListItem & {
+  zip: string | null
+  street: string | null
+  number: string | null
+  complement: string | null
+  state: string | null
+  occupancy: DationOccupancy | null
+  encumbrance: DationEncumbrance | null
+  encumbrance_notes: string | null
+  registry_number: string | null
+  previous_owner_name: string | null
+  previous_owner_cpf: string | null
+  land_area_m2: string | null
+  built_area_m2: string | null
+  private_area_m2: string | null
+  topography: DationTopography | null
+  walled: boolean | null
+  bedrooms: number | null
+  suites: number | null
+  bathrooms: number | null
+  parking_spaces: number | null
+  floor_number: number | null
+  condominium_name: string | null
+  description: string | null
+  amenity_ids: number[]
+  published_at: string | null
+  media: DationMedia[]
+}
+
+export type DationWrite = {
+  kind?: DationKind | null
+  price_brl?: number | string | null
+  zip?: string | null
+  street?: string | null
+  number?: string | null
+  complement?: string | null
+  neighborhood?: string | null
+  city?: string | null
+  state?: string | null
+  occupancy?: DationOccupancy | null
+  encumbrance?: DationEncumbrance | null
+  encumbrance_notes?: string | null
+  registry_number?: string | null
+  previous_owner_name?: string | null
+  previous_owner_cpf?: string | null
+  land_area_m2?: number | string | null
+  built_area_m2?: number | string | null
+  private_area_m2?: number | string | null
+  topography?: DationTopography | null
+  walled?: boolean | null
+  bedrooms?: number | null
+  suites?: number | null
+  bathrooms?: number | null
+  parking_spaces?: number | null
+  floor_number?: number | null
+  condominium_name?: string | null
+  description?: string | null
+  amenity_ids?: number[]
+}
+
 export class ApiRequestError extends Error {
   status: number
 
@@ -1161,6 +1250,40 @@ export const builderApi = {
     }),
   lookupCep: (cep: string) => apiFetch<CepAddress>(`/builder/cep/${cep}`),
   listAmenities: () => apiFetch<Amenity[]>('/builder/amenities'),
+  listDations: (q?: string) =>
+    apiFetch<DationListItem[]>(`/builder/dations${toQueryString({ q })}`),
+  getDation: (id: string) => apiFetch<Dation>(`/builder/dations/${id}`),
+  createDation: (data: DationWrite) =>
+    apiFetch<Dation>('/builder/dations', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateDation: (id: string, data: DationWrite) =>
+    apiFetch<Dation>(`/builder/dations/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  publishDation: (id: string) =>
+    apiFetch<Dation>(`/builder/dations/${id}/publish`, { method: 'POST' }),
+  unpublishDation: (id: string) =>
+    apiFetch<Dation>(`/builder/dations/${id}/unpublish`, { method: 'POST' }),
+  deleteDation: (id: string) =>
+    apiFetch<void>(`/builder/dations/${id}`, { method: 'DELETE' }),
+  uploadDationMedia: (id: string, file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+
+    return apiUpload<DationMedia>(`/builder/dations/${id}/media`, formData)
+  },
+  reorderDationMedia: (id: string, ids: number[]) =>
+    apiFetch<DationMedia[]>(`/builder/dations/${id}/media/order`, {
+      method: 'PATCH',
+      body: JSON.stringify({ ids }),
+    }),
+  deleteDationMedia: (id: string, mediaId: number) =>
+    apiFetch<void>(`/builder/dations/${id}/media/${mediaId}`, {
+      method: 'DELETE',
+    }),
   listInccIndices: () => apiFetch<Pick<InccIndex, 'competence' | 'value'>[]>('/builder/incc-indices'),
   updateBuilding: (id: string, data: Partial<Building> & { amenity_ids?: number[]; deactivated?: boolean }) =>
     apiFetch<Building>(`/builder/buildings/${id}`, {

@@ -124,11 +124,49 @@ services:
     ports:
       - "4321:4321"
 
+  # E2E (Playwright + PHP 8.4), sob demanda: docker compose --profile e2e run --rm e2e
+  # Não sobe com "docker compose up". Sem portas publicadas, rede própria, volumes com nome fixo.
+  e2e:
+    profiles: ["e2e"]
+    build:
+      context: .
+      dockerfile: docker/e2e/Dockerfile
+    image: opim_e2e:latest
+    container_name: opim_e2e
+    init: true
+    shm_size: "1gb"
+    environment:
+      CI: "true"
+    extra_hosts:
+      - "api.localhost:127.0.0.1"
+      - "corretor.localhost:127.0.0.1"
+      - "construtora.localhost:127.0.0.1"
+      - "www.localhost:127.0.0.1"
+      - "admin.localhost:127.0.0.1"
+    volumes:
+      # Código-fonte somente leitura. E2E_SRC aponta para outro checkout, se precisar.
+      - ${E2E_SRC:-.}:/src:ro
+      - e2e_work:/work
+      - e2e_pnpm_store:/root/.local/share/pnpm
+      - e2e_composer_cache:/root/.cache/composer
+      # Resultados (traces, screenshots). E2E_OUT muda o destino no host.
+      - ${E2E_OUT:-./e2e/test-results}:/out
+    networks:
+      - e2e
+
 volumes:
   postgres_data:
   frontend_node_modules:
   sites_node_modules:
+  e2e_work:
+    name: opim_e2e_work
+  e2e_pnpm_store:
+    name: opim_e2e_pnpm_store
+  e2e_composer_cache:
+    name: opim_e2e_composer_cache
 
 networks:
   default:
     name: opim_network
+  e2e:
+    name: opim_e2e_network

@@ -19,7 +19,7 @@ export function BuilderHome() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button render={<Link to="/buildings" />}>Ver empreendimentos</Button>
+              <Button nativeButton={false} render={<Link to="/buildings" />}>Ver empreendimentos</Button>
             </CardContent>
           </Card>
         ) : null}
@@ -31,7 +31,7 @@ export function BuilderHome() {
               <CardDescription>Cadastre modelos e emita o PDF nas reservas.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button render={<Link to="/contracts" />}>Ver contratos</Button>
+              <Button nativeButton={false} render={<Link to="/contracts" />}>Ver contratos</Button>
             </CardContent>
           </Card>
         ) : null}
@@ -46,10 +46,10 @@ export function BuilderHome() {
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
               {can('invites.send') ? (
-                <Button render={<Link to="/invites" />}>Ver convites</Button>
+                <Button nativeButton={false} render={<Link to="/invites" />}>Ver convites</Button>
               ) : null}
               {can('access.manage') ? (
-                <Button variant="outline" render={<Link to="/brokers" />}>
+                <Button variant="outline" nativeButton={false} render={<Link to="/brokers" />}>
                   Ver corretores
                 </Button>
               ) : null}

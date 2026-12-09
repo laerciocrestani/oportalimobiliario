@@ -10,6 +10,7 @@ export const BUILDER_PERMISSIONS = [
   'team.manage',
   'contracts.manage',
   'proposals.manage',
+  'dations.manage',
   'audit.view',
 ] as const
 
@@ -27,5 +28,6 @@ export const builderPermissionLabels: Record<BuilderPermission, string> = {
   'team.manage': 'Gerenciar equipe',
   'contracts.manage': 'Gerenciar contratos',
   'proposals.manage': 'Gerenciar propostas',
+  'dations.manage': 'Gerir dações',
   'audit.view': 'Auditar atividade da equipe',
 }

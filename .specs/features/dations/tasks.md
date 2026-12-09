@@ -14,7 +14,7 @@ Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-cons
 | Task | Issue | Estado |
 |------|-------|--------|
 | T1 | [OPO-10](https://linear.app/oportalimobiliario/issue/OPO-10) | Done |
-| T2 | [OPO-11](https://linear.app/oportalimobiliario/issue/OPO-11) | Todo |
+| T2 | [OPO-11](https://linear.app/oportalimobiliario/issue/OPO-11) | Done |
 | T3 | [OPO-12](https://linear.app/oportalimobiliario/issue/OPO-12) | Todo |
 | T4 | [OPO-13](https://linear.app/oportalimobiliario/issue/OPO-13) | Todo |
 | T5 | [OPO-18](https://linear.app/oportalimobiliario/issue/OPO-18) | Todo |
@@ -32,7 +32,7 @@ Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-cons
 
 Ordem: backend antes do frontend que consome a API. 1 commit atômico por task. Comandos sempre via Docker. Sem `migrate:fresh`.
 
-O próximo chat executa a partir de T1. Não implementar além da task da vez.
+O próximo chat executa a partir de T3. Não implementar além da task da vez.
 
 ## Execution Plan
 
@@ -105,11 +105,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] `BuilderPermissions::all()` e o espelho do frontend contêm `dations.manage`
-- [ ] Seed do alpha tem a permissão. Seed do comercial não tem
-- [ ] Quem não tem a permissão continua sem ela
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationPermission`
-- [ ] Test count: 2 testes novos passam, nenhum teste antigo removido
+- [x] `BuilderPermissions::all()` e o espelho do frontend contêm `dations.manage`
+- [x] Seed do alpha tem a permissão. Seed do comercial não tem
+- [x] Quem não tem a permissão continua sem ela
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationPermission`
+- [x] Test count: 2 testes novos passam, nenhum teste antigo removido
 
 **Tests**: feature
 **Gate**: quick

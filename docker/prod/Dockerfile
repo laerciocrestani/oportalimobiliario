@@ -86,7 +86,7 @@ RUN set -eux; \
         libpng-dev \
         libwebp-dev \
     ; \
-    apt-get dist-clean; \
+    rm -rf /var/lib/apt/lists/*; \
     rm -f /usr/sbin/policy-rc.d
 
 EXPOSE 80

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DationFormPage } from '@/apps/builder/DationFormPage'
-import type { Dation } from '@/lib/api'
+import type { Dation, DationMedia } from '@/lib/api'
 
 const createdId = 'dation-created'
 
@@ -44,11 +44,21 @@ const existing = {
   media: [],
 } satisfies Dation
 
-const { getDation, createDation, updateDation, lookupCep } = vi.hoisted(() => ({
+const photo: DationMedia = {
+  id: 1,
+  original_name: 'fachada.jpg',
+  mime_type: 'image/jpeg',
+  size_bytes: 1400,
+  sort_order: 0,
+}
+
+const { getDation, createDation, updateDation, lookupCep, publishDation, unpublishDation } = vi.hoisted(() => ({
   getDation: vi.fn(),
   createDation: vi.fn(),
   updateDation: vi.fn(),
   lookupCep: vi.fn(),
+  publishDation: vi.fn(),
+  unpublishDation: vi.fn(),
 }))
 
 vi.mock('@/apps/builder/components/BuilderDashboardShell', () => ({
@@ -66,6 +76,8 @@ vi.mock('@/lib/api', () => ({
     createDation,
     updateDation,
     lookupCep,
+    publishDation,
+    unpublishDation,
   },
 }))
 
@@ -86,6 +98,8 @@ describe('DationFormPage', () => {
     createDation.mockReset()
     updateDation.mockReset()
     lookupCep.mockReset()
+    publishDation.mockReset()
+    unpublishDation.mockReset()
     getDation.mockResolvedValue(existing)
     createDation.mockResolvedValue({ ...existing, id: createdId })
     updateDation.mockResolvedValue(existing)
@@ -183,5 +197,77 @@ describe('DationFormPage', () => {
       }))
     })
     expect(createDation).not.toHaveBeenCalled()
+  })
+
+  it('keeps publish from calling the API without a photo or a complete address', async () => {
+    const draft = renderForm('/dations/dation-1')
+
+    expect(await screen.findByDisplayValue('Rua Santo Antão')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    expect(screen.getByText('Inclua ao menos uma foto para publicar.')).toBeInTheDocument()
+    expect(publishDation).not.toHaveBeenCalled()
+
+    draft.unmount()
+
+    getDation.mockResolvedValue({ ...existing, street: '', media: [photo] })
+    renderForm('/dations/dation-1')
+
+    expect(await screen.findByText('Informe o endereço completo para publicar.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    expect(publishDation).not.toHaveBeenCalled()
+  })
+
+  it('publishes when the address is complete and there is a photo, and shows a server 422', async () => {
+    const user = userEvent.setup()
+    getDation.mockResolvedValue({ ...existing, media: [photo] })
+    publishDation.mockRejectedValueOnce({
+      status: 422,
+      message: 'The given data was invalid.',
+      errors: { address: ['Informe o endereço completo para publicar.'] },
+    })
+    renderForm('/dations/dation-1')
+
+    const publish = await screen.findByRole('button', { name: 'Publicar' })
+    await screen.findByDisplayValue('Rua Santo Antão')
+    expect(publish).toBeEnabled()
+
+    await user.click(publish)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o endereço completo para publicar.')
+    expect(screen.getByText('Rascunho')).toBeInTheDocument()
+    expect(publishDation).toHaveBeenCalledWith('dation-1')
+
+    publishDation.mockResolvedValueOnce({
+      ...existing,
+      media: [photo],
+      status: 'published',
+      published_at: '2026-12-09T12:00:00.000Z',
+    })
+    await user.click(screen.getByRole('button', { name: 'Publicar' }))
+
+    expect(await screen.findByText('Publicado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Publicar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Voltar para rascunho' })).toBeInTheDocument()
+  })
+
+  it('returns a published ficha to draft', async () => {
+    const user = userEvent.setup()
+    getDation.mockResolvedValue({
+      ...existing,
+      status: 'published',
+      published_at: '2026-12-09T12:00:00.000Z',
+      media: [photo],
+    })
+    unpublishDation.mockResolvedValue({ ...existing, status: 'draft', media: [photo] })
+    renderForm('/dations/dation-1')
+
+    await user.click(await screen.findByRole('button', { name: 'Voltar para rascunho' }))
+
+    await waitFor(() => {
+      expect(unpublishDation).toHaveBeenCalledWith('dation-1')
+    })
+    expect(await screen.findByText('Rascunho')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Voltar para rascunho' })).not.toBeInTheDocument()
+    expect(publishDation).not.toHaveBeenCalled()
   })
 })

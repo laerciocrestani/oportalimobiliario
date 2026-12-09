@@ -237,6 +237,10 @@ class BuildingController extends Controller
         $data['wizard_step'] = $data['wizard_step'] ?? 1;
         $data = $this->applyDeactivated($data);
 
+        if ($data['published'] === true) {
+            $this->assertHouseHasUnit(null, $this->resolvedForm(null, $data));
+        }
+
         $building = Building::query()->create($data);
 
         if ($amenityIds !== null) {
@@ -332,6 +336,7 @@ class BuildingController extends Controller
         $data = $this->applyDeactivated($data, $building);
 
         if (array_key_exists('published', $data) && $data['published'] === true) {
+            $this->assertHouseHasUnit($building, $this->resolvedForm($building, $data));
             $data['wizard_completed_at'] = now();
             $data['wizard_step'] = $data['wizard_step'] ?? 4;
         }
@@ -393,6 +398,26 @@ class BuildingController extends Controller
     /**
      * @param  array<string, mixed>  $data
      */
+    /**
+     * Casa publishes only after the single unit is stored.
+     *
+     * @see REQ-TIPO-003
+     */
+    private function assertHouseHasUnit(?Building $building, BuildingForm $form): void
+    {
+        if ($form !== BuildingForm::House) {
+            return;
+        }
+
+        if ($building !== null && $building->units()->exists()) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'published' => 'A casa só publica com a unidade gravada.',
+        ]);
+    }
+
     private function resolvedForm(?Building $building, array $data): BuildingForm
     {
         if (! array_key_exists('form', $data)) {

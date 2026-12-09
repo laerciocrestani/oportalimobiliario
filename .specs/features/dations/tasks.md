@@ -9,6 +9,27 @@ status: approved
 **Spec**: `.specs/features/dations/spec.md`
 **Status**: Approved
 
+Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-construtora). Uma issue por task.
+
+| Task | Issue | Estado |
+|------|-------|--------|
+| T1 | [OPO-10](https://linear.app/oportalimobiliario/issue/OPO-10) | Done |
+| T2 | [OPO-11](https://linear.app/oportalimobiliario/issue/OPO-11) | Todo |
+| T3 | [OPO-12](https://linear.app/oportalimobiliario/issue/OPO-12) | Todo |
+| T4 | [OPO-13](https://linear.app/oportalimobiliario/issue/OPO-13) | Todo |
+| T5 | [OPO-18](https://linear.app/oportalimobiliario/issue/OPO-18) | Todo |
+| T6 | [OPO-14](https://linear.app/oportalimobiliario/issue/OPO-14) | Todo |
+| T7 | [OPO-16](https://linear.app/oportalimobiliario/issue/OPO-16) | Todo |
+| T8 | [OPO-15](https://linear.app/oportalimobiliario/issue/OPO-15) | Todo |
+| T9 | [OPO-17](https://linear.app/oportalimobiliario/issue/OPO-17) | Todo |
+| T10 | [OPO-19](https://linear.app/oportalimobiliario/issue/OPO-19) | Todo |
+| T11 | [OPO-20](https://linear.app/oportalimobiliario/issue/OPO-20) | Todo |
+| T12 | [OPO-21](https://linear.app/oportalimobiliario/issue/OPO-21) | Todo |
+| T13 | [OPO-22](https://linear.app/oportalimobiliario/issue/OPO-22) | Todo |
+| T14 | [OPO-23](https://linear.app/oportalimobiliario/issue/OPO-23) | Todo |
+| T15 | [OPO-24](https://linear.app/oportalimobiliario/issue/OPO-24) | Todo |
+| T16 | [OPO-25](https://linear.app/oportalimobiliario/issue/OPO-25) | Todo |
+
 Ordem: backend antes do frontend que consome a API. 1 commit atômico por task. Comandos sempre via Docker. Sem `migrate:fresh`.
 
 O próximo chat executa a partir de T1. Não implementar além da task da vez.

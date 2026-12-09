@@ -31,7 +31,7 @@ export function FloorStockRow({
   unitsId: string
   ariaLabel: string
   icon: LucideIcon
-  badgeLabel: string
+  badgeLabel: string | null
   showGarageBadge?: boolean
   unitCountLabel: string
   garageFloorsLabel?: string | null
@@ -64,7 +64,7 @@ export function FloorStockRow({
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background/80 text-primary">
               <Icon className="size-4" />
             </span>
-            <Badge>{badgeLabel}</Badge>
+            {badgeLabel ? <Badge>{badgeLabel}</Badge> : null}
             {showGarageBadge ? <Badge variant="outline">Garagem</Badge> : null}
             {notSellable ? <Badge variant="outline">Não vendável</Badge> : null}
             <Badge variant="secondary">{unitCountLabel}</Badge>

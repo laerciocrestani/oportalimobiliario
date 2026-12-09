@@ -123,6 +123,7 @@ describe('HouseAndLotPage', () => {
     expect(screen.getByRole('button', { name: '4. Fotos e descritivo' })).toBeInTheDocument()
     expect(screen.queryByText(/pavimentos/i)).not.toBeInTheDocument()
 
+    expect(screen.queryByRole('radio', { name: /Quadra/ })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Casas do Parque')
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
@@ -134,8 +135,11 @@ describe('HouseAndLotPage', () => {
     }))
 
     expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
+    const fileira = screen.getByRole('button', { name: /^Lotes$/ })
+    expect(fileira).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByRole('button', { name: 'Quadra A' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nome da quadra')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Quadra/ })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Categoria da casa')).not.toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')
@@ -145,18 +149,16 @@ describe('HouseAndLotPage', () => {
     expect(screen.getByLabelText('Quartos')).toHaveValue('3')
     expect(screen.getByLabelText('Número do lote')).toHaveValue('2')
 
-    const quadra = screen.getByRole('button', { name: 'Quadra A' })
-    expect(quadra).toHaveAttribute('aria-expanded', 'true')
-    await user.click(quadra)
-    expect(quadra).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByLabelText('Nome da quadra')).toHaveValue('Quadra A')
-    await user.click(quadra)
-    expect(quadra).toHaveAttribute('aria-expanded', 'true')
+    await user.click(fileira)
+    expect(fileira).toHaveAttribute('aria-expanded', 'false')
+    await user.click(fileira)
+    expect(fileira).toHaveAttribute('aria-expanded', 'true')
 
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(replaceHouseAndLot).toHaveBeenCalled())
     const block = replaceHouseAndLot.mock.calls[0][1].blocks[0]
+    expect(block.name).toBe('Quadra')
     expect(block.layout).toBe('single')
     const lots = block.lots
     expect(lots).toHaveLength(2)
@@ -177,12 +179,11 @@ describe('HouseAndLotPage', () => {
     expect(await screen.findByRole('heading', { name: 'Revisão estrutural' })).toBeInTheDocument()
   })
 
-  it('names the next block with numbers when that pattern is selected', async () => {
+  it('names both blocks when the second quadra is added', async () => {
     const user = userEvent.setup()
-    const numbered = { ...building, block_naming: 'numbers' as const }
-    const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(numbered)
-    vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(numbered)
-    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(numbered)
+    const createBuilding = vi.spyOn(api.builderApi, 'createBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'updateBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
     vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
       building_id: 'house-1',
       blocks: [],
@@ -191,17 +192,45 @@ describe('HouseAndLotPage', () => {
     renderHouses()
 
     await user.type(screen.getByLabelText(/Nome do empreendimento/), 'Casas do Parque')
-    await user.click(screen.getByRole('radio', { name: 'Quadra 01, 02, ...' }))
+    expect(screen.queryByText('Padrão das quadras')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
 
     await waitFor(() => expect(createBuilding).toHaveBeenCalledWith(expect.objectContaining({
-      block_naming: 'numbers',
+      block_naming: 'letters',
     })))
-    expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Lotes$/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
 
+    expect(screen.getByRole('button', { name: 'Quadra A' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quadra B' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Quadra A, B, C ...' })).toBeChecked()
+
+    await user.click(screen.getByRole('radio', { name: 'Quadra 01, 02, ...' }))
+
     expect(screen.getByRole('button', { name: 'Quadra 01' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quadra 02' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quadra A' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ações da quadra Quadra 02' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Remover quadra' }))
+
+    expect(screen.getByRole('button', { name: /^Lotes$/ })).toBeInTheDocument()
+    expect(screen.queryByText('Padrão das quadras')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Quadra 01' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a custom quadra name when there is only one', async () => {
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue(building)
+    vi.spyOn(api.builderApi, 'getHouseAndLot').mockResolvedValue({
+      ...structure,
+      blocks: [{ ...structure.blocks[0], name: 'Frente' }],
+    })
+
+    renderHouses('/buildings/house-1/houses')
+
+    expect(await screen.findByRole('button', { name: 'Frente' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Lotes$/ })).not.toBeInTheDocument()
   })
 
   it('saves the delivery month from the identity step', async () => {
@@ -304,12 +333,12 @@ describe('HouseAndLotPage', () => {
     })))
 
     expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Lotes$/ })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Quadra/ })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Categoria da casa')).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /coluna/i })).not.toBeInTheDocument()
     expect(screen.queryByText(/coluna dupla/i)).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
     await user.click(screen.getByRole('button', { name: 'Continuar' }))
@@ -317,6 +346,7 @@ describe('HouseAndLotPage', () => {
     await waitFor(() => expect(replaceTownhouses).toHaveBeenCalled())
     expect(replaceHouseAndLot).not.toHaveBeenCalled()
     const block = replaceTownhouses.mock.calls[0][1].blocks[0]
+    expect(block.name).toBe('Quadra')
     expect(block.layout).toBe('single')
     expect(block.lots).toHaveLength(2)
     expect(block.lots[0].house).not.toHaveProperty('category')

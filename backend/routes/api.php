@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\Builder\BuildingUnitGridController;
 use App\Http\Controllers\Api\Builder\CepController;
 use App\Http\Controllers\Api\Builder\ContractIssueController;
 use App\Http\Controllers\Api\Builder\ContractTemplateController;
+use App\Http\Controllers\Api\Builder\DationController;
 use App\Http\Controllers\Api\Builder\HouseAndLotStructureController;
 use App\Http\Controllers\Api\Builder\InccIndexController as BuilderInccIndexController;
 use App\Http\Controllers\Api\Builder\ProposalIssueController;
@@ -69,6 +70,7 @@ use App\Http\Controllers\Api\Public\BuildingMediaController as PublicBuildingMed
 use App\Http\Controllers\Api\Public\PublicSeoController;
 use App\Http\Controllers\Api\Public\WhatsAppWebhookController;
 use App\Http\Controllers\Api\Public\ZapSignWebhookController;
+use App\Models\Dation;
 use App\Models\TenantNote;
 use Illuminate\Support\Facades\Route;
 
@@ -132,6 +134,10 @@ Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permiss
     Route::get('/cep/{cep}', [CepController::class, 'show']);
     Route::get('/amenities', [BuilderAmenityController::class, 'index']);
     Route::get('/incc-indices', [BuilderInccIndexController::class, 'index']);
+    Route::bind('dation', function (string $value) {
+        return Dation::query()->withoutGlobalScope('tenant')->whereKey($value)->firstOrFail();
+    });
+    Route::apiResource('dations', DationController::class);
     Route::apiResource('buildings', BuildingController::class);
     Route::put('/buildings/{building}/structure', [BuildingStructureController::class, 'update']);
     Route::get('/buildings/{building}/lots', [SubdivisionStructureController::class, 'show']);

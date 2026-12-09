@@ -264,7 +264,7 @@ export type CoverImage = {
   url: string
 }
 
-export type BuildingFormKind = 'vertical' | 'subdivision' | 'semi_detached'
+export type BuildingFormKind = 'vertical' | 'subdivision' | 'house' | 'townhouse' | 'semi_detached'
 
 export type BlockLayout = 'single' | 'double'
 
@@ -320,7 +320,8 @@ export type SubdivisionStructurePayload = {
 export type HouseCategoryKind = 'house' | 'two_story' | 'semi_detached'
 
 export type HouseSheet = {
-  category: HouseCategoryKind
+  /** @deprecated A API não devolve mais a categoria do lote (OPO-30). Leitores do corretor e do site saem na OPO-35. */
+  category?: HouseCategoryKind
   built_area_m2: string | null
   bedrooms: number | null
   suites: number | null
@@ -365,7 +366,6 @@ export type HouseAndLotStructurePayload = {
       price: number | null
       status: string
       house: {
-        category: HouseCategoryKind
         built_area_m2: number | null
         bedrooms: number | null
         suites: number | null

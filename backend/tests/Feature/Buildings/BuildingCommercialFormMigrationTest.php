@@ -12,6 +12,7 @@ use App\Models\Block;
 use App\Models\Building;
 use App\Models\Tenant;
 use App\Models\Unit;
+use App\Models\UnitHouse;
 use App\Support\BuildingCommercialFormMigration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -88,3 +89,42 @@ it('rewrites house and lot into a single row and leaves the subdivision double',
         ->and($lot->refresh()->grid_column)->toBe(2)
         ->and(Schema::hasColumn('unit_houses', 'category'))->toBeFalse();
 });
+
+function commercialFormsMigration(): object
+{
+    return require database_path('migrations/2026_12_09_150000_migrate_building_commercial_forms.php');
+}
+
+it('rolls geminados back to house and lot and gives the house a category again', function () {
+    $tenant = Tenant::factory()->create();
+    $geminados = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
+    $subdivision = Building::factory()->for($tenant)->create(['form' => BuildingForm::Subdivision]);
+    $block = Block::factory()->for($tenant)->for($geminados)->create();
+    $unit = Unit::factory()->for($tenant)->for($geminados)->create([
+        'tower_id' => null,
+        'block_id' => $block->id,
+        'floor' => null,
+    ]);
+    UnitHouse::factory()->for($tenant)->for($unit)->create(['bedrooms' => 3]);
+
+    commercialFormsMigration()->down();
+
+    expect(DB::table('buildings')->where('id', $geminados->id)->value('form'))->toBe('house_and_lot')
+        ->and(DB::table('buildings')->where('id', $subdivision->id)->value('form'))->toBe('subdivision')
+        ->and(DB::table('unit_houses')->where('unit_id', $unit->id)->value('category'))->toBe('semi_detached')
+        ->and((int) DB::table('unit_houses')->where('unit_id', $unit->id)->value('bedrooms'))->toBe(3);
+});
+
+it('refuses to roll back while a house or townhouse building exists', function (BuildingForm $form) {
+    $tenant = Tenant::factory()->create();
+    $geminados = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
+    Building::factory()->for($tenant)->create(['form' => $form]);
+
+    expect(fn () => commercialFormsMigration()->down())->toThrow(RuntimeException::class, 'Reversão recusada');
+
+    expect(DB::table('buildings')->where('id', $geminados->id)->value('form'))->toBe('semi_detached')
+        ->and(Schema::hasColumn('unit_houses', 'category'))->toBeFalse();
+})->with([
+    'casa' => BuildingForm::House,
+    'sobrados' => BuildingForm::Townhouse,
+]);

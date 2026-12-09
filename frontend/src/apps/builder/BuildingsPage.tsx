@@ -60,6 +60,11 @@ function buildingHref(building: Building): string {
       return `/buildings/${building.id}/houses`
     }
 
+    // Casa e Sobrados não passam pelo wizard de torres. O editor deles chega nas OPO-32 e OPO-34.
+    if (building.form === 'house' || building.form === 'townhouse') {
+      return `/buildings/${building.id}`
+    }
+
     return `/buildings/${building.id}/wizard`
   }
 

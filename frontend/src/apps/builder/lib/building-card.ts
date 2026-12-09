@@ -3,6 +3,8 @@ import type { Building, BuildingFormKind, CountRange } from '@/lib/api'
 export const buildingFormLabels: Record<BuildingFormKind, string> = {
   vertical: 'Edifício',
   subdivision: 'Loteamento',
+  house: 'Casa',
+  townhouse: 'Sobrados',
   semi_detached: 'Geminados',
 }
 
@@ -13,6 +15,11 @@ export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): str
 
   if (building.form === 'semi_detached') {
     return `/buildings/${building.id}/houses`
+  }
+
+  // Casa e Sobrados ainda não têm editor (OPO-32 e OPO-34). A tela de torres não serve a eles, então ficam no detalhe.
+  if (building.form === 'house' || building.form === 'townhouse') {
+    return `/buildings/${building.id}`
   }
 
   return `/buildings/${building.id}/edit`

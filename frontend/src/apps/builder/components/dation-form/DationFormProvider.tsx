@@ -6,6 +6,7 @@ import {
   type DationEncumbrance,
   type DationKind,
   type DationOccupancy,
+  type DationMedia,
   type DationWrite,
 } from '@/lib/api'
 
@@ -56,12 +57,16 @@ type DationFormState = {
   lookingUpCep: boolean
   cepHint: string | null
   error: string | null
+  media: DationMedia[]
 }
 
 type DationFormActions = {
   selectTab: (tab: DationTab) => void
   updateField: <K extends keyof DationGeneralFields>(key: K, value: DationGeneralFields[K]) => void
   lookupCep: () => void
+  uploadMedia: (file: File) => void
+  moveMedia: (index: number, direction: -1 | 1) => void
+  removeMedia: (mediaId: number) => void
   save: (event: FormEvent) => void
 }
 
@@ -145,6 +150,7 @@ export function DationFormProvider({
   const [lookingUpCep, setLookingUpCep] = useState(false)
   const [cepHint, setCepHint] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [media, setMedia] = useState<DationMedia[]>([])
 
   useEffect(() => {
     if (!dationId) {
@@ -160,6 +166,7 @@ export function DationFormProvider({
       .then((dation) => {
         if (active) {
           setFields(fieldsFromDation(dation))
+          setMedia(dation.media ?? [])
         }
       })
       .catch(() => {
@@ -219,6 +226,43 @@ export function DationFormProvider({
     }
   }
 
+  async function uploadMedia(file: File) {
+    if (!dationId) {
+      return
+    }
+
+    const created = await builderApi.uploadDationMedia(dationId, file)
+    setMedia((current) => [...current, created].toSorted((a, b) => a.sort_order - b.sort_order))
+  }
+
+  async function moveMedia(index: number, direction: -1 | 1) {
+    if (!dationId) {
+      return
+    }
+
+    const target = index + direction
+    if (target < 0 || target >= media.length) {
+      return
+    }
+
+    const next = media.slice()
+    const [item] = next.splice(index, 1)
+    if (!item) {
+      return
+    }
+    next.splice(target, 0, item)
+    setMedia(await builderApi.reorderDationMedia(dationId, next.map((photo) => photo.id)))
+  }
+
+  async function removeMedia(mediaId: number) {
+    if (!dationId) {
+      return
+    }
+
+    await builderApi.deleteDationMedia(dationId, mediaId)
+    setMedia((current) => current.filter((photo) => photo.id !== mediaId))
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault()
     setSaving(true)
@@ -250,12 +294,22 @@ export function DationFormProvider({
       lookingUpCep,
       cepHint,
       error,
+      media,
     },
     actions: {
       selectTab: setTab,
       updateField,
       lookupCep: () => {
         void lookupCep()
+      },
+      uploadMedia: (file) => {
+        void uploadMedia(file)
+      },
+      moveMedia: (index, direction) => {
+        void moveMedia(index, direction)
+      },
+      removeMedia: (mediaId) => {
+        void removeMedia(mediaId)
       },
       save: (event) => {
         void save(event)

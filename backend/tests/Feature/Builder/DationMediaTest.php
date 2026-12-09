@@ -202,7 +202,7 @@ it('deletes the stored file when the media row fails', function () {
     Sanctum::actingAs($user);
 
     DationMedia::creating(function (): void {
-        throw new \RuntimeException('insert falhou');
+        throw new RuntimeException('insert falhou');
     });
 
     try {
@@ -234,7 +234,7 @@ it('keeps the file when deleting the photo rolls back', function () {
     Sanctum::actingAs($user);
 
     $this->mock(DationService::class, function ($mock): void {
-        $mock->shouldReceive('unpublish')->once()->andThrow(new \RuntimeException('falhou'));
+        $mock->shouldReceive('unpublish')->once()->andThrow(new RuntimeException('falhou'));
     });
 
     $this->deleteJson("/api/builder/dations/{$published->id}/media/{$photo->id}")

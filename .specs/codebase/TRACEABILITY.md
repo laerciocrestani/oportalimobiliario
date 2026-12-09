@@ -446,7 +446,7 @@ Ficha de imóvel recebido em dação, só no portal da construtora. Spec em `.sp
 | REQ-DAC-005 | Tipo `land`, `house` ou `apartment`, vazio no rascunho | `DationKind.php`, `Dation.php` | — | `DationLabelTest.php`, `DationServiceTest.php` |
 | REQ-DAC-006 | O mesmo formulário no novo e na edição | — | — | tela nas tasks seguintes |
 | REQ-DAC-007 | Rascunho incompleto grava | `DationService.php`, `DationRequest.php`, `DationSeeder.php` | — | `DationTest.php`, `DationSeederTest.php` |
-| REQ-DAC-008 | Lista com rótulo, tipo, valor e status; `q` filtra o endereço | `Dation.php`, `DationController.php` | — | `DationLabelTest.php`, `DationTest.php` |
+| REQ-DAC-008 | Lista com rótulo, tipo, valor e status; `q` filtra o endereço; paginação de 15 | `Dation.php`, `DationController.php` | `DationsPage.tsx` | `DationLabelTest.php`, `DationTest.php`, `DationsPage.test.tsx` |
 | REQ-DAC-009 | CEP reusa o endpoint da construtora | `CepController.php` | — | — |
 | REQ-DAC-010 | Endereço completo: CEP, logradouro, número, bairro, cidade e UF | `Dation.php` | — | `DationLabelTest.php` |
 | REQ-DAC-011 | Valor em reais, opcional, `>= 0`, sem INCC | `DationService.php` | — | `DationServiceTest.php`, `DationTest.php` |
@@ -461,7 +461,7 @@ Ficha de imóvel recebido em dação, só no portal da construtora. Spec em `.sp
 | REQ-DAC-020 | Sem rota pública, de corretor ou de admin | `routes/api.php` | — | `DationPublishTest.php` |
 | REQ-DAC-021 | Sem foto ou sem endereço completo despublica | `DationService.php`, `DationMediaController.php` | — | `DationServiceTest.php`, `DationMediaTest.php` |
 | REQ-DAC-022 | Voltar para rascunho é ação explícita | `DationController.php` | — | `DationPublishTest.php` |
-| REQ-DAC-023 | Excluir a ficha apaga vínculos e arquivos | `DationService.php`, `DationMediaController.php` | — | `DationTest.php`, `DationMediaTest.php` |
+| REQ-DAC-023 | Excluir a ficha apaga vínculos, arquivos e o diretório vazio; o formulário confirma e volta à lista | `DationService.php`, `DationMediaController.php`, `DationFormProvider.tsx` | `DationFormFooter.tsx`, `DationsPage.tsx` | `DationTest.php`, `DationMediaTest.php`, `DationFormPage.test.tsx` |
 | REQ-DAC-024 | Outro tenant não lista, não lê e não altera | `DationPolicy.php`, `routes/api.php` | — | `DationTest.php`, `DationMediaTest.php` |
 | REQ-DAC-025 | Corretor, visitante e admin não têm tela nem rota | `routes/api.php` | — | `DationPublishTest.php` |
 

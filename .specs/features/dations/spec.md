@@ -17,9 +17,9 @@ Cadastrar, no admin da construtora, imóveis usados recebidos ou comprados fora 
 |------|---------|
 | Vínculo | A ficha nasce sem unidade, reserva ou venda. Sem campo de origem. |
 | Tipos | Terreno, casa e apartamento. |
-| Formulário | O mesmo no novo e na edição. Abas no rodapé: Geral, Características, Descrição e Fotos. Qualquer aba abre direto. |
+| Formulário | O mesmo no novo e na edição. Abas no rodapé: Geral, Características, Descrição e Fotos. Qualquer aba abre direto. Na edição, Excluir pede confirmação, apaga a ficha e volta para a lista. |
 | Rascunho | Salva incompleto e pode ser retomado. |
-| Lista | O rótulo é o endereço. Com bairro: "Casa no bairro Santo Antão em Bento Gonçalves". Sem bairro e com cidade: "Apartamento em Bento Gonçalves". Sem tipo, o rótulo usa "Imóvel". A busca é por esse endereço. |
+| Lista | O rótulo é o endereço. Com bairro: "Casa no bairro Santo Antão em Bento Gonçalves". Sem bairro e com cidade: "Apartamento em Bento Gonçalves". Sem tipo, o rótulo usa "Imóvel". A busca é por esse endereço. A lista é paginada: 15 por página, `page` e `per_page` de 1 a 100, da atualização mais recente para a mais antiga. |
 | Valor | Opcional, só em reais, sem INCC. Não bloqueia publicar. |
 | Endereço | CEP, logradouro, número, complemento, bairro, cidade e UF. CEP preenche logradouro, bairro, cidade e UF. Complemento é opcional. Sem número, a pessoa informa "s/n". |
 | Patrimônio | Opcional: ocupação, ônus com texto, matrícula, nome e CPF do antigo proprietário. Só no admin da construtora. |
@@ -40,7 +40,7 @@ Cadastrar, no admin da construtora, imóveis usados recebidos ou comprados fora 
 - `REQ-DAC-005`: O tipo é `land`, `house` ou `apartment`. Pode ficar vazio no rascunho.
 - `REQ-DAC-006`: Novo e edição usam o mesmo formulário, com as quatro abas livres no rodapé.
 - `REQ-DAC-007`: Salvar rascunho aceita ficha incompleta. A pessoa sai e volta na mesma ficha.
-- `REQ-DAC-008`: A lista devolve rótulo, tipo, valor e status. A busca `q` filtra por logradouro, número, bairro, cidade e UF.
+- `REQ-DAC-008`: A lista devolve rótulo, tipo, valor e status. A busca `q` filtra por logradouro, número, bairro, cidade e UF. A resposta é paginada (`data`, `current_page`, `last_page`, `per_page`, `total`), 15 por página, com `per_page` de 1 a 100. A ordem é `updated_at` descendente e, no empate, `id` descendente.
 - `REQ-DAC-009`: O CEP usa o endpoint já existente e preenche logradouro, bairro, cidade e UF. A pessoa pode corrigir.
 - `REQ-DAC-010`: Endereço completo é CEP de 8 dígitos, logradouro, número, bairro, cidade e UF. Complemento não entra na conta.
 - `REQ-DAC-011`: O valor é decimal em reais, opcional, maior ou igual a zero. Não usa INCC.
@@ -55,7 +55,7 @@ Cadastrar, no admin da construtora, imóveis usados recebidos ou comprados fora 
 - `REQ-DAC-020`: Publicar não cria rota pública, de corretor nem de admin, e não chama serviço externo.
 - `REQ-DAC-021`: Edição que esvazia a galeria ou quebra o endereço completo tira a ficha de publicado na mesma gravação.
 - `REQ-DAC-022`: Voltar para rascunho é ação explícita e vale com a ficha ainda completa.
-- `REQ-DAC-023`: Excluir remove a ficha, os vínculos de adicionais e os arquivos, em rascunho ou publicada.
+- `REQ-DAC-023`: Excluir remove a ficha, os vínculos de adicionais e os arquivos, em rascunho ou publicada. Depois do commit, o diretório vazio `dations/{id}` sai do disco. O mesmo vale ao apagar a última foto. No formulário, Excluir só aparece na edição, pede confirmação e volta para a lista.
 - `REQ-DAC-024`: Outro tenant não lista, não lê e não altera a ficha.
 - `REQ-DAC-025`: Corretor, visitante e admin da plataforma não têm tela nem rota de dação.
 

@@ -28,7 +28,7 @@ Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-cons
 | T13 | [OPO-22](https://linear.app/oportalimobiliario/issue/OPO-22) | Todo |
 | T14 | [OPO-23](https://linear.app/oportalimobiliario/issue/OPO-23) | Todo |
 | T15 | [OPO-24](https://linear.app/oportalimobiliario/issue/OPO-24) | Todo |
-| T16 | [OPO-25](https://linear.app/oportalimobiliario/issue/OPO-25) | Todo |
+| T16 | [OPO-25](https://linear.app/oportalimobiliario/issue/OPO-25) | Done |
 
 Ordem: backend antes do frontend que consome a API. 1 commit atômico por task. Comandos sempre via Docker. Sem `migrate:fresh`.
 
@@ -423,10 +423,10 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] O seed cria uma ficha do alpha, sem publicar e sem unidade
-- [ ] Rodar o seed de novo não duplica essa ficha
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationSeeder`
-- [ ] Test count: 2 testes novos passam, nenhum teste antigo removido
+- [x] O seed cria uma ficha do alpha, sem publicar e sem unidade
+- [x] Rodar o seed de novo não duplica essa ficha
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationSeeder`
+- [x] Test count: 2 testes novos passam, nenhum teste antigo removido
 
 **Tests**: feature
 **Gate**: quick

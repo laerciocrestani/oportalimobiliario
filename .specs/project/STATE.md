@@ -32,7 +32,7 @@
 
 ## Sessão atual
 
-- **Fase:** dações da construtora, T3 concluída na branch `feature/dations`
+- **Fase:** dações da construtora, T3 e T16 concluídas na branch `feature/dations`
 - **Próxima etapa:** T4 em `.specs/features/dations/tasks.md`
 - **Spec:** `.specs/features/dations/spec.md`
 - **Design:** `.specs/features/dations/design.md`

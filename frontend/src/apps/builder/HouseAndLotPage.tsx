@@ -909,7 +909,7 @@ export function HouseAndLotPage() {
 
           {currentStep === 3 ? (
             <PlotFormReviewStep
-              kind="house_and_lot"
+              kind="row"
               name={name}
               place={place}
               priceMode={form.priceMode}

@@ -48,12 +48,14 @@ export function BuildingEditForm({ building, onSaved }: BuildingEditFormProps) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+  const [previousBuilding, setPreviousBuilding] = useState(building)
 
-  useEffect(() => {
+  if (previousBuilding !== building) {
+    setPreviousBuilding(building)
     setIdentity(identityFromBuilding(building))
     setDefaults(defaultsFromBuilding(building))
     setMeta(metaFromBuilding(building))
-  }, [building])
+  }
 
   useEffect(() => {
     let cancelled = false

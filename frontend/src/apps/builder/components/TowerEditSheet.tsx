@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -48,13 +48,18 @@ export function TowerEditSheet({
   const [form, setForm] = useState<FormState>(() => toFormState(tower))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [previousOpen, setPreviousOpen] = useState(open)
+  const [previousTower, setPreviousTower] = useState(tower)
 
-  useEffect(() => {
+  if (previousOpen !== open || previousTower !== tower) {
+    setPreviousOpen(open)
+    setPreviousTower(tower)
+
     if (open) {
       setForm(toFormState(tower))
       setError(null)
     }
-  }, [open, tower])
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

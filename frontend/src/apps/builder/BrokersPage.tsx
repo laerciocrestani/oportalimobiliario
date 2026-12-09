@@ -50,32 +50,52 @@ export function BrokersPage() {
 
   const permissionsKey = permissions.join(',')
   const canManageAccess = permissions.includes('access.manage')
+  const reloadKey = permissionsLoading ? 'loading' : canManageAccess ? permissionsKey : 'denied'
+  const [previousReloadKey, setPreviousReloadKey] = useState<string | undefined>(undefined)
 
-  useEffect(() => {
-    if (permissionsLoading) {
-      return
-    }
+  if (previousReloadKey !== reloadKey) {
+    setPreviousReloadKey(reloadKey)
 
-    if (!canManageAccess) {
+    if (reloadKey === 'denied') {
       setLoading(false)
-      return
-    }
-
-    async function load() {
+    } else if (reloadKey !== 'loading') {
       setLoading(true)
       setError(null)
+    }
+  }
 
-      try {
-        await loadBrokers()
-      } catch {
-        setError('Não foi possível carregar os corretores.')
-      } finally {
-        setLoading(false)
-      }
+  useEffect(() => {
+    if (reloadKey === 'loading' || reloadKey === 'denied') {
+      return
     }
 
-    void load()
-  }, [permissionsLoading, permissionsKey, canManageAccess])
+    let cancelled = false
+
+    void builderApi
+      .listBrokers()
+      .then((next) => {
+        if (cancelled) {
+          return
+        }
+
+        setBrokers(next)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar os corretores.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
 
   function handleOpenAccess(broker: LinkedBroker) {
     setSelectedBroker(broker)

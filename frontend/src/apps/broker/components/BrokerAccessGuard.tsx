@@ -10,22 +10,27 @@ const unrestrictedPaths = ['/pending-approval', '/account-restricted']
 
 export function BrokerAccessGuard({ children }: BrokerAccessGuardProps) {
   const location = useLocation()
+  const unrestricted = unrestrictedPaths.includes(location.pathname)
   const [target, setTarget] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!unrestricted)
+  const [previousPath, setPreviousPath] = useState(location.pathname)
+
+  if (previousPath !== location.pathname) {
+    setPreviousPath(location.pathname)
+    setLoading(!unrestricted)
+    setTarget(null)
+  }
 
   useEffect(() => {
-    if (unrestrictedPaths.includes(location.pathname)) {
-      setLoading(false)
-      setTarget(null)
+    if (unrestricted) {
       return
     }
 
     let cancelled = false
 
-    async function verify() {
-      try {
-        const profile = await brokerApi.getProfile()
-
+    void brokerApi
+      .getProfile()
+      .then((profile) => {
         if (cancelled) {
           return
         }
@@ -41,24 +46,22 @@ export function BrokerAccessGuard({ children }: BrokerAccessGuardProps) {
         }
 
         setTarget(null)
-      } catch {
+      })
+      .catch(() => {
         if (!cancelled) {
           setTarget(null)
         }
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) {
           setLoading(false)
         }
-      }
-    }
-
-    setLoading(true)
-    void verify()
+      })
 
     return () => {
       cancelled = true
     }
-  }, [location.pathname])
+  }, [location.pathname, unrestricted])
 
   if (loading) {
     return (

@@ -111,7 +111,40 @@ export function BrokerBuildingsPage() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void brokerApi
+      .listUnits()
+      .then((units) => {
+        if (cancelled) {
+          return
+        }
+
+        const nextBuildings = groupUnitsByBuilding(units)
+        setError(null)
+        setBuildings(nextBuildings)
+        setSelectedBuilding((current) => {
+          if (!current) {
+            return null
+          }
+
+          return nextBuildings.find((building) => building.id === current.id) ?? current
+        })
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Faça login como corretor para ver empreendimentos liberados.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   function handleOpenBuilding(building: BuildingWithUnits) {

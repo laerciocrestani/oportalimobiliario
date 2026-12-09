@@ -1,4 +1,4 @@
-import { createElement, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { createElement, useState, type ReactElement, type ReactNode } from 'react'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -212,25 +212,18 @@ export function StructureFloorMap() {
   const visibleFloors = filter === 'all' ? floors : floors.filter((item) => displayedKind(item, floors) === filter)
   const selectedUnit = floor?.units.find((unit) => unit.key === selectedUnitKey) ?? null
   const allVisibleOpen = visibleFloors.length > 0 && visibleFloors.every((item) => openFloors.has(item.number))
+  const floorNumber = floor?.number ?? null
+  const [previousFloorNumber, setPreviousFloorNumber] = useState(floorNumber)
 
-  useEffect(() => {
-    const number = floor?.number
+  if (previousFloorNumber !== floorNumber) {
+    setPreviousFloorNumber(floorNumber)
 
-    if (number == null) {
-      return
+    if (floorNumber != null && !openFloors.has(floorNumber)) {
+      const next = new Set(openFloors)
+      next.add(floorNumber)
+      setOpenFloors(next)
     }
-
-    setOpenFloors((current) => {
-      if (current.has(number)) {
-        return current
-      }
-
-      const next = new Set(current)
-      next.add(number)
-
-      return next
-    })
-  }, [floor?.number])
+  }
 
   function toggleFloor(number: number) {
     const willOpen = !openFloors.has(number)

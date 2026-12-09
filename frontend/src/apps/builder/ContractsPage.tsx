@@ -67,8 +67,35 @@ export function ContractsPage() {
   }
 
   useEffect(() => {
-    if (!permissionsLoading && canManageContracts) {
-      void load()
+    if (permissionsLoading || !canManageContracts) {
+      return
+    }
+
+    let cancelled = false
+
+    void Promise.all([builderApi.listContractTemplates(), builderApi.listContractVariables()])
+      .then(([nextTemplates, nextVariables]) => {
+        if (cancelled) {
+          return
+        }
+
+        setError(null)
+        setTemplates(nextTemplates)
+        setVariables(nextVariables)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar os modelos de contrato.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
     }
   }, [canManageContracts, permissionsLoading])
 

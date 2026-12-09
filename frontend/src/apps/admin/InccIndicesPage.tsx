@@ -48,7 +48,32 @@ export function InccIndicesPage() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void adminApi
+      .listInccIndices()
+      .then((items) => {
+        if (cancelled) {
+          return
+        }
+
+        setIndices(items)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Faça login como admin para gerenciar o INCC-M.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function handleCreate(event: FormEvent) {
@@ -243,10 +268,12 @@ function InccIndexRow({
   onSave: (id: number, value: number) => Promise<void>
 }) {
   const [value, setValue] = useState(index.value)
+  const [previousValue, setPreviousValue] = useState(index.value)
 
-  useEffect(() => {
+  if (previousValue !== index.value) {
+    setPreviousValue(index.value)
     setValue(index.value)
-  }, [index.value])
+  }
 
   return (
     <TableRow>

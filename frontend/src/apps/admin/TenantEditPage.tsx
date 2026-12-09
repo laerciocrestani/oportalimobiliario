@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -18,30 +18,51 @@ export function TenantEditPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
-  const loadTenant = useCallback(async () => {
+  const [previousTenantId, setPreviousTenantId] = useState(tenantId)
+
+  if (previousTenantId !== tenantId) {
+    setPreviousTenantId(tenantId)
+    setLoading(true)
+    setError(null)
+  }
+
+  useEffect(() => {
     if (!tenantId) {
       return
     }
 
-    try {
-      setLoading(true)
-      setError(null)
-      const data = await adminApi.getTenant(Number(tenantId))
-      setTenant(data)
-      setName(data.name)
-      setSlug(data.slug)
-      setActive(data.active)
-    } catch {
-      setError('Construtora não encontrada.')
-      setTenant(null)
-    } finally {
-      setLoading(false)
+    let cancelled = false
+
+    void adminApi
+      .getTenant(Number(tenantId))
+      .then((data) => {
+        if (cancelled) {
+          return
+        }
+
+        setTenant(data)
+        setName(data.name)
+        setSlug(data.slug)
+        setActive(data.active)
+      })
+      .catch(() => {
+        if (cancelled) {
+          return
+        }
+
+        setError('Construtora não encontrada.')
+        setTenant(null)
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
     }
   }, [tenantId])
-
-  useEffect(() => {
-    void loadTenant()
-  }, [loadTenant])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

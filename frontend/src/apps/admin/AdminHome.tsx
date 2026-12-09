@@ -23,7 +23,27 @@ export function AdminHome() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void adminApi
+      .listTenants()
+      .then((page) => {
+        if (cancelled) {
+          return
+        }
+
+        setTenants(page.data)
+        setError(null)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Faça login como admin para gerenciar tenants.')
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   async function handleCreate(e: React.FormEvent) {

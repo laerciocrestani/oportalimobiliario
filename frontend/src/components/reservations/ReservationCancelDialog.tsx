@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,16 +28,17 @@ export function ReservationCancelDialog({
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [previousOpen, setPreviousOpen] = useState(open)
 
-  useEffect(() => {
-    if (!open) {
-      return
+  if (previousOpen !== open) {
+    setPreviousOpen(open)
+
+    if (open) {
+      setReason('')
+      setError(null)
+      setSubmitting(false)
     }
-
-    setReason('')
-    setError(null)
-    setSubmitting(false)
-  }, [open])
+  }
 
   function handleClose(nextOpen: boolean) {
     if (!nextOpen) {

@@ -92,20 +92,46 @@ export function ReservationChatPanel({
   const [submitting, setSubmitting] = useState(false)
 
   const api = profile === 'builder' ? builderApi : brokerApi
+  const chatKey = active && reservationId !== null ? `${profile}:${reservationId}` : null
+  const [previousChatKey, setPreviousChatKey] = useState<string | null | undefined>(undefined)
+
+  if (previousChatKey !== chatKey) {
+    setPreviousChatKey(chatKey)
+
+    if (chatKey !== null) {
+      setLoading(true)
+      setError(null)
+    }
+  }
 
   useEffect(() => {
     if (!active || reservationId === null) {
       return
     }
 
-    setLoading(true)
-    setError(null)
+    let cancelled = false
 
     void api
       .listReservationMessages(reservationId)
-      .then(setMessages)
-      .catch(() => setError('Não foi possível carregar a conversa.'))
-      .finally(() => setLoading(false))
+      .then((next) => {
+        if (!cancelled) {
+          setMessages(next)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar a conversa.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [api, active, reservationId])
 
   async function handleSubmit() {

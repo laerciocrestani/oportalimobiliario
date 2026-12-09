@@ -16,23 +16,23 @@ Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-cons
 | T1 | [OPO-10](https://linear.app/oportalimobiliario/issue/OPO-10) | Done |
 | T2 | [OPO-11](https://linear.app/oportalimobiliario/issue/OPO-11) | Done |
 | T3 | [OPO-12](https://linear.app/oportalimobiliario/issue/OPO-12) | Done |
-| T4 | [OPO-13](https://linear.app/oportalimobiliario/issue/OPO-13) | Todo |
-| T5 | [OPO-18](https://linear.app/oportalimobiliario/issue/OPO-18) | Todo |
-| T6 | [OPO-14](https://linear.app/oportalimobiliario/issue/OPO-14) | Todo |
-| T7 | [OPO-16](https://linear.app/oportalimobiliario/issue/OPO-16) | Todo |
-| T8 | [OPO-15](https://linear.app/oportalimobiliario/issue/OPO-15) | Todo |
-| T9 | [OPO-17](https://linear.app/oportalimobiliario/issue/OPO-17) | Todo |
-| T10 | [OPO-19](https://linear.app/oportalimobiliario/issue/OPO-19) | Todo |
-| T11 | [OPO-20](https://linear.app/oportalimobiliario/issue/OPO-20) | Todo |
-| T12 | [OPO-21](https://linear.app/oportalimobiliario/issue/OPO-21) | Todo |
-| T13 | [OPO-22](https://linear.app/oportalimobiliario/issue/OPO-22) | Todo |
-| T14 | [OPO-23](https://linear.app/oportalimobiliario/issue/OPO-23) | Todo |
-| T15 | [OPO-24](https://linear.app/oportalimobiliario/issue/OPO-24) | Todo |
+| T4 | [OPO-13](https://linear.app/oportalimobiliario/issue/OPO-13) | Done |
+| T5 | [OPO-18](https://linear.app/oportalimobiliario/issue/OPO-18) | Done |
+| T6 | [OPO-14](https://linear.app/oportalimobiliario/issue/OPO-14) | Done |
+| T7 | [OPO-16](https://linear.app/oportalimobiliario/issue/OPO-16) | Done |
+| T8 | [OPO-15](https://linear.app/oportalimobiliario/issue/OPO-15) | Done |
+| T9 | [OPO-17](https://linear.app/oportalimobiliario/issue/OPO-17) | Done |
+| T10 | [OPO-19](https://linear.app/oportalimobiliario/issue/OPO-19) | Done |
+| T11 | [OPO-20](https://linear.app/oportalimobiliario/issue/OPO-20) | Done |
+| T12 | [OPO-21](https://linear.app/oportalimobiliario/issue/OPO-21) | Done |
+| T13 | [OPO-22](https://linear.app/oportalimobiliario/issue/OPO-22) | Done |
+| T14 | [OPO-23](https://linear.app/oportalimobiliario/issue/OPO-23) | Done |
+| T15 | [OPO-24](https://linear.app/oportalimobiliario/issue/OPO-24) | Done |
 | T16 | [OPO-25](https://linear.app/oportalimobiliario/issue/OPO-25) | Done |
 
 Ordem: backend antes do frontend que consome a API. 1 commit atômico por task. Comandos sempre via Docker. Sem `migrate:fresh`.
 
-O próximo chat executa a partir de T4. Não implementar além da task da vez.
+T1–T16 estão no main, no merge da PR #42 (`ec54fd5d`).
 
 ## Execution Plan
 
@@ -151,14 +151,14 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Happy path de POST, GET, PATCH e DELETE no tenant
-- [ ] 401 sem token, 403 sem permissão, 403 de outro tenant
-- [ ] 422 de valor negativo e de CPF inválido
-- [ ] Rascunho incompleto grava. Lista não traz patrimônio. Detalhe traz
-- [ ] `q` acha por bairro e cidade
-- [ ] OpenAPI ganha os paths desse CRUD
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationTest`
-- [ ] Test count: 8 testes novos passam, nenhum teste antigo removido
+- [x] Happy path de POST, GET, PATCH e DELETE no tenant
+- [x] 401 sem token, 403 sem permissão, 403 de outro tenant
+- [x] 422 de valor negativo e de CPF inválido
+- [x] Rascunho incompleto grava. Lista não traz patrimônio. Detalhe traz
+- [x] `q` acha por bairro e cidade
+- [x] OpenAPI ganha os paths desse CRUD
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationTest`
+- [x] Test count: 8 testes novos passam, nenhum teste antigo removido
 
 **Tests**: feature
 **Gate**: quick
@@ -176,13 +176,13 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Publicar com endereço completo e uma foto grava `published` e `published_at`
-- [ ] Publicar sem um dos dois responde 422 e mantém rascunho
-- [ ] Despublicar com a ficha completa volta para rascunho
-- [ ] `php artisan route:list` não mostra dação em `public`, `broker` ou `admin`
-- [ ] OpenAPI ganha as duas rotas
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationPublish`
-- [ ] Test count: 4 testes novos passam, nenhum teste antigo removido
+- [x] Publicar com endereço completo e uma foto grava `published` e `published_at`
+- [x] Publicar sem um dos dois responde 422 e mantém rascunho
+- [x] Despublicar com a ficha completa volta para rascunho
+- [x] `php artisan route:list` não mostra dação em `public`, `broker` ou `admin`
+- [x] OpenAPI ganha as duas rotas
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationPublish`
+- [x] Test count: 4 testes novos passam, nenhum teste antigo removido
 
 **Tests**: feature
 **Gate**: quick
@@ -200,13 +200,13 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Upload feliz, 422 para PDF, 403 de outro tenant
-- [ ] `PATCH .../media/order` define a capa
-- [ ] Delete da última foto despublica
-- [ ] Delete da ficha remove o arquivo do disco
-- [ ] OpenAPI ganha as rotas de mídia
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationMedia`
-- [ ] Test count: 5 testes novos passam, nenhum teste antigo removido
+- [x] Upload feliz, 422 para PDF, 403 de outro tenant
+- [x] `PATCH .../media/order` define a capa
+- [x] Delete da última foto despublica
+- [x] Delete da ficha remove o arquivo do disco
+- [x] OpenAPI ganha as rotas de mídia
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationMedia`
+- [x] Test count: 5 testes novos passam, nenhum teste antigo removido
 
 **Tests**: feature
 **Gate**: quick
@@ -224,11 +224,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Glossário mapeia dação → `dation` e a permissão `dations.manage`
-- [ ] `PERMISSIONS.md` descreve o que a permissão libera
-- [ ] `FRONTEND.md` lista `/dations`, `/dations/new` e `/dations/:id`
-- [ ] `TRACEABILITY.md` cita os REQ-DAC e os arquivos criados em T1–T6
-- [ ] Gate: revisão dos quatro arquivos. Sem comando de teste
+- [x] Glossário mapeia dação → `dation` e a permissão `dations.manage`
+- [x] `PERMISSIONS.md` descreve o que a permissão libera
+- [x] `FRONTEND.md` lista `/dations`, `/dations/new` e `/dations/:id`
+- [x] `TRACEABILITY.md` cita os REQ-DAC e os arquivos criados em T1–T6
+- [x] Gate: revisão dos quatro arquivos. Sem comando de teste
 
 **Tests**: none
 **Gate**: none
@@ -246,11 +246,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Há list, get, create, update, publish, unpublish, delete, upload, reorder e delete de mídia
-- [ ] O tipo da lista não inclui CPF nem texto de ônus
-- [ ] O tipo do detalhe inclui patrimônio e `amenity_ids`
-- [ ] Gate: `docker compose exec frontend pnpm exec tsc --noEmit`
-- [ ] Test count: sem teste novo. O `tsc` não introduz erro
+- [x] Há list, get, create, update, publish, unpublish, delete, upload, reorder e delete de mídia
+- [x] O tipo da lista não inclui CPF nem texto de ônus
+- [x] O tipo do detalhe inclui patrimônio e `amenity_ids`
+- [x] Gate: `docker compose exec frontend pnpm exec tsc --noEmit`
+- [x] Test count: sem teste novo. O `tsc` não introduz erro
 
 **Tests**: none
 **Gate**: build
@@ -268,11 +268,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Sem a permissão, o item não renderiza
-- [ ] Com a permissão, o item aponta para `/dations`
-- [ ] As três rotas existem e as páginas podem ser placeholder até T10 e T11
-- [ ] Gate: `docker compose exec frontend pnpm test -- BuilderDashboardShell`
-- [ ] Test count: 1 teste novo passa, nenhum teste antigo removido
+- [x] Sem a permissão, o item não renderiza
+- [x] Com a permissão, o item aponta para `/dations`
+- [x] As três rotas existem e as páginas podem ser placeholder até T10 e T11
+- [x] Gate: `docker compose exec frontend pnpm test -- BuilderDashboardShell`
+- [x] Test count: 1 teste novo passa, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick
@@ -290,11 +290,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] A busca chama a API com `q`
-- [ ] Excluir confirmado chama delete e tira a linha
-- [ ] Cancelar a confirmação não chama delete
-- [ ] Gate: `docker compose exec frontend pnpm test -- DationsPage`
-- [ ] Test count: 3 testes novos passam, nenhum teste antigo removido
+- [x] A busca chama a API com `q`
+- [x] Excluir confirmado chama delete e tira a linha
+- [x] Cancelar a confirmação não chama delete
+- [x] Gate: `docker compose exec frontend pnpm test -- DationsPage`
+- [x] Test count: 3 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick
@@ -312,12 +312,12 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Novo e edição renderizam as quatro abas e dá para abrir Fotos sem passar pela Geral
-- [ ] CEP preenche logradouro, bairro, cidade e UF e o campo continua editável
-- [ ] Salvar incompleto no novo faz POST e navega para a ficha criada
-- [ ] Salvar na edição faz PATCH
-- [ ] Gate: `docker compose exec frontend pnpm test -- DationFormPage`
-- [ ] Test count: 4 testes novos passam, nenhum teste antigo removido
+- [x] Novo e edição renderizam as quatro abas e dá para abrir Fotos sem passar pela Geral
+- [x] CEP preenche logradouro, bairro, cidade e UF e o campo continua editável
+- [x] Salvar incompleto no novo faz POST e navega para a ficha criada
+- [x] Salvar na edição faz PATCH
+- [x] Gate: `docker compose exec frontend pnpm test -- DationFormPage`
+- [x] Test count: 4 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick
@@ -335,11 +335,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Terreno mostra área, topografia e murado. Casa e apartamento mostram os campos do desenho
-- [ ] Os adicionais visíveis são os devolvidos por `listAmenities`, sem filtro por tipo
-- [ ] Trocar de apartamento para terreno não envia área privativa, andar nem condomínio
-- [ ] Gate: `docker compose exec frontend pnpm test -- DationFeaturesTab`
-- [ ] Test count: 3 testes novos passam, nenhum teste antigo removido
+- [x] Terreno mostra área, topografia e murado. Casa e apartamento mostram os campos do desenho
+- [x] Os adicionais visíveis são os devolvidos por `listAmenities`, sem filtro por tipo
+- [x] Trocar de apartamento para terreno não envia área privativa, andar nem condomínio
+- [x] Gate: `docker compose exec frontend pnpm test -- DationFeaturesTab`
+- [x] Test count: 3 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick
@@ -357,10 +357,10 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Salvar envia `description` vazia ou preenchida
-- [ ] Não existe ação de gerar texto
-- [ ] Gate: `docker compose exec frontend pnpm test -- DationDescriptionTab`
-- [ ] Test count: 2 testes novos passam, nenhum teste antigo removido
+- [x] Salvar envia `description` vazia ou preenchida
+- [x] Não existe ação de gerar texto
+- [x] Gate: `docker compose exec frontend pnpm test -- DationDescriptionTab`
+- [x] Test count: 2 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick
@@ -378,11 +378,11 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Sem id, a aba não chama upload
-- [ ] Com id, upload e reorder chamam a API. A primeira da ordem aparece como capa
-- [ ] Remover uma foto chama delete
-- [ ] Gate: `docker compose exec frontend pnpm test -- DationPhotosTab`
-- [ ] Test count: 3 testes novos passam, nenhum teste antigo removido
+- [x] Sem id, a aba não chama upload
+- [x] Com id, upload e reorder chamam a API. A primeira da ordem aparece como capa
+- [x] Remover uma foto chama delete
+- [x] Gate: `docker compose exec frontend pnpm test -- DationPhotosTab`
+- [x] Test count: 3 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick
@@ -400,12 +400,12 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Sem foto ou sem endereço, Publicar não dispara a API e o motivo aparece
-- [ ] Com os dois, Publicar chama a API e o status passa a publicado
-- [ ] 422 do servidor aparece no formulário
-- [ ] Voltar para rascunho chama unpublish
-- [ ] Gate: `docker compose exec frontend pnpm test -- DationFormPage`
-- [ ] Test count: 3 testes novos passam, nenhum teste antigo removido
+- [x] Sem foto ou sem endereço, Publicar não dispara a API e o motivo aparece
+- [x] Com os dois, Publicar chama a API e o status passa a publicado
+- [x] 422 do servidor aparece no formulário
+- [x] Voltar para rascunho chama unpublish
+- [x] Gate: `docker compose exec frontend pnpm test -- DationFormPage`
+- [x] Test count: 3 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick

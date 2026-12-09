@@ -15,7 +15,7 @@ Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-cons
 |------|-------|--------|
 | T1 | [OPO-10](https://linear.app/oportalimobiliario/issue/OPO-10) | Done |
 | T2 | [OPO-11](https://linear.app/oportalimobiliario/issue/OPO-11) | Done |
-| T3 | [OPO-12](https://linear.app/oportalimobiliario/issue/OPO-12) | Todo |
+| T3 | [OPO-12](https://linear.app/oportalimobiliario/issue/OPO-12) | Done |
 | T4 | [OPO-13](https://linear.app/oportalimobiliario/issue/OPO-13) | Todo |
 | T5 | [OPO-18](https://linear.app/oportalimobiliario/issue/OPO-18) | Todo |
 | T6 | [OPO-14](https://linear.app/oportalimobiliario/issue/OPO-14) | Todo |
@@ -32,7 +32,7 @@ Linear: [OPO-9](https://linear.app/oportalimobiliario/issue/OPO-9/dacoes-da-cons
 
 Ordem: backend antes do frontend que consome a API. 1 commit atômico por task. Comandos sempre via Docker. Sem `migrate:fresh`.
 
-O próximo chat executa a partir de T3. Não implementar além da task da vez.
+O próximo chat executa a partir de T4. Não implementar além da task da vez.
 
 ## Execution Plan
 
@@ -127,13 +127,13 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 **Done when**:
 
-- [ ] Casa perde área privativa, andar e condomínio ao virar terreno. Endereço, descrição, valor e adicionais ficam
-- [ ] `publish` lança 422 sem endereço completo e sem mídia
-- [ ] `update` de ficha publicada sem foto ou sem endereço grava `published = false`
-- [ ] `unpublish` zera `published_at` mesmo com a ficha completa
-- [ ] CPF inválido falha. CPF mascarado grava 11 dígitos
-- [ ] Gate: `docker compose exec backend php artisan test --compact --filter=DationService`
-- [ ] Test count: 6 testes novos passam, nenhum teste antigo removido
+- [x] Casa perde área privativa, andar e condomínio ao virar terreno. Endereço, descrição, valor e adicionais ficam
+- [x] `publish` lança 422 sem endereço completo e sem mídia
+- [x] `update` de ficha publicada sem foto ou sem endereço grava `published = false`
+- [x] `unpublish` zera `published_at` mesmo com a ficha completa
+- [x] CPF inválido falha. CPF mascarado grava 11 dígitos
+- [x] Gate: `docker compose exec backend php artisan test --compact --filter=DationService`
+- [x] Test count: 6 testes novos passam, nenhum teste antigo removido
 
 **Tests**: unit
 **Gate**: quick

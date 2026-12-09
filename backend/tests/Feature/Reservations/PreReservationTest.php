@@ -8,12 +8,14 @@
  * @see REQ-RES-009
  */
 use App\Enums\ReservationStatus;
+use App\Enums\ReservationTimelineEventType;
 use App\Enums\UnitStatus;
 use App\Enums\UserActivityAction;
 use App\Models\BrokerClient;
 use App\Models\Building;
 use App\Models\BuildingAccess;
 use App\Models\Reservation;
+use App\Models\ReservationTimelineEvent;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\UnitAccess;
@@ -406,8 +408,8 @@ it('soft-expires stalled pre-reservations with a client', function () {
     expect($count)->toBe(1);
     expect($reservation->fresh()->status)->toBe(ReservationStatus::Cancelled);
     expect($unit->fresh()->status)->toBe(UnitStatus::Available);
-    expect(\App\Models\ReservationTimelineEvent::query()
+    expect(ReservationTimelineEvent::query()
         ->where('reservation_id', $reservation->id)
-        ->where('type', \App\Enums\ReservationTimelineEventType::Expired)
+        ->where('type', ReservationTimelineEventType::Expired)
         ->exists())->toBeTrue();
 });

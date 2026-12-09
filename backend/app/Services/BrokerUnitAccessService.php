@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\BuildingAccess;
-use App\Models\BrokerTenant;
 use App\Models\Unit;
 use App\Models\UnitAccess;
 use App\Models\User;

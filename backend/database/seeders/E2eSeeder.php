@@ -10,7 +10,6 @@ use App\Models\InccIndex;
 use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\User;
-use App\Support\BuilderPermissions;
 use Illuminate\Database\Seeder;
 
 /**

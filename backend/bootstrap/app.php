@@ -1,9 +1,20 @@
 <?php
 
+use App\Tenancy\Middleware\EnsureAdmin;
+use App\Tenancy\Middleware\EnsureBroker;
+use App\Tenancy\Middleware\EnsureBrokerHasActiveAccess;
+use App\Tenancy\Middleware\EnsureBuilder;
+use App\Tenancy\Middleware\EnsureNoTenantContext;
+use App\Tenancy\Middleware\EnsureTenantContext;
+use App\Tenancy\Middleware\ForgetTenantContext;
+use App\Tenancy\Middleware\SetPermissionsTeamId;
+use App\Tenancy\Middleware\SetTenantFromUser;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,24 +25,24 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->priority([
-            \Illuminate\Auth\Middleware\Authenticate::class,
-            \App\Tenancy\Middleware\SetTenantFromUser::class,
-            \App\Tenancy\Middleware\SetPermissionsTeamId::class,
-            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            Authenticate::class,
+            SetTenantFromUser::class,
+            SetPermissionsTeamId::class,
+            SubstituteBindings::class,
         ]);
 
         $middleware->alias([
-            'tenant.from.user' => \App\Tenancy\Middleware\SetTenantFromUser::class,
-            'permissions.team' => \App\Tenancy\Middleware\SetPermissionsTeamId::class,
-            'tenant.ensure' => \App\Tenancy\Middleware\EnsureTenantContext::class,
-            'tenant.ensure.none' => \App\Tenancy\Middleware\EnsureNoTenantContext::class,
-            'broker' => \App\Tenancy\Middleware\EnsureBroker::class,
-            'broker.active' => \App\Tenancy\Middleware\EnsureBrokerHasActiveAccess::class,
-            'builder' => \App\Tenancy\Middleware\EnsureBuilder::class,
-            'admin' => \App\Tenancy\Middleware\EnsureAdmin::class,
+            'tenant.from.user' => SetTenantFromUser::class,
+            'permissions.team' => SetPermissionsTeamId::class,
+            'tenant.ensure' => EnsureTenantContext::class,
+            'tenant.ensure.none' => EnsureNoTenantContext::class,
+            'broker' => EnsureBroker::class,
+            'broker.active' => EnsureBrokerHasActiveAccess::class,
+            'builder' => EnsureBuilder::class,
+            'admin' => EnsureAdmin::class,
         ]);
 
-        $middleware->append(\App\Tenancy\Middleware\ForgetTenantContext::class);
+        $middleware->append(ForgetTenantContext::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

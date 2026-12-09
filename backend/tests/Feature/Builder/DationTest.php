@@ -40,9 +40,11 @@ it('creates, shows, updates and deletes a dation in the tenant', function () {
 
     $this->getJson('/api/builder/dations')
         ->assertOk()
-        ->assertJsonPath('0.id', $id)
-        ->assertJsonPath('0.status', 'draft')
-        ->assertJsonPath('0.label', 'Casa no bairro Santo Antão em Bento Gonçalves');
+        ->assertJsonPath('per_page', 15)
+        ->assertJsonPath('current_page', 1)
+        ->assertJsonPath('data.0.id', $id)
+        ->assertJsonPath('data.0.status', 'draft')
+        ->assertJsonPath('data.0.label', 'Casa no bairro Santo Antão em Bento Gonçalves');
 
     $this->getJson("/api/builder/dations/{$id}")
         ->assertOk()
@@ -118,7 +120,8 @@ it('rejects a dation from another tenant', function () {
 
     $this->getJson('/api/builder/dations')
         ->assertOk()
-        ->assertJsonCount(0);
+        ->assertJsonCount(0, 'data')
+        ->assertJsonPath('total', 0);
 
     expect(Dation::query()->withoutGlobalScope('tenant')->find($dation->id)?->city)->toBe('Porto Alegre');
 });
@@ -181,8 +184,8 @@ it('stores an incomplete draft and hides patrimony on the list', function () {
 
     $listed = $this->getJson('/api/builder/dations')
         ->assertOk()
-        ->assertJsonPath('0.id', $id)
-        ->json('0');
+        ->assertJsonPath('data.0.id', $id)
+        ->json('data.0');
 
     expect($listed)->not->toHaveKeys([
         'previous_owner_cpf',
@@ -221,16 +224,76 @@ it('filters the list by neighborhood and city', function () {
 
     $this->getJson('/api/builder/dations?q='.urlencode('Santo Antão'))
         ->assertOk()
-        ->assertJsonCount(1)
-        ->assertJsonPath('0.id', $bento->id);
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $bento->id);
 
     $this->getJson('/api/builder/dations?q='.urlencode('Porto Alegre'))
         ->assertOk()
-        ->assertJsonCount(1)
-        ->assertJsonPath('0.id', $porto->id);
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $porto->id);
 
     $this->getJson('/api/builder/dations?q='.urlencode('Bento'))
         ->assertOk()
-        ->assertJsonCount(1)
-        ->assertJsonPath('0.id', $bento->id);
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $bento->id);
+});
+
+it('paginates the tenant list and keeps the address filter', function () {
+    $alpha = Tenant::factory()->create();
+    $beta = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($alpha)->create();
+    $oldest = Dation::factory()->for($alpha)->create([
+        'city' => 'Antiga',
+        'updated_at' => now()->subDays(2),
+    ]);
+    Dation::factory()->for($alpha)->count(14)->create([
+        'city' => 'Meio',
+        'updated_at' => now()->subDay(),
+    ]);
+    $newest = Dation::factory()->for($alpha)->create([
+        'city' => 'Recente',
+        'updated_at' => now(),
+    ]);
+    $foreign = Dation::factory()->for($beta)->create([
+        'city' => 'Outro tenant',
+        'updated_at' => now()->addDay(),
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->getJson('/api/builder/dations')
+        ->assertOk()
+        ->assertJsonPath('current_page', 1)
+        ->assertJsonPath('per_page', 15)
+        ->assertJsonPath('last_page', 2)
+        ->assertJsonPath('total', 16)
+        ->assertJsonCount(15, 'data')
+        ->assertJsonPath('data.0.id', $newest->id);
+
+    $this->getJson('/api/builder/dations?page=2')
+        ->assertOk()
+        ->assertJsonPath('current_page', 2)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $oldest->id);
+
+    $page = $this->getJson('/api/builder/dations?per_page=100')
+        ->assertOk()
+        ->assertJsonPath('per_page', 100)
+        ->assertJsonPath('total', 16)
+        ->assertJsonCount(16, 'data')
+        ->json('data');
+
+    expect(collect($page)->pluck('id'))->not->toContain($foreign->id);
+
+    $this->getJson('/api/builder/dations?'.http_build_query([
+        'q' => 'Antiga',
+        'per_page' => 5,
+    ]))->assertOk()
+        ->assertJsonPath('per_page', 5)
+        ->assertJsonPath('total', 1)
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $oldest->id);
+
+    $this->getJson('/api/builder/dations?per_page=0')->assertUnprocessable();
+    $this->getJson('/api/builder/dations?per_page=101')->assertUnprocessable();
 });

@@ -8,11 +8,13 @@ use App\Models\DationMedia;
 use App\Services\DationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 /**
  * @see REQ-DAC-018
@@ -33,22 +35,37 @@ class DationMediaController extends Controller
             'file' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120'],
         ]);
 
+        /** @var UploadedFile $file */
         $file = $validated['file'];
-        $extension = $file->getClientOriginalExtension() ?: $file->extension();
-        $path = sprintf('dations/%s/%s.%s', $dation->id, Str::uuid(), $extension);
-        $sortOrder = $dation->media()->exists()
-            ? ((int) $dation->media()->max('sort_order')) + 1
-            : 0;
+        $mime = (string) $file->getMimeType();
+        $path = sprintf(
+            'dations/%s/%s.%s',
+            $dation->id,
+            Str::uuid(),
+            $this->extensionFromMime($mime),
+        );
 
         Storage::disk('local')->put($path, $file->get());
 
-        $media = $dation->media()->create([
-            'path' => $path,
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => (string) $file->getMimeType(),
-            'size_bytes' => (int) $file->getSize(),
-            'sort_order' => $sortOrder,
-        ]);
+        try {
+            $media = DB::transaction(function () use ($dation, $file, $path, $mime): DationMedia {
+                Dation::query()->withoutGlobalScope('tenant')->whereKey($dation->id)->lockForUpdate()->first();
+
+                $max = $dation->media()->max('sort_order');
+
+                return $dation->media()->create([
+                    'path' => $path,
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $mime,
+                    'size_bytes' => (int) $file->getSize(),
+                    'sort_order' => $max === null ? 0 : ((int) $max) + 1,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+
+            throw $exception;
+        }
 
         return response()->json($this->payload($media), 201);
     }
@@ -85,16 +102,17 @@ class DationMediaController extends Controller
         $this->ensureMediaBelongsToDation($dation, $media);
         $this->authorize('delete', $dation);
 
+        $path = $media->path;
+
         DB::transaction(function () use ($dation, $media): void {
-            $path = $media->path;
             $media->delete();
 
             if ($dation->published && ! $dation->media()->exists()) {
                 $this->dations->unpublish($dation);
             }
-
-            Storage::disk('local')->delete($path);
         });
+
+        Storage::disk('local')->delete($path);
 
         return response()->json(null, 204);
     }
@@ -107,6 +125,18 @@ class DationMediaController extends Controller
         return Storage::disk('local')->response($media->path, $media->original_name, [
             'Content-Type' => $media->mime_type,
         ]);
+    }
+
+    private function extensionFromMime(string $mime): string
+    {
+        return match ($mime) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            default => throw ValidationException::withMessages([
+                'file' => 'Envie uma imagem JPEG, PNG ou WebP.',
+            ]),
+        };
     }
 
     private function ensureMediaBelongsToDation(Dation $dation, DationMedia $media): void

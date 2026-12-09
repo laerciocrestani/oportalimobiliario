@@ -214,12 +214,28 @@ function blank(value: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-export function generalPayload(fields: DationGeneralFields): DationWrite {
-  const price = fields.price_brl.trim().replace(',', '.')
+export function parseBrlPrice(value: string): number | null {
+  const trimmed = value.trim()
 
+  if (trimmed === '') {
+    return null
+  }
+
+  const normalized = trimmed.includes(',')
+    ? trimmed.replaceAll('.', '').replace(',', '.')
+    : /^\d{1,3}(\.\d{3})+$/.test(trimmed)
+      ? trimmed.replaceAll('.', '')
+      : trimmed
+
+  const parsed = Number(normalized)
+
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+export function generalPayload(fields: DationGeneralFields): DationWrite {
   return {
     kind: fields.kind || null,
-    price_brl: price === '' ? null : price,
+    price_brl: parseBrlPrice(fields.price_brl),
     zip: fields.zip || null,
     street: blank(fields.street),
     number: blank(fields.number),

@@ -1,85 +1,368 @@
 ---
-import PublicFooter from '@/components/PublicFooter.astro'
-import PublicHeader from '@/components/PublicHeader.astro'
-import PublicLayout from '@/layouts/PublicLayout.astro'
-import { PublicApiError, getBuildingBySlug } from '@/lib/api'
-import { formatAmenityNames, formatListedPrice, formatLocation, formatUnitSpecSummary } from '@/lib/format'
-import { buildingFormLabel, isSaleUnit } from '@/lib/modelo'
-import { buildBuildingSeo, siteBaseUrl } from '@/lib/seo'
+import ModeloDetail from '@/components/modelo/ModeloDetail.astro'
+import ModeloFooter from '@/components/modelo/ModeloFooter.astro'
+import ModeloHeader from '@/components/modelo/ModeloHeader.astro'
+import ModeloLayout from '@/layouts/ModeloLayout.astro'
+import {
+  PublicApiError,
+  browserApiUrl,
+  getBuildingBySlug,
+  listBuildingMedia,
+  listBuildings,
+  type PublicBuildingDetail,
+  type PublicBuildingListItem,
+  type PublicBuildingMedia,
+} from '@/lib/api'
+import {
+  activeAmenityNames,
+  browserMediaUrl,
+  buildingFormLabel,
+  categoryLabel,
+  descriptionParagraphs,
+  formatBuildingAddress,
+  formatPhone,
+  landingBrief,
+  landingCharacteristics,
+  landingGalleries,
+  landingHeroUrl,
+  lowestPrice,
+  normalizeUnit,
+  phoneHref,
+  saleUnits,
+} from '@/lib/modelo'
+import {
+  EXEMPLO_SLUG,
+  exemploAddress,
+  exemploAreas,
+  exemploExtras,
+  exemploFacts,
+  exemploFolder,
+  exemploGalleries,
+  exemploHighlights,
+  exemploListItem,
+  exemploParagraphs,
+  exemploPrice,
+} from '@/lib/modelo-exemplo'
+import { modeloBuildingSeo, modeloMessageSeo } from '@/lib/modelo-seo'
+import { withModeloTheme, type ModeloTheme } from '@/lib/modelo-theme'
 
-const { slug } = Astro.params
+const slug = Astro.params.slug
+let detail: PublicBuildingDetail | null = null
+let listItem: PublicBuildingListItem | null = null
+let catalog: PublicBuildingListItem[] = []
+let media: PublicBuildingMedia[] | null = null
+let notFound = !slug
+let loadError = false
 
-if (!slug) {
-  return Astro.redirect('/')
-}
+if (slug) {
+  const [detailResult, listResult, mediaResult] = await Promise.allSettled([
+    getBuildingBySlug(slug),
+    listBuildings(),
+    listBuildingMedia(slug),
+  ])
 
-let building
-let seo
-
-try {
-  building = await getBuildingBySlug(slug)
-  seo = buildBuildingSeo(building, siteBaseUrl(Astro.url))
-} catch (error) {
-  if (error instanceof PublicApiError && error.status === 404) {
-    return new Response(null, { status: 404, statusText: 'Not Found' })
+  if (detailResult.status === 'fulfilled') {
+    detail = detailResult.value
+  } else if (detailResult.reason instanceof PublicApiError && detailResult.reason.status === 404) {
+    notFound = true
+  } else {
+    loadError = true
   }
-  throw error
+
+  if (listResult.status === 'fulfilled') {
+    catalog = listResult.value
+    listItem = detail ? catalog.find((item) => item.slug === detail?.slug) ?? null : null
+  }
+
+  if (mediaResult.status === 'fulfilled') {
+    media = mediaResult.value
+  }
 }
 
-const saleUnits = (building.units ?? []).filter(isSaleUnit)
-const formLabel = buildingFormLabel(building.form)
+const listHref = listBackHref(Astro.request)
+const companyHref = companyBackHref(Astro.request)
+const backHref = companyHref ?? listHref
+const backLabel = companyHref ? 'Empreendimentos' : 'Lançamentos'
+
+if (notFound) {
+  Astro.response.status = 404
+}
+
+const isExample = slug === EXEMPLO_SLUG
+
+if (isExample && !detail) {
+  notFound = false
+  loadError = false
+  Astro.response.status = 200
+  const builder = catalog.find((item) => item.builder?.name)?.builder ?? null
+  const seeded = exemploListItem(builder)
+  detail = {
+    ...seeded,
+    category: 'mixed',
+    street: 'Rua das Acácias',
+    number: '480',
+    neighborhood: 'Jurerê',
+    description: exemploParagraphs().join('\n\n'),
+  }
+  listItem = seeded
+}
+
+if (loadError) {
+  Astro.response.status = 503
+}
+
+const units = isExample
+  ? []
+  : saleUnits((detail?.units ?? []).map((unit, index) => normalizeUnit(unit, index, detail?.form)))
+const paragraphs = isExample ? exemploParagraphs() : descriptionParagraphs(detail?.description)
+const brief = isExample
+  ? { facts: exemploFacts, extras: exemploExtras }
+  : landingBrief(units, detail ?? undefined)
+const highlights = isExample ? exemploHighlights : []
+const areas = isExample ? exemploAreas : landingCharacteristics(activeAmenityNames(detail?.amenities), units)
+const folderHref = isExample ? exemploFolder : null
+const coverPath = detail?.cover_image?.url ?? listItem?.cover_image?.url ?? null
+const coverUrl = coverPath ? browserMediaUrl(coverPath) : null
+const gallery =
+  media !== null
+    ? media.flatMap((item) =>
+        item.mime_type.startsWith('image/') && item.url
+          ? [{ url: browserMediaUrl(item.url), caption: item.original_name, category: item.category ?? null, name: item.original_name }]
+          : [],
+      )
+    : []
+const galleries = isExample ? exemploGalleries : landingGalleries(gallery)
+const heroUrl = isExample
+  ? exemploGalleries[0]?.shots[0]?.url ?? null
+  : landingHeroUrl(gallery, coverUrl)
+const address = isExample ? exemploAddress() : detail ? formatBuildingAddress(detail) : null
+const kind = isExample ? 'Uso misto' : buildingFormLabel(detail?.form) ?? categoryLabel(detail?.category)
+const builder = detail?.builder ?? listItem?.builder ?? null
+const builderPhone = formatPhone(builder?.phone)
+const builderPhoneHref = builder?.phone ? phoneHref(builder.phone) : null
+const builderEmail = builder?.email?.trim() || null
+const theme: ModeloTheme = 'luxo'
+const homePath = withModeloTheme('/')
+const cardQuery = ''
+const price = isExample ? exemploPrice : lowestPrice(units)
+const similar = catalog
+  .filter((item) => item.slug !== detail?.slug)
+  .sort((left, right) => Number(right.city === detail?.city) - Number(left.city === detail?.city))
+  .slice(0, 3)
+
+const seo = detail
+  ? modeloBuildingSeo(detail, Astro.url)
+  : modeloMessageSeo(
+      Astro.url,
+      notFound ? 'Lançamento não encontrado' : 'Não foi possível carregar os lançamentos.',
+      notFound
+        ? 'Este endereço não corresponde a um empreendimento publicado.'
+        : 'Não foi possível carregar os lançamentos.',
+    )
+
+if (detail && (heroUrl ?? coverUrl)) {
+  seo.ogImage = heroUrl ?? coverUrl
+}
+
+function listBackHref(request: Request): string {
+  const referer = request.headers.get('referer')
+
+  if (!referer) {
+    return '/#lancamentos'
+  }
+
+  try {
+    const url = new URL(referer)
+
+    if (url.pathname === '/') {
+      return `/${url.search}#lancamentos`
+    }
+  } catch {
+    return '/#lancamentos'
+  }
+
+  return '/#lancamentos'
+}
+
+function companyBackHref(request: Request): string | null {
+  const referer = request.headers.get('referer')
+
+  if (!referer) {
+    return null
+  }
+
+  try {
+    const match = new URL(referer).pathname.match(/^\/construtoras\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/)
+
+    return match ? `/construtoras/${match[1]}` : null
+  } catch {
+    return null
+  }
+}
 ---
 
-<PublicLayout seo={seo}>
-  <PublicHeader slot="header" />
-  <article class="building-detail">
-    <a href="/#lancamentos" class="building-detail__back">← Voltar aos lançamentos</a>
+<ModeloLayout seo={seo} theme={detail ? theme : undefined}>
+  <ModeloHeader slot="header" homeHref={homePath} lancamentosHref={withModeloTheme(listHref)} restoreList />
+  {
+    notFound ? (
+      <section class="modelo-message modelo-wrap">
+        <h1>Lançamento não encontrado.</h1>
+        <p>Este endereço não corresponde a um empreendimento publicado.</p>
+        <a class="modelo-button" href="/">Lançamentos</a>
+      </section>
+    ) : loadError || !detail ? (
+      <section class="modelo-message modelo-wrap">
+        <h1>Não foi possível carregar os lançamentos.</h1>
+        <button type="button" class="modelo-button" data-retry>
+          Tentar de novo
+        </button>
+      </section>
+    ) : (
+      <>
+        <ModeloDetail
+          name={detail.name}
+          slug={detail.slug}
+          kind={kind}
+          address={address}
+          builderName={builder?.name ?? null}
+          builderPhone={builderPhone}
+          builderPhoneHref={builderPhoneHref}
+          builderEmail={builderEmail}
+          backHref={withModeloTheme(backHref)}
+          backLabel={backLabel}
+          restoreBack={!companyHref}
+          heroUrl={heroUrl}
+          paragraphs={paragraphs}
+          facts={brief.facts}
+          extras={brief.extras}
+          highlights={highlights}
+          areas={areas}
+          folderHref={folderHref}
+          galleries={galleries}
+          price={price}
+          similar={similar}
+          cardQuery={cardQuery}
+        />
 
-    <header class="building-detail__header">
-      <h1>{building.name}</h1>
-      {formLabel && <p class="building-detail__location">{formLabel}</p>}
-      {
-        building.city && (
-          <p class="building-detail__location">{formatLocation(building.city, building.state)}</p>
-        )
-      }
-      {
-        building.delivery_label && (
-          <p class="building-detail__location">{building.delivery_label}</p>
-        )
-      }
-    </header>
+        {
+          galleries.some((gallery) => gallery.shots.length > 0) && (
+            <dialog class="modelo-lightbox" data-lightbox aria-label={`Fotos de ${detail.name}`}>
+              <div class="modelo-lightbox__head">
+                <p data-lightbox-caption>{detail.name}</p>
+                <button type="button" class="modelo-button modelo-button--quiet" data-close>Fechar</button>
+              </div>
+              <div class="modelo-lightbox__stage">
+                <button type="button" class="modelo-lightbox__nav" data-lightbox-prev aria-label="Imagem anterior">
+                  ‹
+                </button>
+                <img alt="" data-lightbox-image />
+                <button type="button" class="modelo-lightbox__nav" data-lightbox-next aria-label="Próxima imagem">
+                  ›
+                </button>
+              </div>
+              <div class="modelo-lightbox__thumbs" data-lightbox-thumbs role="list" aria-label="Miniaturas da galeria"></div>
+            </dialog>
+          )
+        }
 
-    {
-      building.description && (
-        <p class="building-detail__description">{building.description}</p>
-      )
-    }
+        {
+          builder?.name && (
+            <dialog
+              class="modelo-panel modelo-panel--center modelo-contact"
+              data-contact
+              data-login-url={browserApiUrl('/auth/login')}
+              data-register-url={browserApiUrl(`/public/buildings/${encodeURIComponent(detail.slug)}/broker-account`)}
+              data-request-url={browserApiUrl(`/broker/buildings/${encodeURIComponent(detail.slug)}/access-requests`)}
+              data-me-url={browserApiUrl('/auth/me')}
+              data-handoff-url={browserApiUrl('/auth/handoff')}
+              aria-labelledby="contato-titulo"
+            >
+              <div class="modelo-panel__head">
+                <h2 id="contato-titulo">Solicitar acesso para comercializar esse empreendimento</h2>
+                <button type="button" class="modelo-button modelo-button--quiet" data-close>Fechar</button>
+              </div>
+              <dl>
+                <dt>Construtora</dt>
+                <dd>{builder?.name}</dd>
+                {
+                  builderPhone && builderPhoneHref && (
+                    <>
+                      <dt>Telefone</dt>
+                      <dd><a href={builderPhoneHref}>{builderPhone}</a></dd>
+                    </>
+                  )
+                }
+                {
+                  builderEmail && (
+                    <>
+                      <dt>E-mail</dt>
+                      <dd><a href={`mailto:${builderEmail}`}>{builderEmail}</a></dd>
+                    </>
+                  )
+                }
+              </dl>
+              <p class="modelo-contact__lead">Entre com sua conta de corretor ou crie uma para pedir este empreendimento.</p>
+              <div data-access-session hidden>
+                <p data-access-who></p>
+                <button type="button" class="modelo-button" data-access-send>Enviar pedido</button>
+              </div>
+              <div data-access-auth>
+                <div class="modelo-choice" role="group" aria-label="Como continuar">
+                  <button type="button" data-access-mode="login" aria-pressed="true">Entrar</button>
+                  <button type="button" data-access-mode="register" aria-pressed="false">Criar conta</button>
+                </div>
+                <form class="modelo-contact__form" data-access-login>
+                  <label class="modelo-field">
+                    <span>E-mail</span>
+                    <input name="email" type="email" required autocomplete="username" />
+                  </label>
+                  <label class="modelo-field">
+                    <span>Senha</span>
+                    <input name="password" type="password" required autocomplete="current-password" />
+                  </label>
+                  <button type="submit" class="modelo-button">Entrar e pedir acesso</button>
+                </form>
+                <form class="modelo-contact__form" data-access-register hidden>
+                  <label class="modelo-field">
+                    <span>Nome</span>
+                    <input name="name" type="text" required maxlength="120" autocomplete="name" />
+                  </label>
+                  <label class="modelo-field">
+                    <span>Telefone</span>
+                    <input name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" placeholder="(11) 90000-0000" />
+                  </label>
+                  <label class="modelo-field">
+                    <span>E-mail</span>
+                    <input name="email" type="email" required maxlength="255" autocomplete="email" />
+                  </label>
+                  <label class="modelo-field">
+                    <span>Senha</span>
+                    <input name="password" type="password" required minlength="8" autocomplete="new-password" />
+                  </label>
+                  <label class="modelo-field">
+                    <span>Confirmar senha</span>
+                    <input name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" />
+                  </label>
+                  <button type="submit" class="modelo-button">Criar conta e pedir acesso</button>
+                </form>
+              </div>
+              <p class="modelo-contact__error" data-access-error role="alert" tabindex="-1" hidden></p>
+              <p class="modelo-contact__success" data-access-success role="status" tabindex="-1" hidden></p>
+              <a class="modelo-button" data-access-dashboard href="http://corretor.localhost:5173/" hidden>Abrir minha área</a>
+            </dialog>
+          )
+        }
+        <iframe hidden src="http://corretor.localhost:5173/session-bridge" title="Sessão do corretor" data-session-bridge onload="this.dataset.loaded='true'"></iframe>
+      </>
+    )
+  }
+  <ModeloFooter slot="footer" />
+</ModeloLayout>
 
-    {
-      saleUnits.length > 0 && (
-        <section class="building-detail__units">
-          <h2>Unidades disponíveis</h2>
-          <ul class="building-detail__unit-list">
-            {saleUnits.map((unit) => {
-              const spec = formatUnitSpecSummary(unit)
-              const amenities = formatAmenityNames(unit.amenities)
+<script>
+  import { initModeloDetail } from '@/scripts/modelo-detail'
+  import { initModeloThemes } from '@/scripts/modelo-themes'
 
-              return (
-                <li class="building-detail__unit-card">
-                  <div class="building-detail__unit-head">
-                    <span>{unit.code}</span>
-                    <span>{formatListedPrice(unit.price)}</span>
-                  </div>
-                  {spec ? <p class="building-detail__unit-meta">{spec}</p> : null}
-                  {amenities ? <p class="building-detail__unit-meta">{amenities}</p> : null}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )
-    }
-  </article>
-  <PublicFooter slot="footer" />
-</PublicLayout>
+  initModeloDetail()
+  initModeloThemes()
+</script>

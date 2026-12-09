@@ -1,8 +1,9 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ImpersonatePage } from '@/apps/auth/ImpersonatePage'
 import { LoginPage } from '@/apps/auth/LoginPage'
 import { LegacyPathNotice } from '@/apps/auth/LegacyPathNotice'
-import { PortalGuidePage } from '@/apps/auth/PortalGuidePage'
+import { isAuthenticatedProfile, PORTAL_URLS, resolveProfile } from '@/lib/profile'
 import { AdminHome } from '@/apps/admin/AdminHome'
 import { AmenitiesPage } from '@/apps/admin/AmenitiesPage'
 import { InccIndicesPage } from '@/apps/admin/InccIndicesPage'
@@ -36,7 +37,6 @@ import { PendingApprovalPage } from '@/apps/broker/PendingApprovalPage'
 import { RestrictedAccessPage } from '@/apps/broker/RestrictedAccessPage'
 import { BrokerAccessGuard } from '@/apps/broker/components/BrokerAccessGuard'
 import { ProfileGuard } from '@/components/auth/ProfileGuard'
-import { isAuthenticatedProfile, resolveProfile } from '@/lib/profile'
 
 const profile = resolveProfile(window.location.hostname)
 
@@ -376,6 +376,14 @@ function AuthenticatedPortal() {
   )
 }
 
+function PublicPortalRedirect() {
+  useEffect(() => {
+    window.location.replace(PORTAL_URLS.public)
+  }, [])
+
+  return null
+}
+
 function UnknownHostPortal() {
   return (
     <BrowserRouter>
@@ -384,7 +392,7 @@ function UnknownHostPortal() {
         <Route path="/corretor" element={<LegacyPathNotice profile="broker" />} />
         <Route path="/admin" element={<LegacyPathNotice profile="admin" />} />
         <Route path="/publico" element={<LegacyPathNotice profile="public" />} />
-        <Route path="*" element={<PortalGuidePage />} />
+        <Route path="*" element={<PublicPortalRedirect />} />
       </Routes>
     </BrowserRouter>
   )

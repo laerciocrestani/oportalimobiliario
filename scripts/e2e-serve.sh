@@ -36,8 +36,8 @@ export FILESYSTEM_DISK=local
 export BCRYPT_ROUNDS=4
 export ZAPSIGN_TOKEN=
 export WHATSAPP_ACCESS_TOKEN=
-export CORS_ALLOWED_ORIGINS="http://construtora.localhost:${VITE_PORT},http://corretor.localhost:${VITE_PORT},http://admin.localhost:${VITE_PORT},http://www.localhost:${ASTRO_PORT}"
-export SANCTUM_STATEFUL_DOMAINS="construtora.localhost,corretor.localhost,admin.localhost,www.localhost,api.localhost"
+export CORS_ALLOWED_ORIGINS="http://construtora.localhost:${VITE_PORT},http://corretor.localhost:${VITE_PORT},http://admin.localhost:${VITE_PORT},http://localhost:${ASTRO_PORT}"
+export SANCTUM_STATEFUL_DOMAINS="construtora.localhost,corretor.localhost,admin.localhost,localhost,api.localhost"
 
 cleanup() {
   local pid
@@ -99,7 +99,7 @@ PIDS+=("$!")
 (
   cd "$ROOT/sites"
   PUBLIC_API_BASE_URL="http://127.0.0.1:${API_PORT}/api" \
-    PUBLIC_SITE_URL="http://www.localhost:${ASTRO_PORT}" \
+    PUBLIC_SITE_URL="http://localhost:${ASTRO_PORT}" \
     ASTRO_ADAPTER=node \
     pnpm exec astro dev --host 127.0.0.1 --port "$ASTRO_PORT"
 ) &

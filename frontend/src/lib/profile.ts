@@ -15,7 +15,7 @@ const DEV_PORTAL_URLS: Record<PortalProfile, string> = {
   builder: 'http://construtora.localhost:5173',
   broker: 'http://corretor.localhost:5173',
   admin: 'http://admin.localhost:5173',
-  public: 'http://www.localhost:4321',
+  public: 'http://localhost:4321',
 }
 
 const PROD_PORTAL_URLS: Record<PortalProfile, string> = {

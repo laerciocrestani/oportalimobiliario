@@ -1180,7 +1180,7 @@ paths:
   /api/builder/buildings/{building}/house:
     get:
       summary: Read the single house sheet
-      description: Only a building with form house. The body is the land sheet and the house sheet of the one unit. The internal block is not part of the response. An empty draft returns unit null. A tower, a second unit or an extra block responds 422.
+      description: Only a building with form house. The response is the land sheet and the house sheet of the one unit. The internal block is not part of the response. An empty draft returns unit null. A tower, a second unit or an extra block responds 422.
       security:
         - bearerAuth: []
       parameters:

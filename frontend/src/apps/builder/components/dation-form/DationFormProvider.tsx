@@ -123,6 +123,7 @@ type DationFormState = {
   cepHint: string | null
   error: string | null
   media: DationMedia[]
+  description: string
 }
 
 type DationFormActions = {
@@ -134,6 +135,7 @@ type DationFormActions = {
   uploadMedia: (file: File) => void
   moveMedia: (index: number, direction: -1 | 1) => void
   removeMedia: (mediaId: number) => void
+  setDescription: (description: string) => void
   save: (event: FormEvent) => void
 }
 
@@ -292,6 +294,7 @@ export function DationFormProvider({
   const [cepHint, setCepHint] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [media, setMedia] = useState<DationMedia[]>([])
+  const [description, setDescription] = useState('')
 
   useEffect(() => {
     if (!dationId) {
@@ -309,6 +312,7 @@ export function DationFormProvider({
           setFields(fieldsFromDation(dation))
           setFeatures(featuresFromDation(dation))
           setMedia(dation.media ?? [])
+          setDescription(dation.description ?? '')
         }
       })
       .catch(() => {
@@ -430,6 +434,7 @@ export function DationFormProvider({
     const payload = {
       ...generalPayload(fields),
       ...featurePayload(fields.kind, features),
+      description: blank(description),
     }
 
     try {
@@ -458,6 +463,7 @@ export function DationFormProvider({
       cepHint,
       error,
       media,
+      description,
     },
     actions: {
       selectTab: setTab,
@@ -476,6 +482,7 @@ export function DationFormProvider({
       removeMedia: (mediaId) => {
         void removeMedia(mediaId)
       },
+      setDescription,
       save: (event) => {
         void save(event)
       },

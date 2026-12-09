@@ -71,8 +71,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 
-export { useStructureEditor } from '@/apps/builder/components/structure-editor-context'
-
 type ProviderProps = {
   state: StructureEditorState
   actions: StructureEditorActions
@@ -80,7 +78,7 @@ type ProviderProps = {
   children: ReactNode
 }
 
-function StructureEditorProvider({ state, actions, meta, children }: ProviderProps) {
+export function StructureEditorProvider({ state, actions, meta, children }: ProviderProps) {
   return <StructureEditorContext value={{ state, actions, meta }}>{children}</StructureEditorContext>
 }
 
@@ -92,7 +90,7 @@ function clampCount(value: number, min: number, max: number): number {
   return Math.min(max, value)
 }
 
-function StructureEditorSkeleton({
+export function StructureEditorSkeleton({
   open: openProp,
   onOpenChange,
   showTrigger = true,
@@ -189,7 +187,7 @@ function StructureEditorSkeleton({
   )
 }
 
-function StructureEditorTowerTabs() {
+export function StructureEditorTowerTabs() {
   const { state, actions } = useStructureEditor()
 
   if (state.towers.length === 0) {
@@ -214,7 +212,7 @@ function StructureEditorTowerTabs() {
   )
 }
 
-function StructureEditorMirrorPanel() {
+export function StructureEditorMirrorPanel() {
   const { state, actions, meta } = useStructureEditor()
   const tower = meta.selectedTower
 
@@ -294,6 +292,7 @@ function StructureEditorMirrorPanel() {
 
 function RemoveUnitButton({ unitKey }: { unitKey: string }) {
   const { actions, meta } = useStructureEditor()
+  const [confirming, setConfirming] = useState(false)
   const floor = meta.selectedFloor
   const tower = meta.selectedTower
 
@@ -304,7 +303,6 @@ function RemoveUnitButton({ unitKey }: { unitKey: string }) {
   const blocked = floor.kind !== 'hall' && floor.units.length <= 1
   const noun = 'unidade'
   const unit = floor.units.find((item) => item.key === unitKey)
-  const [confirming, setConfirming] = useState(false)
 
   return (
     <>
@@ -459,7 +457,7 @@ function LivingUnitDetails({ unit, showRemove = true }: { unit: StackUnit; showR
   )
 }
 
-function StructureEditorUnitEditor() {
+export function StructureEditorUnitEditor() {
   const floor = useStructureEditor().meta.selectedFloor
 
   if (!floor || floor.kind === 'hall') {
@@ -475,7 +473,7 @@ function StructureEditorUnitEditor() {
   )
 }
 
-function StructureEditorGaragePanel() {
+export function StructureEditorGaragePanel() {
   return <StructureEditorUnitEditor />
 }
 
@@ -731,7 +729,7 @@ function spotOwnerLabel(owner: SpotOwner): string {
   return `${floorLabel(owner.floorNumber)}, unidade ${owner.unitCode}`
 }
 
-function GarageStockPicker() {
+export function GarageStockPicker() {
   const { actions, meta } = useStructureEditor()
   const floor = meta.selectedFloor
   const tower = meta.selectedTower
@@ -1269,7 +1267,7 @@ function LivingUnitFields({ unit }: { unit: StackUnit }) {
   )
 }
 
-function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
+export function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
   const { actions, meta } = useStructureEditor()
   const floor = meta.selectedFloor
 
@@ -1311,7 +1309,7 @@ function StructureEditorSelectedUnit({ unit }: { unit: StackUnit | null }) {
   )
 }
 
-function StructureEditorFloorWorkspace({
+export function StructureEditorFloorWorkspace({
   diagram = true,
   showUnitTable = true,
 }: {
@@ -1637,14 +1635,3 @@ function StructureEditorFloorWorkspace({
   )
 }
 
-export const StructureEditor = {
-  Provider: StructureEditorProvider,
-  Skeleton: StructureEditorSkeleton,
-  TowerTabs: StructureEditorTowerTabs,
-  FloorWorkspace: StructureEditorFloorWorkspace,
-  GarageStock: GarageStockPicker,
-  SelectedUnit: StructureEditorSelectedUnit,
-  MirrorPanel: StructureEditorMirrorPanel,
-  UnitEditor: StructureEditorUnitEditor,
-  GaragePanel: StructureEditorGaragePanel,
-}

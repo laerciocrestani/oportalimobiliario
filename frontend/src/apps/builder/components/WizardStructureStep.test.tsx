@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { FormEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/api', async (importOriginal) => {
@@ -14,7 +13,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
     },
   }
 })
-import { emptyIdentityForm } from '@/apps/builder/components/BuildingWizardIdentityStep'
+import { emptyIdentityForm } from '@/apps/builder/lib/building-identity-form'
 import { WizardStructureStep } from '@/apps/builder/components/WizardStructureStep'
 import {
   BuildingWizardContext,
@@ -24,8 +23,8 @@ import {
 import { buildSkeleton, DEFAULT_MIRROR, DEFAULT_SKELETON } from '@/apps/builder/lib/floor-stack'
 import { emptyBuildingDefaults } from '@/apps/builder/lib/unit-spec'
 
-function wizardActions(overrides: Partial<WizardActions> = {}): WizardActions {
-  return {
+function wizardActions(overrides: Partial<WizardActions> = {}) {
+  const actions = {
     setForm: vi.fn(),
     setSkeleton: vi.fn(),
     generateSkeleton: vi.fn(),
@@ -46,9 +45,10 @@ function wizardActions(overrides: Partial<WizardActions> = {}): WizardActions {
     lookupCep: vi.fn(async () => {}),
     generateDescription: vi.fn(async () => {}),
     persistStep: vi.fn(async () => {}),
-    submit: vi.fn(async (_event: FormEvent) => {}),
-    ...overrides,
+    submit: vi.fn(async () => {}),
   }
+
+  return Object.assign(actions, overrides)
 }
 
 function renderStep(

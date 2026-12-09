@@ -152,6 +152,8 @@ Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permiss
     Route::put('/buildings/{building}/lots', [SubdivisionStructureController::class, 'update']);
     Route::get('/buildings/{building}/house', [HouseStructureController::class, 'show']);
     Route::put('/buildings/{building}/house', [HouseStructureController::class, 'update']);
+    Route::get('/buildings/{building}/townhouses', [HouseAndLotStructureController::class, 'showTownhouses']);
+    Route::put('/buildings/{building}/townhouses', [HouseAndLotStructureController::class, 'updateTownhouses']);
     Route::get('/buildings/{building}/houses', [HouseAndLotStructureController::class, 'show']);
     Route::put('/buildings/{building}/houses', [HouseAndLotStructureController::class, 'update']);
     Route::put('/buildings/{building}/unit-grid', [BuildingUnitGridController::class, 'update']);

@@ -238,7 +238,9 @@ class BuildingController extends Controller
         $data = $this->applyDeactivated($data);
 
         if ($data['published'] === true) {
-            $this->assertHouseHasUnit(null, $this->resolvedForm(null, $data));
+            $form = $this->resolvedForm(null, $data);
+            $this->assertHouseHasUnit(null, $form);
+            $this->assertRowHasTwoUnits(null, $form);
         }
 
         $building = Building::query()->create($data);
@@ -336,7 +338,9 @@ class BuildingController extends Controller
         $data = $this->applyDeactivated($data, $building);
 
         if (array_key_exists('published', $data) && $data['published'] === true) {
-            $this->assertHouseHasUnit($building, $this->resolvedForm($building, $data));
+            $form = $this->resolvedForm($building, $data);
+            $this->assertHouseHasUnit($building, $form);
+            $this->assertRowHasTwoUnits($building, $form);
             $data['wizard_completed_at'] = now();
             $data['wizard_step'] = $data['wizard_step'] ?? 4;
         }
@@ -412,6 +416,26 @@ class BuildingController extends Controller
 
         throw ValidationException::withMessages([
             'published' => 'A casa só publica com a unidade gravada.',
+        ]);
+    }
+
+    /**
+     * Sobrados and Geminados publish only with two units already stored.
+     *
+     * @see REQ-TIPO-006
+     */
+    private function assertRowHasTwoUnits(?Building $building, BuildingForm $form): void
+    {
+        if (! $form->usesHouseRow()) {
+            return;
+        }
+
+        if ($building !== null && $building->units()->count() >= 2) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'published' => 'Sobrados e geminados só publicam com pelo menos duas unidades.',
         ]);
     }
 

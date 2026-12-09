@@ -477,12 +477,14 @@ OpenAPI do CRUD, de publicar/despublicar e da galeria: `docs/api/openapi.yaml`.
 | REQ-TIPO-002 | `house_and_lot` vira `semi_detached`; a categoria do lote deixa de ser gravada | `BuildingCommercialFormMigration.php`, `UnitHouse.php` | — | `BuildingCommercialFormMigrationTest.php` |
 | REQ-TIPO-003 | Casa grava uma unidade, com terreno e casa. A segunda unidade responde 422 | `HouseStructureService.php`, `HouseStructureController.php`, `BuildingController.php` | `HousePage.tsx`, `lib/api.ts`, `lib/house-sheet.ts` | `HouseStructureTest.php`, `HousePage.test.tsx` |
 | REQ-TIPO-004 | O contrato e a tela de Casa não listam quadras nem pavimentos | `HouseStructureService.php` | `HousePage.tsx` | `HouseStructureTest.php`, `HousePage.test.tsx` |
+| REQ-TIPO-005 | Sobrados e Geminados gravam a mesma fileira, sem categoria, e recusam coluna dupla | `HouseAndLotStructureService.php`, `HouseAndLotStructureController.php` | — | `HouseAndLotStructureTest.php` |
+| REQ-TIPO-006 | Salvar a fileira e publicar exige pelo menos duas unidades | `HouseAndLotStructureService.php`, `BuildingController.php` | — | `HouseAndLotStructureTest.php` |
 | REQ-TIPO-007 | A forma muda só sem torre, sem quadra e sem unidade | `BuildingFormGuard.php` | — | `BuildingFormTest.php` |
-| REQ-TIPO-009 | Loteamento segue aceitando coluna dupla; edifício segue exigindo torre | `SubdivisionStructureService.php`, `BuildingFormGuard.php` | — | `SubdivisionStructureTest.php`, `BuildingFormTest.php` |
+| REQ-TIPO-009 | Loteamento segue aceitando coluna dupla; edifício segue exigindo torre | `SubdivisionStructureService.php`, `BuildingFormGuard.php`, `HouseAndLotStructureService.php` | — | `SubdivisionStructureTest.php`, `HouseAndLotStructureTest.php`, `BuildingFormTest.php` |
 | REQ-TIPO-010 | Quadra dupla do valor antigo vira fileira, na ordem `sort_order`, `grid_column` | `BuildingCommercialFormMigration.php` | — | `BuildingCommercialFormMigrationTest.php` |
 | REQ-TIPO-011 | Um sobrado isolado entra como Casa. A tela grava uma casa e não oferece outra | — | `HousePage.tsx` | `HousePage.test.tsx` |
 
-OpenAPI da forma, da ficha da casa e de `GET/PUT /house`: `docs/api/openapi.yaml`. A tela da Casa (OPO-32) grava em `/house`. REQ-TIPO-005 e REQ-TIPO-006 ficam na OPO-33 e na OPO-34. O menu, o card, o corretor, o site e a cláusula do contrato ficam na OPO-35.
+OpenAPI da forma, da ficha da casa e de `GET/PUT /house`, `/townhouses` e `/houses`: `docs/api/openapi.yaml`. A tela da Casa (OPO-32) grava em `/house`. A tela de Sobrados e Geminados fica na OPO-34. O menu, o card, o corretor, o site e a cláusula do contrato ficam na OPO-35.
 
 ---
 

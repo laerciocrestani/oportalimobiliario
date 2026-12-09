@@ -84,6 +84,31 @@ it('publishes the lot with the land sheet and the house sheet', function () {
         ->assertJsonPath('units.0.price_base', '480000.00');
 });
 
+it('publishes the house sheet of a house and a townhouse on the public building', function () {
+    $tenant = Tenant::factory()->create();
+    $house = Building::factory()->for($tenant)->published()->create([
+        'form' => BuildingForm::House,
+        'name' => 'Casa do Lago',
+    ]);
+    $townhouse = Building::factory()->for($tenant)->published()->create([
+        'form' => BuildingForm::Townhouse,
+        'name' => 'Vila dos Sobrados',
+    ]);
+    sellableLot($house, $tenant);
+    sellableLot($townhouse, $tenant);
+
+    $this->getJson("/api/public/buildings/{$house->slug}")
+        ->assertOk()
+        ->assertJsonMissingPath('units.0.house.category')
+        ->assertJsonPath('units.0.house.bedrooms', 3);
+
+    $this->getJson("/api/public/buildings/{$townhouse->slug}")
+        ->assertOk()
+        ->assertJsonMissingPath('units.0.house.category')
+        ->assertJsonPath('units.0.house.parking_spaces', 2)
+        ->assertJsonPath('units.0.block.name', 'Quadra A');
+});
+
 it('keeps a vertical unit without a lot sheet', function () {
     $tenant = Tenant::factory()->create();
     $building = Building::factory()->for($tenant)->published()->create();

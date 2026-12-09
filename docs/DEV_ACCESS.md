@@ -82,3 +82,18 @@ docker compose exec frontend pnpm test
 ```
 
 Testes usam SQLite em memória — não dependem destes seeds.
+
+## E2E (Playwright) em container
+
+Roda o mesmo fluxo do job Playwright do CI (PHP 8.4 + Node 22 + pnpm 9.15.4 + Chromium), sem instalar nada no host e sem tocar nos containers de dev:
+
+```bash
+docker compose --profile e2e run --rm e2e
+```
+
+- O serviço `e2e` fica atrás do profile `e2e`, então `docker compose up` não o sobe. Não publica portas e usa rede própria (`opim_e2e_network`).
+- O código é montado somente leitura e copiado para o volume `opim_e2e_work`, que guarda `node_modules` e `vendor` do Linux. Os volumes `opim_e2e_*` ficam entre as execuções, então só a primeira roda o download completo.
+- Traces e screenshots de falha vão para `e2e/test-results/`. Use `E2E_OUT=/algum/caminho` para mudar o destino.
+- Para testar outro checkout sem escrever nele: `E2E_SRC=/caminho/do/repo docker compose --profile e2e run --rm e2e`.
+- Argumentos extras vão para o Playwright, por exemplo `... run --rm e2e tests/reservation.spec.ts`.
+- Depois de mudar o `@playwright/test` no `e2e/package.json`, atualize a tag em `docker/e2e/Dockerfile` e rode `docker compose --profile e2e build e2e`.

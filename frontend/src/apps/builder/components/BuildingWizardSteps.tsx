@@ -1,5 +1,5 @@
 import { ClipboardListIcon, FileTextIcon, ImageIcon, LayersIcon, type LucideIcon } from 'lucide-react'
-import { WIZARD_STEPS, type WizardStepId } from '@/apps/builder/lib/wizard-steps'
+import { WIZARD_STEPS, type WizardStepId, type WizardStepView } from '@/apps/builder/lib/wizard-steps'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -14,12 +14,18 @@ type BuildingWizardStepsProps = {
   current: number
   maxReachable?: number
   onSelect?: (step: number) => void
+  steps?: readonly WizardStepView[]
 }
 
-export function BuildingWizardSteps({ current, maxReachable = current, onSelect }: BuildingWizardStepsProps) {
+export function BuildingWizardSteps({
+  current,
+  maxReachable = current,
+  onSelect,
+  steps = WIZARD_STEPS,
+}: BuildingWizardStepsProps) {
   return (
     <ol className="flex w-full min-w-0 items-center gap-3">
-      {WIZARD_STEPS.map((step, index) => {
+      {steps.map((step, index) => {
         const isCurrent = step.id === current
         const isDone = step.id < current
         const reachable = step.id <= maxReachable
@@ -56,7 +62,7 @@ export function BuildingWizardSteps({ current, maxReachable = current, onSelect 
                 <span className="truncate text-xs text-muted-foreground">{step.description}</span>
               </span>
             </Button>
-            {index < WIZARD_STEPS.length - 1 ? <span className="h-px min-w-4 flex-1 bg-border" /> : null}
+            {index < steps.length - 1 ? <span className="h-px min-w-4 flex-1 bg-border" /> : null}
           </li>
         )
       })}

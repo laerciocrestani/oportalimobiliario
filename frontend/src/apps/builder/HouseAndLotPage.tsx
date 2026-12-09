@@ -11,18 +11,13 @@ import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizar
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { DeliveryFields } from '@/apps/builder/components/DeliveryFields'
 import { FormWizardChrome } from '@/apps/builder/components/FormWizardChrome'
+import { HouseSheetFields } from '@/apps/builder/components/HouseSheetFields'
 import { PlotBlockStack } from '@/apps/builder/components/PlotBlockStack'
 import { PlotFormReviewStep } from '@/apps/builder/components/PlotFormReviewStep'
 import { PlotLandFields } from '@/apps/builder/components/PlotLandFields'
 import { listingStatus, listingUpdate, type ListingStatus } from '@/apps/builder/lib/building-card'
 import { identityFromBuilding, identityUpdatePayload } from '@/apps/builder/lib/building-form'
-import {
-  CEILING_OPTIONS,
-  FLOORING_OPTIONS,
-  OPENING_OPTIONS,
-  SOLAR_OPTIONS,
-  SUN_PERIOD_OPTIONS,
-} from '@/apps/builder/lib/unit-spec'
+import { emptyHouseSheet, houseSheetFromApi, houseSheetPayload, type HouseSheetDraft } from '@/apps/builder/lib/house-sheet'
 import { resumeWizardUiStep, WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-steps'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -37,21 +32,6 @@ import {
   type HouseAndLotStructurePayload,
 } from '@/lib/api'
 
-type HouseDraft = {
-  builtAreaM2: string
-  bedrooms: string
-  suites: string
-  bathrooms: string
-  powderRooms: string
-  balconies: string
-  parkingSpaces: string
-  solar: string
-  sun: string
-  ceiling: string
-  opening: string
-  flooring: string
-}
-
 type LotDraft = {
   key: string
   id?: string
@@ -65,7 +45,7 @@ type LotDraft = {
   price: string
   status: string
   locked: boolean
-  house: HouseDraft
+  house: HouseSheetDraft
 }
 
 type BlockDraft = {
@@ -106,23 +86,6 @@ function nextKey(): string {
   return `house-lot-${draftKey}`
 }
 
-function blankHouse(): HouseDraft {
-  return {
-    builtAreaM2: '',
-    bedrooms: '',
-    suites: '',
-    bathrooms: '',
-    powderRooms: '',
-    balconies: '',
-    parkingSpaces: '1',
-    solar: '',
-    sun: '',
-    ceiling: '',
-    opening: '',
-    flooring: '',
-  }
-}
-
 function blankLot(code: string): LotDraft {
   return {
     key: nextKey(),
@@ -136,7 +99,7 @@ function blankLot(code: string): LotDraft {
     price: '',
     status: 'available',
     locked: false,
-    house: blankHouse(),
+    house: emptyHouseSheet(),
   }
 }
 
@@ -166,10 +129,6 @@ function followsBlockPattern(name: string, index: number): boolean {
   return trimmed === blockName(index, 'letters') || trimmed === blockName(index, 'numbers')
 }
 
-function text(value: string | number | null | undefined): string {
-  return value === null || value === undefined ? '' : String(value)
-}
-
 function fromApi(block: HouseAndLotBlock): BlockDraft {
   return {
     key: block.id,
@@ -189,20 +148,7 @@ function fromApi(block: HouseAndLotBlock): BlockDraft {
       price: lot.price ?? '',
       status: lot.status,
       locked: lot.locked,
-      house: {
-        builtAreaM2: text(lot.house?.built_area_m2),
-        bedrooms: text(lot.house?.bedrooms),
-        suites: text(lot.house?.suites),
-        bathrooms: text(lot.house?.bathrooms),
-        powderRooms: text(lot.house?.powder_rooms),
-        balconies: text(lot.house?.balconies),
-        parkingSpaces: text(lot.house?.parking_spaces || 1),
-        solar: lot.house?.solar_position ?? '',
-        sun: lot.house?.sun_period ?? '',
-        ceiling: lot.house?.ceiling_type ?? '',
-        opening: lot.house?.opening_type ?? '',
-        flooring: lot.house?.flooring_type ?? '',
-      },
+      house: houseSheetFromApi(lot.house),
     })),
   }
 }
@@ -217,16 +163,6 @@ function numberOrNull(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : Number.NaN
 }
 
-function intOrNull(value: string): number | null {
-  const trimmed = value.trim()
-  if (trimmed === '') {
-    return null
-  }
-
-  const parsed = Number(trimmed)
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : Number.NaN
-}
-
 function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiRequestError) {
     const first = Object.values(error.errors ?? {}).flat()[0]
@@ -234,44 +170,6 @@ function errorMessage(error: unknown, fallback: string): string {
   }
 
   return fallback
-}
-
-function Choice({
-  id,
-  label,
-  value,
-  options,
-  disabled,
-  allowEmpty,
-  onChange,
-}: {
-  id: string
-  label: string
-  value: string
-  options: ReadonlyArray<{ value: string; label: string }>
-  disabled?: boolean
-  allowEmpty?: boolean
-  onChange: (value: string) => void
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <select
-        id={id}
-        className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {allowEmpty ? <option value="">Não informado</option> : null}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </Field>
-  )
 }
 
 function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayload['blocks'] | string {
@@ -291,23 +189,13 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
       const leftSide = numberOrNull(lot.leftSideM)
       const rightSide = numberOrNull(lot.rightSideM)
       const price = numberOrNull(lot.price)
-      const built = numberOrNull(lot.house.builtAreaM2)
-      const bedrooms = intOrNull(lot.house.bedrooms)
-      const suites = intOrNull(lot.house.suites)
-      const bathrooms = intOrNull(lot.house.bathrooms)
-      const powderRooms = intOrNull(lot.house.powderRooms)
-      const balconies = intOrNull(lot.house.balconies)
-      const parking = Number(lot.house.parkingSpaces)
+      const house = houseSheetPayload(lot.house)
 
-      if (
-        [area, frontage, rear, leftSide, rightSide, price, built, bedrooms, suites, bathrooms, powderRooms, balconies].some((value) =>
-          Number.isNaN(value),
-        )
-      ) {
+      if ([area, frontage, rear, leftSide, rightSide, price].some((value) => Number.isNaN(value)) || (house.ok === false && house.reason === 'number')) {
         return `O lote ${lot.code} tem um número inválido.`
       }
 
-      if (parking !== 1 && parking !== 2) {
+      if (house.ok === false) {
         return `O lote ${lot.code} precisa de 1 ou 2 vagas.`
       }
 
@@ -322,20 +210,7 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
         corner: lot.corner,
         price,
         status: lot.status,
-        house: {
-          built_area_m2: built,
-          bedrooms,
-          suites,
-          bathrooms,
-          powder_rooms: powderRooms,
-          balconies,
-          parking_spaces: parking,
-          solar_position: lot.house.solar || null,
-          sun_period: lot.house.sun || null,
-          ceiling_type: lot.house.ceiling || null,
-          opening_type: lot.house.opening || null,
-          flooring_type: lot.house.flooring || null,
-        },
+        house: house.house,
       })
     }
 
@@ -582,7 +457,7 @@ export function HouseAndLotPage() {
     )
   }
 
-  function updateHouse(blockKey: string, lotKey: string, patch: Partial<HouseDraft>) {
+  function updateHouse(blockKey: string, lotKey: string, patch: Partial<HouseSheetDraft>) {
     setBlocks((current) =>
       current.map((block) =>
         block.key === blockKey
@@ -904,115 +779,11 @@ export function HouseAndLotPage() {
                                 ))}
                               </select>
                             </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-built`}>Área construída (m²)</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-built`}
-                                value={selectedHouse.lot.house.builtAreaM2}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { builtAreaM2: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-bedrooms`}>Quartos</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-bedrooms`}
-                                value={selectedHouse.lot.house.bedrooms}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { bedrooms: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-suites`}>Suítes</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-suites`}
-                                value={selectedHouse.lot.house.suites}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { suites: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-bathrooms`}>Banheiros</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-bathrooms`}
-                                value={selectedHouse.lot.house.bathrooms}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { bathrooms: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-powder`}>Lavabos</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-powder`}
-                                value={selectedHouse.lot.house.powderRooms}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { powderRooms: event.target.value })}
-                              />
-                            </Field>
-                            <Field>
-                              <FieldLabel htmlFor={`${selectedHouse.lot.key}-balconies`}>Sacadas</FieldLabel>
-                              <Input
-                                id={`${selectedHouse.lot.key}-balconies`}
-                                value={selectedHouse.lot.house.balconies}
-                                disabled={selectedHouse.lot.locked}
-                                onChange={(event) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { balconies: event.target.value })}
-                              />
-                            </Field>
-                            <Choice
-                              id={`${selectedHouse.lot.key}-parking`}
-                              label="Vagas"
-                              value={selectedHouse.lot.house.parkingSpaces}
+                            <HouseSheetFields
+                              idPrefix={selectedHouse.lot.key}
+                              house={selectedHouse.lot.house}
                               disabled={selectedHouse.lot.locked}
-                              options={[
-                                { value: '1', label: '1' },
-                                { value: '2', label: '2' },
-                              ]}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { parkingSpaces: value })}
-                            />
-                            <Choice
-                              id={`${selectedHouse.lot.key}-solar`}
-                              label="Posição solar"
-                              value={selectedHouse.lot.house.solar}
-                              options={SOLAR_OPTIONS}
-                              allowEmpty
-                              disabled={selectedHouse.lot.locked}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { solar: value })}
-                            />
-                            <Choice
-                              id={`${selectedHouse.lot.key}-sun`}
-                              label="Sol"
-                              value={selectedHouse.lot.house.sun}
-                              options={SUN_PERIOD_OPTIONS}
-                              allowEmpty
-                              disabled={selectedHouse.lot.locked}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { sun: value })}
-                            />
-                            <Choice
-                              id={`${selectedHouse.lot.key}-ceiling`}
-                              label="Forro"
-                              value={selectedHouse.lot.house.ceiling}
-                              options={CEILING_OPTIONS}
-                              allowEmpty
-                              disabled={selectedHouse.lot.locked}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { ceiling: value })}
-                            />
-                            <Choice
-                              id={`${selectedHouse.lot.key}-opening`}
-                              label="Abertura"
-                              value={selectedHouse.lot.house.opening}
-                              options={OPENING_OPTIONS}
-                              allowEmpty
-                              disabled={selectedHouse.lot.locked}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { opening: value })}
-                            />
-                            <Choice
-                              id={`${selectedHouse.lot.key}-flooring`}
-                              label="Piso"
-                              value={selectedHouse.lot.house.flooring}
-                              options={FLOORING_OPTIONS}
-                              allowEmpty
-                              disabled={selectedHouse.lot.locked}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { flooring: value })}
+                              onChange={(patch) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, patch)}
                             />
                             <div className="flex gap-2 sm:col-span-2">
                               <Button type="button" variant="outline" onClick={() => duplicateLot(selectedHouse.block.key, selectedHouse.lot.key)}>

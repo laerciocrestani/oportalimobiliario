@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { layersBottomToTop } from '@/apps/builder/lib/floor-layers'
 import { floorLabel, type StackFloor } from '@/apps/builder/lib/floor-stack'
 import type { FloorKind } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -17,10 +18,6 @@ type FloorPerspectiveProps = {
 }
 
 type StoryKind = 'glass' | 'lobby' | 'garage'
-
-export function layersBottomToTop<T extends { number: number }>(floors: T[]): T[] {
-  return [...floors].toSorted((left, right) => left.number - right.number)
-}
 
 function storyKind(kind: FloorKind, number: number): StoryKind {
   if (kind === 'garage') {
@@ -290,6 +287,23 @@ function FloorStory({
   )
 }
 
+function placeStories<T extends { height: number }>(stories: T[]) {
+  const placed: Array<T & { y: number; isTop: boolean }> = []
+  let cursor = SKEW + 6
+
+  for (let index = 0; index < stories.length; index += 1) {
+    const story = stories[index]
+    if (!story) {
+      continue
+    }
+
+    placed.push({ ...story, y: cursor, isTop: index === 0 })
+    cursor += story.height
+  }
+
+  return { placed, stackHeight: cursor + 8 }
+}
+
 export function FloorPerspective({ floors, selectedNumber = null, onSelect, className }: FloorPerspectiveProps) {
   const rawId = useId().replace(/:/g, '')
   const glassId = `floor-glass-${rawId}`
@@ -301,14 +315,7 @@ export function FloorPerspective({ floors, selectedNumber = null, onSelect, clas
     return { floor, kind, height: storyHeight(kind) }
   })
 
-  let cursor = SKEW + 6
-  const placed = stories.map((story, index) => {
-    const y = cursor
-    cursor += story.height
-
-    return { ...story, y, isTop: index === 0 }
-  })
-  const stackHeight = cursor + 8
+  const { placed, stackHeight } = placeStories(stories)
 
   return (
     <div className={cn('flex justify-center overflow-hidden rounded-md bg-muted px-3 py-4', className)}>

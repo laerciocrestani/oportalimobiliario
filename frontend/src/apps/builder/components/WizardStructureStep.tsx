@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Building2Icon, PlusIcon } from 'lucide-react'
-import { StructureEditor } from '@/apps/builder/components/StructureEditor'
+import { StructureEditorProvider, StructureEditorSkeleton } from '@/apps/builder/components/StructureEditor'
 import { StructureFloorMap } from '@/apps/builder/components/StructureFloorMap'
 import { useBuildingWizard } from '@/apps/builder/components/building-wizard-context'
 import type { InccQuote } from '@/apps/builder/lib/incc-price'
@@ -95,7 +95,7 @@ export function WizardStructureStep() {
   return (
     <>
       <h2 className="sr-only">Estrutura</h2>
-      <StructureEditor.Provider
+      <StructureEditorProvider
         state={{
           towers: state.stackTowers,
           selectedTowerIndex: state.selectedTowerIndex,
@@ -186,14 +186,14 @@ export function WizardStructureStep() {
                 </div>
               </EmptyContent>
             </Empty>
-            <StructureEditor.Skeleton
+            <StructureEditorSkeleton
               open={skeletonOpen}
               onOpenChange={setSkeletonOpen}
               showTrigger={false}
             />
           </>
         )}
-      </StructureEditor.Provider>
+      </StructureEditorProvider>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>

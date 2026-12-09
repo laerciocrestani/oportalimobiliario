@@ -1,4 +1,4 @@
-import { formatZip, zipDigits } from '@/apps/builder/components/BuildingWizardIdentityStep'
+import { formatZip, zipDigits } from '@/apps/builder/lib/building-identity-form'
 import { useDationForm } from '@/apps/builder/components/dation-form/DationFormProvider'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'

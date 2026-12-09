@@ -112,7 +112,9 @@ export function BrokerContractDataDialog({
   proposal,
   onSubmitted,
 }: BrokerContractDataDialogProps) {
-  const [form, setForm] = useState<ReservationContractDataInput>(EMPTY_FORM)
+  const [form, setForm] = useState<ReservationContractDataInput>(() =>
+    open ? formFromExisting(client, proposal) : EMPTY_FORM,
+  )
   const [tab, setTab] = useState('client')
   const [files, setFiles] = useState<ReservationFileItem[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -120,21 +122,26 @@ export function BrokerContractDataDialog({
   const [cepLoading, setCepLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const cepRequestRef = useRef<AbortController | null>(null)
+  const [previousOpen, setPreviousOpen] = useState(open)
+  const [previousClient, setPreviousClient] = useState(client)
+  const [previousProposal, setPreviousProposal] = useState(proposal)
+
+  if (previousOpen !== open || previousClient !== client || previousProposal !== proposal) {
+    setPreviousOpen(open)
+    setPreviousClient(client)
+    setPreviousProposal(proposal)
+
+    if (open) {
+      setForm(formFromExisting(client, proposal))
+      setTab('client')
+      setFiles([])
+      setError(null)
+      setCepError(null)
+      setCepLoading(false)
+    }
+  }
 
   const hasSpouse = form.marital_status === MARRIED_STATUS
-
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    setForm(formFromExisting(client, proposal))
-    setTab('client')
-    setFiles([])
-    setError(null)
-    setCepError(null)
-    setCepLoading(false)
-  }, [client, open, proposal])
 
   useEffect(() => {
     return () => {

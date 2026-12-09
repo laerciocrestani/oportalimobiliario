@@ -76,7 +76,32 @@ export function TeamPage() {
   }
 
   useEffect(() => {
-    void load()
+    let cancelled = false
+
+    void builderApi
+      .listTeam()
+      .then((next) => {
+        if (cancelled) {
+          return
+        }
+
+        setError(null)
+        setMembers(next)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Não foi possível carregar a equipe.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   function startEdit(member: TeamMember) {

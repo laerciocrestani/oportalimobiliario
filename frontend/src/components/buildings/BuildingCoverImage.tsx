@@ -20,11 +20,16 @@ export function BuildingCoverImage({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const previewUrlRef = useRef<string | null>(null)
+  const coverKey = `${buildingId}:${coverImage?.id ?? ''}`
+  const [previousCoverKey, setPreviousCoverKey] = useState(coverKey)
+
+  if (previousCoverKey !== coverKey) {
+    setPreviousCoverKey(coverKey)
+    setPreviewUrl(null)
+    setFailed(false)
+  }
 
   useEffect(() => {
-    setFailed(false)
-    setPreviewUrl(null)
-
     if (!coverImage) {
       return
     }

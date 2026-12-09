@@ -331,28 +331,36 @@ export function BuildingsPage() {
   const [statusFilter, setStatusFilter] = useState<ListingStatus>('published')
   const [appliedQuery, scheduleQuery] = useDeferredQuery()
 
-  useEffect(() => {
-    let cancelled = false
+  const [previousStatusFilter, setPreviousStatusFilter] = useState(statusFilter)
 
+  if (previousStatusFilter !== statusFilter) {
+    setPreviousStatusFilter(statusFilter)
     setBuildings([])
     setError(null)
     setLoading(true)
+  }
 
-    async function load() {
-      try {
-        const next = await builderApi.listBuildings(statusFilter)
-        if (!cancelled) setBuildings(next)
-      } catch {
+  useEffect(() => {
+    let cancelled = false
+
+    void builderApi
+      .listBuildings(statusFilter)
+      .then((next) => {
+        if (!cancelled) {
+          setBuildings(next)
+        }
+      })
+      .catch(() => {
         if (!cancelled) {
           setBuildings([])
           setError('Não foi possível carregar os empreendimentos.')
         }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-
-    void load()
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
 
     return () => {
       cancelled = true

@@ -6,30 +6,36 @@ import { exchangeImpersonationCode, saveToken } from '@/lib/api'
 export function ImpersonatePage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const [error, setError] = useState<string | null>(null)
+  const code = searchParams.get('code')
+  const [exchangeError, setExchangeError] = useState<string | null>(null)
+  const error = code ? exchangeError : 'Link de acesso inválido.'
 
   useEffect(() => {
-    const code = searchParams.get('code')
-
     if (!code) {
-      setError('Link de acesso inválido.')
       return
     }
 
-    const impersonationCode = code
+    let cancelled = false
 
-    async function exchange() {
-      try {
-        const result = await exchangeImpersonationCode(impersonationCode)
+    void exchangeImpersonationCode(code)
+      .then((result) => {
+        if (cancelled) {
+          return
+        }
+
         saveToken(result.token)
         navigate('/', { replace: true })
-      } catch {
-        setError('Não foi possível validar o acesso. O link pode ter expirado.')
-      }
-    }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setExchangeError('Não foi possível validar o acesso. O link pode ter expirado.')
+        }
+      })
 
-    void exchange()
-  }, [navigate, searchParams])
+    return () => {
+      cancelled = true
+    }
+  }, [code, navigate])
 
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6">

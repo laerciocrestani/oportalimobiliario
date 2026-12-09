@@ -683,6 +683,139 @@ paths:
           description: Missing dations.manage or another tenant
         '404':
           description: Dation not found
+  /api/builder/dations/{dation}/media:
+    post:
+      summary: Upload a dation photo
+      description: JPEG, PNG or WebP up to 5MB. No PDF and no internal/external category. The first photo is the cover (lowest sort_order). Builder only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Stored photo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DationMedia'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+        '422':
+          description: File is not a JPEG, PNG or WebP image
+  /api/builder/dations/{dation}/media/order:
+    patch:
+      summary: Reorder dation photos
+      description: ids run from the cover to the last photo. The cover is the lowest sort_order. Builder only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '200':
+          description: Photos in cover order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DationMedia'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '422':
+          description: The id list does not match the gallery
+  /api/builder/dations/{dation}/media/{media}:
+    delete:
+      summary: Delete a dation photo
+      description: Removes the file. Deleting the last photo of a published dation returns it to draft. Builder only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Photo not found on this dation
+  /api/builder/dations/{dation}/media/{media}/file:
+    get:
+      summary: Download a dation photo
+      description: Builder only. No public, broker or admin route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Image file
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Photo not found on this dation
   /api/builder/buildings/{building}:
     get:
       summary: Show building with towers, units and units_summary
@@ -4744,6 +4877,21 @@ components:
           type: array
           items:
             type: integer
+    DationMedia:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_name:
+          type: string
+        mime_type:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        size_bytes:
+          type: integer
+        sort_order:
+          type: integer
+          description: The cover is the lowest sort_order
     InccIndex:
       type: object
       properties:

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DationFormPage } from '@/apps/builder/DationFormPage'
 import type { Dation, DationMedia } from '@/lib/api'
@@ -52,13 +53,21 @@ const photo: DationMedia = {
   sort_order: 0,
 }
 
-const { getDation, createDation, updateDation, lookupCep, publishDation, unpublishDation } = vi.hoisted(() => ({
+const { getDation, createDation, updateDation, lookupCep, publishDation, unpublishDation, deleteDation } = vi.hoisted(() => ({
   getDation: vi.fn(),
   createDation: vi.fn(),
   updateDation: vi.fn(),
   lookupCep: vi.fn(),
   publishDation: vi.fn(),
   unpublishDation: vi.fn(),
+  deleteDation: vi.fn(),
+}))
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
 }))
 
 vi.mock('@/apps/builder/components/BuilderDashboardShell', () => ({
@@ -78,6 +87,7 @@ vi.mock('@/lib/api', () => ({
     lookupCep,
     publishDation,
     unpublishDation,
+    deleteDation,
   },
 }))
 
@@ -87,6 +97,7 @@ function renderForm(path: string) {
       <Routes>
         <Route path="/dations/new" element={<DationFormPage />} />
         <Route path="/dations/:id" element={<DationFormPage />} />
+        <Route path="/dations" element={<p>Lista de dações</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -100,6 +111,10 @@ describe('DationFormPage', () => {
     lookupCep.mockReset()
     publishDation.mockReset()
     unpublishDation.mockReset()
+    deleteDation.mockReset()
+    vi.mocked(toast.success).mockReset()
+    vi.mocked(toast.error).mockReset()
+    deleteDation.mockResolvedValue(undefined)
     getDation.mockResolvedValue(existing)
     createDation.mockResolvedValue({ ...existing, id: createdId })
     updateDation.mockResolvedValue(existing)
@@ -286,5 +301,51 @@ describe('DationFormPage', () => {
     expect(await screen.findByText('Rascunho')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Voltar para rascunho' })).not.toBeInTheDocument()
     expect(publishDation).not.toHaveBeenCalled()
+  })
+
+  it('hides delete on a new ficha', () => {
+    renderForm('/dations/new')
+
+    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument()
+  })
+
+  it('deletes an existing ficha after confirmation and returns to the list', async () => {
+    const user = userEvent.setup()
+    renderForm('/dations/dation-1')
+
+    await screen.findByDisplayValue('Rua Santo Antão')
+    await user.click(screen.getByRole('button', { name: 'Excluir' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar exclusão' }))
+
+    expect(await screen.findByText('Lista de dações')).toBeInTheDocument()
+    expect(deleteDation).toHaveBeenCalledWith('dation-1')
+    expect(toast.success).toHaveBeenCalledWith('Ficha excluída.')
+  })
+
+  it('stays on the ficha when delete fails', async () => {
+    const user = userEvent.setup()
+    deleteDation.mockRejectedValue(new Error('falhou'))
+    renderForm('/dations/dation-1')
+
+    await screen.findByDisplayValue('Rua Santo Antão')
+    await user.click(screen.getByRole('button', { name: 'Excluir' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar exclusão' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível excluir a ficha.')
+    expect(toast.error).toHaveBeenCalledWith('Não foi possível excluir a ficha.')
+    expect(screen.getByLabelText('Logradouro')).toBeInTheDocument()
+    expect(screen.queryByText('Lista de dações')).not.toBeInTheDocument()
+  })
+
+  it('does not delete when the confirmation is cancelled', async () => {
+    const user = userEvent.setup()
+    renderForm('/dations/dation-1')
+
+    await screen.findByDisplayValue('Rua Santo Antão')
+    await user.click(screen.getByRole('button', { name: 'Excluir' }))
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(deleteDation).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Logradouro')).toBeInTheDocument()
   })
 })

@@ -434,6 +434,71 @@ T10 é independente de T11. T12, T13 e T14 são independentes entre si.
 
 ---
 
+### T17: Excluir no formulário
+
+**What**: Botão Excluir no rodapé, só com ficha existente. Confirmação, DELETE já existente, toast e volta para a lista. Erro fica no formulário e no toast.
+**Where**: `DationFormFooter.tsx`, `DationFormProvider.tsx`, `DationFormPage.test.tsx`
+**Depends on**: T15
+**Reuses**: diálogo da lista de dações e `builderApi.deleteDation`
+**Requirement**: REQ-DAC-023
+
+**Done when**:
+
+- [x] Nova ficha não mostra Excluir
+- [x] Confirmar chama DELETE e abre a lista
+- [x] Cancelar não chama DELETE
+- [x] Falha mostra o erro e permanece na ficha
+- [x] Gate: Vitest de `DationFormPage`
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(dations): exclui a ficha no formulário`
+
+---
+
+### T18: Paginação da lista
+
+**What**: `GET /api/builder/dations` paginado no padrão da atividade da construtora. A tela usa Anterior / Página / Próxima. `q` e a ordem atual permanecem. Outro tenant não entra na página nem no total.
+**Where**: `DationController.php`, `docs/api/openapi.yaml`, `frontend/src/lib/api.ts`, `DationsPage.tsx`, `DationTest.php`, `DationsPage.test.tsx`
+**Depends on**: T4, T10
+**Reuses**: paginator da atividade (`per_page` 1–100, padrão 15) e os botões Anterior/Próxima
+**Requirement**: REQ-DAC-008, REQ-DAC-024
+
+**Done when**:
+
+- [x] Página 1 tem 15, página 2 o restante, ordem pela atualização mais recente
+- [x] `q` continua filtrando dentro da página
+- [x] `per_page` fora de 1–100 responde 422
+- [x] Total não inclui ficha de outro tenant
+- [x] OpenAPI descreve o objeto paginado
+- [x] Gate: Pest `DationTest` e Vitest `DationsPage`
+
+**Tests**: feature, unit
+**Gate**: quick
+**Commit**: `feat(dations): pagina a lista da construtora`
+
+---
+
+### T19: Diretório vazio
+
+**What**: Depois do commit, apagar a ficha ou a última foto remove `storage/app/private/dations/{id}/` se o diretório ficou vazio. Apagar uma foto que não é a última mantém o diretório.
+**Where**: `DationService.php`, `DationMediaController.php`, `DationMediaTest.php`
+**Depends on**: T6
+**Reuses**: `Storage::disk('local')` já usado pela galeria
+**Requirement**: REQ-DAC-023
+
+**Done when**:
+
+- [x] Pest com `Storage::fake` cobre a última foto, uma foto intermediária e a exclusão da ficha
+- [x] A remoção do diretório fica fora da transação
+- [x] Gate: Pest `DationMediaTest`
+
+**Tests**: feature
+**Gate**: quick
+**Commit**: `fix(dations): remove o diretório vazio da ficha`
+
+---
+
 ## Parallel Execution Map
 
 ```text
@@ -493,6 +558,9 @@ T5 e T6 não são paralelos. T12, T13 e T14 são, porque cada um tem arquivo pr�
 | T14 | Uma aba | ✅ |
 | T15 | O rodapé de publicação | ✅ |
 | T16 | Um seeder | ✅ |
+| T17 | Excluir no formulário | ✅ |
+| T18 | Paginação da lista | ✅ |
+| T19 | Diretório vazio da ficha | ✅ |
 
 T1 junta migration e model de propósito. Separar deixaria a migration sem como provar o rótulo.
 
@@ -518,6 +586,9 @@ T1 junta migration e model de propósito. Separar deixaria a migration sem como 
 | T14 | T11 | T11 → T14 | ✅ |
 | T15 | T12, T13, T14 | As três → T15 | ✅ |
 | T16 | T1 | T1 → T16 | ✅ |
+| T17 | T15 | T15 → T17 | ✅ |
+| T18 | T4, T10 | T4 → T18 e T10 → T18 | ✅ |
+| T19 | T6 | T6 → T19 | ✅ |
 
 T12, T13 e T14 não dependem uma da outra. T5 não depende de T6. T8 depende de T5 e de T6, e as duas setas estão na fase 3.
 
@@ -545,6 +616,9 @@ Matriz usada, lida de `.specs/codebase/TESTING.md`: endpoint novo exige Feature 
 | T14 | aba com interação | unit (Vitest) | unit | ✅ |
 | T15 | publicação com interação | unit (Vitest) | unit | ✅ |
 | T16 | seeder de domínio | feature | feature | ✅ |
+| T17 | formulário com interação | unit (Vitest) | unit | ✅ |
+| T18 | endpoint e página | feature + unit | feature, unit | ✅ |
+| T19 | arquivo no disco | feature | feature | ✅ |
 
 ---
 

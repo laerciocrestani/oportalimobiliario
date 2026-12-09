@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyDationGeneralFields, generalPayload } from '@/apps/builder/components/dation-form/DationFormProvider'
+import { emptyDationGeneralFields, generalPayload } from '@/apps/builder/components/dation-form/dation-form-fields'
 
 function priceOf(value: string): number | string | null | undefined {
   return generalPayload({ ...emptyDationGeneralFields, price_brl: value }).price_brl

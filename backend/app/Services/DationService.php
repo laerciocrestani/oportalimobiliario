@@ -149,9 +149,25 @@ class DationService
             $dation->delete();
         });
 
+        $disk = Storage::disk('local');
+
         if ($paths !== []) {
-            Storage::disk('local')->delete($paths);
+            $disk->delete($paths);
         }
+
+        $this->removeEmptyDirectory((string) $dation->id);
+    }
+
+    public function removeEmptyDirectory(string $dationId): void
+    {
+        $directory = 'dations/'.$dationId;
+        $disk = Storage::disk('local');
+
+        if ($disk->allFiles($directory) !== []) {
+            return;
+        }
+
+        $disk->deleteDirectory($directory);
     }
 
     /**

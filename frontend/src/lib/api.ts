@@ -992,6 +992,11 @@ export type DationListItem = {
   updated_at: string
 }
 
+export type DationListParams = {
+  q?: string
+  page?: number
+}
+
 export type DationMedia = {
   id: number
   original_name: string
@@ -1250,8 +1255,11 @@ export const builderApi = {
     }),
   lookupCep: (cep: string) => apiFetch<CepAddress>(`/builder/cep/${cep}`),
   listAmenities: () => apiFetch<Amenity[]>('/builder/amenities'),
-  listDations: (q?: string) =>
-    apiFetch<DationListItem[]>(`/builder/dations${toQueryString({ q })}`),
+  listDations: (params?: DationListParams) =>
+    apiFetch<Paginated<DationListItem>>(`/builder/dations${toQueryString({
+      q: params?.q,
+      page: params?.page,
+    })}`),
   getDation: (id: string) => apiFetch<Dation>(`/builder/dations/${id}`),
   createDation: (data: DationWrite) =>
     apiFetch<Dation>('/builder/dations', {

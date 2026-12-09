@@ -1,7 +1,17 @@
+import { useState } from 'react'
 import { FileTextIcon, ImageIcon, SlidersHorizontalIcon, AlignLeftIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { publishReasons, useDationForm, type DationTab } from '@/apps/builder/components/dation-form/DationFormProvider'
+import { publishReasons } from '@/apps/builder/components/dation-form/dation-form-fields'
+import { useDationForm, type DationTab } from '@/apps/builder/components/dation-form/DationFormProvider'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 
 const tabs: Array<{ id: DationTab; label: string; icon: typeof FileTextIcon }> = [
@@ -18,6 +28,7 @@ const statusLabel = {
 
 export function DationFormFooter() {
   const { state, actions } = useDationForm()
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const submitLabel = state.saving ? 'Salvando...' : 'Salvar'
   const reasons = state.loading ? [] : publishReasons(state.fields, state.media.length)
   const canPublish = Boolean(state.dationId)
@@ -68,6 +79,16 @@ export function DationFormFooter() {
               {state.publishing ? 'Publicando...' : 'Publicar'}
             </Button>
           )}
+          {state.dationId ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={state.deleting || state.loading}
+              onClick={() => setConfirmingDelete(true)}
+            >
+              Excluir
+            </Button>
+          ) : null}
           <Button variant="outline" nativeButton={false} render={<Link to="/dations" />}>
             Voltar
           </Button>
@@ -76,6 +97,37 @@ export function DationFormFooter() {
           </Button>
         </div>
       </div>
+      <Dialog
+        open={confirmingDelete}
+        onOpenChange={(open) => {
+          if (!open && !state.deleting) {
+            setConfirmingDelete(false)
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Excluir esta ficha?</DialogTitle>
+            <DialogDescription>
+              A ficha sai da lista. Esta ação não desfaz.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setConfirmingDelete(false)} disabled={state.deleting}>
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              disabled={state.deleting}
+              onClick={() => {
+                void actions.remove().finally(() => setConfirmingDelete(false))
+              }}
+            >
+              Confirmar exclusão
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

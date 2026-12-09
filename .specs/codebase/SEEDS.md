@@ -16,7 +16,7 @@ Ordem de execução (`DatabaseSeeder`):
 
 ```
 TenantSeeder → RolePermissionSeeder → UserSeeder → InccIndexSeeder → AmenitySeeder → BuildingSeeder
-→ WizardBuildingSeeder → TowerSeeder → UnitSeeder → BuildingMediaSeeder → BrokerInviteSeeder → BrokerTenantSeeder
+→ DationSeeder → WizardBuildingSeeder → TowerSeeder → UnitSeeder → BuildingMediaSeeder → BrokerInviteSeeder → BrokerTenantSeeder
 → UnitAccessSeeder → BuildingAccessSeeder → ReservationSeeder → ContractTemplateSeeder → ProposalTemplateSeeder
 ```
 
@@ -62,6 +62,7 @@ TenantSeeder → RolePermissionSeeder → UserSeeder → InccIndexSeeder → Ame
 | `InccIndexSeeder` | Índice INCC-M global (fev–jul/2026, valores demo, `source=manual`) |
 | `AmenitySeeder` | Catálogo fechado de adicionais (água quente, piscina, academia, etc.) |
 | `BuildingSeeder` | Empreendimentos por tenant (publicados e rascunho) — fluxo legado |
+| `DationSeeder` | Uma dação de exemplo no tenant Alpha: casa em Santo Antão, Bento Gonçalves/RS, rascunho, sem unidade |
 | `WizardBuildingSeeder` | **Residencial Bosque** (`residencial-bosque`), categoria mista, via `BuildingStructureService` + `BuildingUnitGridService`: hall no `0`, sem andar `1`, lojas `101`/`102`, vaga `V01`, apartamentos `201`/`301`, publicado |
 | `TowerSeeder` | Torres vinculadas aos buildings (pula Bosque / wizard concluído) |
 | `UnitSeeder` | Unidades com status variados; preenche `price_base` e `price_competence` para o cálculo INCC-M (pula Bosque); hall no `0`; **por torre** cria subsolo `kind=garage` com vagas `S1-01`/`S1-02` |

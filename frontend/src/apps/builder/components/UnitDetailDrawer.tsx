@@ -133,7 +133,7 @@ export function UnitDetailDrawer({
   }, [open])
 
   const status = unit?.status as UnitStatus | undefined
-  const statusLabel = status ? (unitStatusLabels[status] ?? unit.status) : ''
+  const statusLabel = status ? (unitStatusLabels[status] ?? status) : ''
   const statusColor = status ? unitStatusColors[status] : ''
 
   async function handleSubmit(e: React.FormEvent) {
@@ -149,7 +149,7 @@ export function UnitDetailDrawer({
       ? { status: identity.status }
       : {
           code: identity.code,
-          tower_id: Number(identity.tower_id),
+          tower_id: identity.tower_id,
           floor: identity.floor ? Number(identity.floor) : null,
           status: identity.status,
           ...unitSpecPayload(spec),

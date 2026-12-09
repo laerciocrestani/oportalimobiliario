@@ -142,10 +142,12 @@ export function BrokerPreHoldDialog({
       return
     }
 
+    const deadline = expiresAt
+
     function tick() {
-      const isExpired = new Date(expiresAt).getTime() <= Date.now()
+      const isExpired = new Date(deadline).getTime() <= Date.now()
       setExpired(isExpired)
-      setRemainingTime(formatRemainingTime(expiresAt))
+      setRemainingTime(formatRemainingTime(deadline))
     }
 
     tick()

@@ -35,7 +35,7 @@ export function RestrictedAccessPage() {
     }
 
     void load()
-  }, [])
+  }, [navigate])
 
   return (
     <BrokerDashboardShell title="Acesso restrito">

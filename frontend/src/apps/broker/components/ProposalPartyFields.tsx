@@ -55,9 +55,12 @@ export function ProposalPartyFields({
   const onChangeRef = useRef(onChange)
   const onContactChangeRef = useRef(onContactChange)
   const lookedUpRef = useRef('')
-  formRef.current = form
-  onChangeRef.current = onChange
-  onContactChangeRef.current = onContactChange
+
+  useEffect(() => {
+    formRef.current = form
+    onChangeRef.current = onChange
+    onContactChangeRef.current = onContactChange
+  })
   const company = form.kind === 'company'
   const documentLabel = company ? 'CNPJ' : 'CPF'
   const documentDigits = company ? cnpjDigits(form.document) : cpfDigits(form.document)

@@ -24,7 +24,8 @@ import {
 import type { BuildingWithUnits } from '@/apps/broker/lib/group-units-by-building'
 import { brokerApi, ApiRequestError, type FloorKind, type GarageUnit, type HouseCategoryKind, type Unit } from '@/lib/api'
 import { FloorRangeSpecs } from '@/components/FloorRangeSpecs'
-import { FloorStockRow, floorStockBadgeLabel, floorStockTone, floorStockUnitCountLabel } from '@/components/FloorStockRow'
+import { FloorStockRow } from '@/components/FloorStockRow'
+import { floorStockBadgeLabel, floorStockTone, floorStockUnitCountLabel } from '@/components/floor-stock'
 import { UnitCardSpecs } from '@/components/UnitCardSpecs'
 import {
   formatListedPrice,
@@ -585,7 +586,7 @@ export function BrokerUnitsDialog({
   const [unitsLoading, setUnitsLoading] = useState(false)
 
   const previousStatusRef = useRef(buildStatusSnapshot(building?.units ?? []))
-  const toastShownForRef = useRef(new Set<number>())
+  const toastShownForRef = useRef(new Set<string>())
   const pollingPausedRef = useRef(false)
 
   const garageOwners = useMemo(() => garageOwnerCodes(units), [units])
@@ -618,6 +619,7 @@ export function BrokerUnitsDialog({
       return
     }
 
+    const currentBuilding = building
     let cancelled = false
 
     async function pollUnits() {
@@ -627,7 +629,7 @@ export function BrokerUnitsDialog({
 
       try {
         const allUnits = await brokerApi.listUnits()
-        const nextUnits = allUnits.filter((unit) => unit.building?.id === building.id)
+        const nextUnits = allUnits.filter((unit) => unit.building?.id === currentBuilding.id)
 
         const toastTarget = detectPreHoldTransitionToast(
           previousStatusRef.current,
@@ -663,6 +665,7 @@ export function BrokerUnitsDialog({
       return
     }
 
+    const currentBuilding = building
     let cancelled = false
 
     void Promise.resolve()
@@ -672,7 +675,7 @@ export function BrokerUnitsDialog({
           return
         }
 
-        setUnits(allUnits.filter((unit) => unit.building?.id === building.id))
+        setUnits(allUnits.filter((unit) => unit.building?.id === currentBuilding.id))
       })
       .catch(() => {
         // Mantém as unidades já recebidas com o edifício.

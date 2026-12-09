@@ -23,7 +23,7 @@ describe('BuildingEditPage', () => {
 
   it('renders edit form and gallery with back link', async () => {
     vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
-      id: 1,
+      id: '1',
       slug: 'residencial-aurora',
       name: 'Residencial Aurora',
       description: 'Descrição',

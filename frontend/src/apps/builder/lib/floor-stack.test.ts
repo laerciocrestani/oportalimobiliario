@@ -728,7 +728,7 @@ describe('floor-stack', () => {
       private_area_m2: 72.5,
       bedrooms: 2,
     })
-    expect(structurePayload([tower]).towers[0]?.floors.find((item) => item.number === 2)?.garage_floor_numbers).toEqual([-1])
+    expect(structurePayload([tower]).towers[0]?.floors?.find((item) => item.number === 2)?.garage_floor_numbers).toEqual([-1])
   })
 
   it('keeps garage spots on the residential hall so the grid can be saved', () => {

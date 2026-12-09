@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { ReservationAttachmentPreview } from '@/components/reservations/ReservationAttachmentPreview'
+import { isReturnedOrRejectedProposal } from '@/components/reservations/proposal-decision'
 import type { ReservationProposal } from '@/lib/api'
 
 type ProposalDecisionAlertProps = {
@@ -17,12 +18,6 @@ type ProposalDecisionAlertProps = {
 
 function hasText(value: string | null | undefined): boolean {
   return Boolean(value?.trim())
-}
-
-export function isReturnedOrRejectedProposal(
-  proposal: ReservationProposal | null | undefined,
-): proposal is ReservationProposal & { decision: 'rejected' | 'returned' } {
-  return proposal?.decision === 'rejected' || proposal?.decision === 'returned'
 }
 
 export function ProposalDecisionAlert({

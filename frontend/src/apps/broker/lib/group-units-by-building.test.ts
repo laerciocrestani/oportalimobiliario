@@ -10,7 +10,8 @@ import type { Unit } from '@/lib/api'
 
 const buildingsFixture: BuildingWithUnits[] = [
   {
-    id: 1,
+    id: '1',
+    slug: 'alpha-residence',
     name: 'Alpha Residence',
     description: null,
     city: 'São Paulo',
@@ -22,7 +23,8 @@ const buildingsFixture: BuildingWithUnits[] = [
     units: [],
   },
   {
-    id: 2,
+    id: '2',
+    slug: 'beta-tower',
     name: 'Beta Tower',
     description: null,
     city: 'Campinas',
@@ -39,14 +41,15 @@ describe('groupUnitsByBuilding', () => {
   it('groups units by building and sorts by name', () => {
     const units: Unit[] = [
       {
-        id: 1,
+        id: '1',
         code: '101',
         floor: 1,
         area_m2: '50',
         price: '300000',
         status: 'available',
         building: {
-          id: 2,
+          id: '2',
+          slug: 'beta',
           name: 'Beta',
           description: null,
           city: null,
@@ -57,14 +60,15 @@ describe('groupUnitsByBuilding', () => {
         },
       },
       {
-        id: 2,
+        id: '2',
         code: '102',
         floor: 1,
         area_m2: '50',
         price: '300000',
         status: 'reserved',
         building: {
-          id: 1,
+          id: '1',
+          slug: 'alpha',
           name: 'Alpha',
           description: null,
           city: null,
@@ -88,9 +92,9 @@ describe('groupUnitsByBuilding', () => {
 describe('summarizeUnits', () => {
   it('counts unit statuses', () => {
     const summary = summarizeUnits([
-      { id: 1, code: '1', floor: 1, area_m2: null, price: null, status: 'available' },
-      { id: 2, code: '2', floor: 1, area_m2: null, price: null, status: 'available' },
-      { id: 3, code: '3', floor: 1, area_m2: null, price: null, status: 'reserved' },
+      { id: '1', code: '1', floor: 1, area_m2: null, price: null, status: 'available' },
+      { id: '2', code: '2', floor: 1, area_m2: null, price: null, status: 'available' },
+      { id: '3', code: '3', floor: 1, area_m2: null, price: null, status: 'reserved' },
     ])
 
     expect(summary.total).toBe(3)

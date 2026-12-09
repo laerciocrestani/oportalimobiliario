@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { FileTextIcon, ImageIcon, LoaderCircleIcon, XIcon } from 'lucide-react'
 import {
   Attachment,
@@ -192,10 +192,4 @@ export function ReservationAttachmentField({
       ) : null}
     </div>
   )
-}
-
-export function useReservationFileItems(initial: ReservationFileItem[] = []) {
-  const [files, setFiles] = useState<ReservationFileItem[]>(initial)
-
-  return { files, setFiles }
 }

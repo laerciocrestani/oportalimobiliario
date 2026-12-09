@@ -35,9 +35,9 @@ const reservation: BuilderReservationListItem = {
   client: { id: 1, name: 'João Silva' },
   broker: { id: 2, name: 'Corretor Alpha' },
   unit: {
-    id: 10,
+    id: '10',
     code: '1201',
-    building: { id: 3, name: 'Residencial Aurora' },
+    building: { id: '3', name: 'Residencial Aurora' },
   },
 }
 

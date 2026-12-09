@@ -6,21 +6,21 @@ import {
 
 describe('reservation-polling', () => {
   it('shows toast once on available to pre_reserved transition from another broker', () => {
-    const previous = buildStatusSnapshot([{ id: 1, status: 'available' }])
-    const toastShownFor = new Set<number>()
+    const previous = buildStatusSnapshot([{ id: '1', status: 'available' }])
+    const toastShownFor = new Set<string>()
 
     const first = detectPreHoldTransitionToast(
       previous,
-      [{ id: 1, code: '101', status: 'pre_reserved', pre_hold: { held_by_me: false } }],
+      [{ id: '1', code: '101', status: 'pre_reserved', pre_hold: { held_by_me: false } }],
       toastShownFor,
     )
 
-    expect(first).toEqual({ unitCode: '101', unitId: 1 })
+    expect(first).toEqual({ unitCode: '101', unitId: '1' })
     toastShownFor.add(first!.unitId)
 
     const second = detectPreHoldTransitionToast(
-      buildStatusSnapshot([{ id: 1, status: 'pre_reserved' }]),
-      [{ id: 1, code: '101', status: 'pre_reserved', pre_hold: { held_by_me: false } }],
+      buildStatusSnapshot([{ id: '1', status: 'pre_reserved' }]),
+      [{ id: '1', code: '101', status: 'pre_reserved', pre_hold: { held_by_me: false } }],
       toastShownFor,
     )
 
@@ -28,24 +28,24 @@ describe('reservation-polling', () => {
   })
 
   it('does not toast for own pre_hold', () => {
-    const previous = buildStatusSnapshot([{ id: 2, status: 'available' }])
+    const previous = buildStatusSnapshot([{ id: '2', status: 'available' }])
 
     const result = detectPreHoldTransitionToast(
       previous,
-      [{ id: 2, code: '202', status: 'pre_reserved', pre_hold: { held_by_me: true } }],
-      new Set(),
+      [{ id: '2', code: '202', status: 'pre_reserved', pre_hold: { held_by_me: true } }],
+      new Set<string>(),
     )
 
     expect(result).toBeNull()
   })
 
   it('does not toast when status is unchanged', () => {
-    const previous = buildStatusSnapshot([{ id: 3, status: 'pre_reserved' }])
+    const previous = buildStatusSnapshot([{ id: '3', status: 'pre_reserved' }])
 
     const result = detectPreHoldTransitionToast(
       previous,
-      [{ id: 3, code: '303', status: 'pre_reserved', pre_hold: { held_by_me: false } }],
-      new Set(),
+      [{ id: '3', code: '303', status: 'pre_reserved', pre_hold: { held_by_me: false } }],
+      new Set<string>(),
     )
 
     expect(result).toBeNull()

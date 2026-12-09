@@ -35,6 +35,7 @@ jobs:
           username: ${{ secrets.OPIM_SSH_USER }}
           key: ${{ secrets.OPIM_SSH_KEY }}
           script_stop: true
+          command_timeout: 30m
           script: |
             set -euo pipefail
             OPIM_HOME=/home/ubuntu/opim

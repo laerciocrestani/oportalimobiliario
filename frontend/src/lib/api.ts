@@ -264,7 +264,7 @@ export type CoverImage = {
   url: string
 }
 
-export type BuildingFormKind = 'vertical' | 'subdivision' | 'house_and_lot'
+export type BuildingFormKind = 'vertical' | 'subdivision' | 'house' | 'townhouse' | 'semi_detached'
 
 export type BlockLayout = 'single' | 'double'
 
@@ -317,11 +317,23 @@ export type SubdivisionStructurePayload = {
   }>
 }
 
-export type HouseCategoryKind = 'house' | 'two_story' | 'semi_detached'
-
 export type HouseSheet = {
-  category: HouseCategoryKind
   built_area_m2: string | null
+  bedrooms: number | null
+  suites: number | null
+  bathrooms: number | null
+  powder_rooms: number | null
+  balconies: number | null
+  parking_spaces: number
+  solar_position: string | null
+  sun_period: string | null
+  ceiling_type: string | null
+  opening_type: string | null
+  flooring_type: string | null
+}
+
+export type HouseSheetInput = {
+  built_area_m2: number | null
   bedrooms: number | null
   suites: number | null
   bathrooms: number | null
@@ -352,7 +364,7 @@ export type HouseAndLotStructurePayload = {
   blocks: Array<{
     id?: string
     name: string
-    layout: BlockLayout
+    layout: 'single'
     lots: Array<{
       id?: string
       code: string
@@ -364,23 +376,42 @@ export type HouseAndLotStructurePayload = {
       corner: boolean
       price: number | null
       status: string
-      house: {
-        category: HouseCategoryKind
-        built_area_m2: number | null
-        bedrooms: number | null
-        suites: number | null
-        bathrooms: number | null
-        powder_rooms: number | null
-        balconies: number | null
-        parking_spaces: number
-        solar_position: string | null
-        sun_period: string | null
-        ceiling_type: string | null
-        opening_type: string | null
-        flooring_type: string | null
-      }
+      house: HouseSheetInput
     }>
   }>
+}
+
+export type HouseUnit = {
+  id: string
+  code: string
+  area_m2: string | null
+  frontage_m: string | null
+  rear_m: string | null
+  left_side_m: string | null
+  right_side_m: string | null
+  corner: boolean
+  price: string | null
+  status: string
+  locked: boolean
+  house: HouseSheet | null
+}
+
+export type HouseStructure = {
+  building_id: string
+  unit: HouseUnit | null
+}
+
+export type HouseStructurePayload = {
+  code: string
+  area_m2: number | null
+  frontage_m: number | null
+  rear_m: number | null
+  left_side_m: number | null
+  right_side_m: number | null
+  corner: boolean
+  price: number | null
+  status: string
+  house: HouseSheetInput
 }
 
 export type Building = {
@@ -1309,6 +1340,18 @@ export const builderApi = {
   getSubdivision: (id: string) => apiFetch<SubdivisionStructure>(`/builder/buildings/${id}/lots`),
   replaceSubdivision: (id: string, data: SubdivisionStructurePayload) =>
     apiFetch<SubdivisionStructure>(`/builder/buildings/${id}/lots`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  getHouse: (id: string) => apiFetch<HouseStructure>(`/builder/buildings/${id}/house`),
+  replaceHouse: (id: string, data: HouseStructurePayload) =>
+    apiFetch<HouseStructure>(`/builder/buildings/${id}/house`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  getTownhouses: (id: string) => apiFetch<HouseAndLotStructure>(`/builder/buildings/${id}/townhouses`),
+  replaceTownhouses: (id: string, data: HouseAndLotStructurePayload) =>
+    apiFetch<HouseAndLotStructure>(`/builder/buildings/${id}/townhouses`, {
       method: 'PUT',
       body: JSON.stringify(data),
     }),

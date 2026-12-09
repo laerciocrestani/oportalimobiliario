@@ -51,6 +51,12 @@ Code identifiers, database schema, and API contracts use **English**. User-facin
 | profile público | `public` |
 | atividade (log da pessoa) | `user_activity_events` / `UserActivityAction` |
 | auditar equipe | `audit.view` |
+| forma do empreendimento | `buildings.form` / `BuildingForm` |
+| edifício | `vertical` |
+| loteamento | `subdivision` |
+| casa | `house` |
+| sobrados | `townhouse` |
+| geminados | `semi_detached` |
 
 ## Columns
 

@@ -50,7 +50,11 @@ class BuildingController extends Controller
                     'block',
                 ]),
         ]);
-        $building->units->each(fn (Unit $unit) => UnitLotSheet::expose($unit, $building));
+        $linked = $building->withoutRelations();
+        $building->units->each(function (Unit $unit) use ($building, $linked): void {
+            $unit->setRelation('building', $linked);
+            UnitLotSheet::expose($unit, $building);
+        });
         AmenityPresentation::decorateBuilding($building);
         $builder = BuilderContact::for($building);
         $building->unsetRelation('tenant');

@@ -13,6 +13,7 @@ import { BuildingEditPage } from '@/apps/builder/BuildingEditPage'
 import { BuilderHome } from '@/apps/builder/BuilderHome'
 import { BuildingWizardPage } from '@/apps/builder/BuildingWizardPage'
 import { HouseAndLotPage } from '@/apps/builder/HouseAndLotPage'
+import { HousePage } from '@/apps/builder/HousePage'
 import { SubdivisionPage } from '@/apps/builder/SubdivisionPage'
 import { BuildingsPage } from '@/apps/builder/BuildingsPage'
 import { InvitesPage } from '@/apps/builder/InvitesPage'
@@ -96,6 +97,38 @@ function AuthenticatedPortal() {
               element={
                 <ProfileGuard profile={profile}>
                   <SubdivisionPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/new/house"
+              element={
+                <ProfileGuard profile={profile}>
+                  <HousePage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/:buildingId/house"
+              element={
+                <ProfileGuard profile={profile}>
+                  <HousePage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/new/townhouses"
+              element={
+                <ProfileGuard profile={profile}>
+                  <HouseAndLotPage />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/buildings/:buildingId/townhouses"
+              element={
+                <ProfileGuard profile={profile}>
+                  <HouseAndLotPage />
                 </ProfileGuard>
               }
             />

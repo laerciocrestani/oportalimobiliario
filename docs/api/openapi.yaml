@@ -342,7 +342,7 @@ paths:
                   type: string
                 form:
                   type: string
-                  enum: [vertical, subdivision, house_and_lot]
+                  enum: [vertical, subdivision, house, townhouse, semi_detached]
                   description: Omitted value is stored as vertical so the current building wizard keeps working.
                 slug:
                   type: string
@@ -885,8 +885,8 @@ paths:
                   type: string
                 form:
                   type: string
-                  enum: [vertical, subdivision, house_and_lot]
-                  description: Changes only while the building has no tower and no block.
+                  enum: [vertical, subdivision, house, townhouse, semi_detached]
+                  description: Changes only while the building has no tower, no block and no unit.
                 slug:
                   type: string
                   nullable: true
@@ -910,7 +910,7 @@ paths:
                   nullable: true
                 published:
                   type: boolean
-                  description: false keeps the wizard draft; true publishes, clears deactivation and sets wizard_completed_at
+                  description: false keeps the wizard draft; true publishes, clears deactivation and sets wizard_completed_at. A house publishes only after its single unit is stored.
                 deactivated:
                   type: boolean
                   description: true unpublishes and sets deactivated_at. false clears deactivation. Ignored when published is true.
@@ -1177,10 +1177,100 @@ paths:
           description: Not found
         '422':
           description: Validation error (wrong form, house key, locked lot, layout change, duplicate code)
-  /api/builder/buildings/{building}/houses:
+  /api/builder/buildings/{building}/house:
     get:
-      summary: Read house-and-lot blocks
-      description: Only a building with form house_and_lot. Each lot includes the land sheet and the house sheet. Parking is informational and does not create garage units.
+      summary: Read the single house sheet
+      description: Only a building with form house. The response is the land sheet and the house sheet of the one unit. The internal block is not part of the response. An empty draft returns unit null. A tower, a second unit or an extra block responds 422.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The single unit, without blocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseStructure'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '422':
+          description: Validation error (wrong form, tower, second unit or extra block)
+    put:
+      summary: Store the single house sheet
+      description: Only a building with form house. Creates or updates the one unit, with a land sheet and a house sheet. A hidden block keeps the unit's required parent and is not returned. A sent house category is ignored. Parking is 1 or 2 and does not create garage stock. A second unit, a tower or an extra block responds 422. A locked unit (reservation, sale or cancelled reservation) cannot change.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, house]
+              properties:
+                code:
+                  type: string
+                area_m2:
+                  type: number
+                  nullable: true
+                frontage_m:
+                  type: number
+                  nullable: true
+                rear_m:
+                  type: number
+                  nullable: true
+                left_side_m:
+                  type: number
+                  nullable: true
+                right_side_m:
+                  type: number
+                  nullable: true
+                corner:
+                  type: boolean
+                price:
+                  type: number
+                  nullable: true
+                status:
+                  type: string
+                  enum: [available, pre_reserved, reserved, sold, unavailable]
+                house:
+                  $ref: '#/components/schemas/HouseSheetInput'
+      responses:
+        '200':
+          description: The stored unit, without blocks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseStructure'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '422':
+          description: Validation error (wrong form, missing house, parking outside 1 or 2, locked unit, second unit, tower or extra block)
+  /api/builder/buildings/{building}/townhouses:
+    get:
+      summary: Read townhouse blocks
+      description: Only a building with form townhouse. Same body as geminados. Each lot includes the land sheet and the house sheet. Layout is single. A house category is rejected. Reading a draft with fewer than two units is allowed.
       security:
         - bearerAuth: []
       parameters:
@@ -1203,9 +1293,11 @@ paths:
           description: Forbidden
         '404':
           description: Not found
+        '422':
+          description: Validation error (wrong form or a tower)
     put:
-      summary: Replace house-and-lot blocks
-      description: Only a building with form house_and_lot. Every lot requires a house. Parking is 1 or 2 and does not create garage stock. Locked lots follow the same cell and edit rules as the subdivision.
+      summary: Replace townhouse blocks
+      description: Only a building with form townhouse. Same body as geminados. Every lot requires a house. Layout is single. A house category is rejected. Saving or publishing needs at least two units. Parking is 1 or 2 and does not create garage stock. Locked lots follow the same cell and edit rules as the subdivision.
       security:
         - bearerAuth: []
       parameters:
@@ -1220,61 +1312,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [blocks]
-              properties:
-                blocks:
-                  type: array
-                  items:
-                    type: object
-                    required: [name, layout, lots]
-                    properties:
-                      id:
-                        type: string
-                        format: uuid
-                        nullable: true
-                      name:
-                        type: string
-                      layout:
-                        type: string
-                        enum: [single, double]
-                      lots:
-                        type: array
-                        items:
-                          type: object
-                          required: [code, house]
-                          properties:
-                            id:
-                              type: string
-                              format: uuid
-                              nullable: true
-                            code:
-                              type: string
-                            area_m2:
-                              type: number
-                              nullable: true
-                            frontage_m:
-                              type: number
-                              nullable: true
-                            rear_m:
-                              type: number
-                              nullable: true
-                            left_side_m:
-                              type: number
-                              nullable: true
-                            right_side_m:
-                              type: number
-                              nullable: true
-                            corner:
-                              type: boolean
-                            price:
-                              type: number
-                              nullable: true
-                            status:
-                              type: string
-                              enum: [available, pre_reserved, reserved, sold, unavailable]
-                            house:
-                              $ref: '#/components/schemas/HouseSheetInput'
+              $ref: '#/components/schemas/HouseRowWrite'
       responses:
         '200':
           description: Replaced blocks, lots and houses
@@ -1289,7 +1327,68 @@ paths:
         '404':
           description: Not found
         '422':
-          description: Validation error (wrong form, missing house, parking outside 1 or 2, locked lot)
+          description: Validation error (wrong form, double layout, fewer than two units, house category, tower, missing house, parking outside 1 or 2, locked lot)
+  /api/builder/buildings/{building}/houses:
+    get:
+      summary: Read semi-detached blocks
+      description: Only a building with form semi_detached. Each lot includes the land sheet and the house sheet. Layout is single. A house category is rejected. Reading a draft with fewer than two units is allowed. Parking is informational and does not create garage units.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Blocks, lots and houses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseAndLotStructure'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '422':
+          description: Validation error (wrong form or a tower)
+    put:
+      summary: Replace semi-detached blocks
+      description: Only a building with form semi_detached. Every lot requires a house. Layout is single. A house category is rejected. Saving or publishing needs at least two units. Parking is 1 or 2 and does not create garage stock. Locked lots follow the same cell and edit rules as the subdivision.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: building
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseRowWrite'
+      responses:
+        '200':
+          description: Replaced blocks, lots and houses
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseAndLotStructure'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '422':
+          description: Validation error (wrong form, double layout, fewer than two units, house category, tower, missing house, parking outside 1 or 2, locked lot)
   /api/builder/buildings/{building}/unit-grid:
     put:
       summary: Replace unit grid (draft wizard step 3)
@@ -5307,6 +5406,10 @@ components:
           nullable: true
         units_count:
           type: integer
+        form:
+          type: string
+          enum: [vertical, subdivision, house, townhouse, semi_detached]
+          description: Commercial form. Casa, Sobrados and Geminados are read from this value.
         cheapest_unit:
           $ref: '#/components/schemas/PublicCheapestUnit'
         cover_image:
@@ -5467,11 +5570,8 @@ components:
         house:
           type: object
           nullable: true
-          description: Casa do lote. Presente só na forma geminados.
+          description: Casa do lote. Presente nas formas casa, sobrados e geminados.
           properties:
-            category:
-              type: string
-              enum: [house, two_story, semi_detached]
             built_area_m2:
               type: string
               nullable: true
@@ -5575,7 +5675,7 @@ components:
           enum: [residential, commercial, mixed]
         form:
           type: string
-          enum: [vertical, subdivision, house_and_lot]
+          enum: [vertical, subdivision, house, townhouse, semi_detached]
         wizard_step:
           type: integer
           nullable: true
@@ -5698,11 +5798,8 @@ components:
                       type: boolean
     HouseSheetInput:
       type: object
-      required: [category, parking_spaces]
+      required: [parking_spaces]
       properties:
-        category:
-          type: string
-          enum: [house, two_story, semi_detached]
         built_area_m2:
           type: number
           nullable: true
@@ -5745,6 +5842,147 @@ components:
           type: string
           nullable: true
           enum: [porcelain, ceramic, wood, vinyl, laminate, polished_concrete]
+    HouseStructure:
+      type: object
+      required: [building_id, unit]
+      description: Casa sheet. No block list. unit is null until the first save.
+      properties:
+        building_id:
+          type: string
+          format: uuid
+        unit:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/HouseUnit'
+    HouseUnit:
+      type: object
+      required: [id, code, corner, status, locked, house]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        area_m2:
+          type: string
+          nullable: true
+        frontage_m:
+          type: string
+          nullable: true
+        rear_m:
+          type: string
+          nullable: true
+        left_side_m:
+          type: string
+          nullable: true
+        right_side_m:
+          type: string
+          nullable: true
+        corner:
+          type: boolean
+        price:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [available, pre_reserved, reserved, sold, unavailable]
+        locked:
+          type: boolean
+        house:
+          type: object
+          nullable: true
+          properties:
+            built_area_m2:
+              type: string
+              nullable: true
+            bedrooms:
+              type: integer
+              nullable: true
+            suites:
+              type: integer
+              nullable: true
+            bathrooms:
+              type: integer
+              nullable: true
+            powder_rooms:
+              type: integer
+              nullable: true
+            balconies:
+              type: integer
+              nullable: true
+            parking_spaces:
+              type: integer
+            solar_position:
+              type: string
+              nullable: true
+            sun_period:
+              type: string
+              nullable: true
+            ceiling_type:
+              type: string
+              nullable: true
+            opening_type:
+              type: string
+              nullable: true
+            flooring_type:
+              type: string
+              nullable: true
+    HouseRowWrite:
+      type: object
+      required: [blocks]
+      properties:
+        blocks:
+          type: array
+          items:
+            type: object
+            required: [name, layout, lots]
+            properties:
+              id:
+                type: string
+                format: uuid
+                nullable: true
+              name:
+                type: string
+              layout:
+                type: string
+                enum: [single]
+              lots:
+                type: array
+                items:
+                  type: object
+                  required: [code, house]
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                      nullable: true
+                    code:
+                      type: string
+                    area_m2:
+                      type: number
+                      nullable: true
+                    frontage_m:
+                      type: number
+                      nullable: true
+                    rear_m:
+                      type: number
+                      nullable: true
+                    left_side_m:
+                      type: number
+                      nullable: true
+                    right_side_m:
+                      type: number
+                      nullable: true
+                    corner:
+                      type: boolean
+                    price:
+                      type: number
+                      nullable: true
+                    status:
+                      type: string
+                      enum: [available, pre_reserved, reserved, sold, unavailable]
+                    house:
+                      $ref: '#/components/schemas/HouseSheetInput'
     HouseAndLotStructure:
       type: object
       required: [building_id, blocks]
@@ -5765,6 +6003,7 @@ components:
                 type: string
               layout:
                 type: string
+                description: New saves accept only single. A row stored as double is still read until the next save rewrites it.
                 enum: [single, double]
               sort_order:
                 type: integer
@@ -5813,9 +6052,6 @@ components:
                       type: object
                       nullable: true
                       properties:
-                        category:
-                          type: string
-                          enum: [house, two_story, semi_detached]
                         built_area_m2:
                           type: string
                           nullable: true

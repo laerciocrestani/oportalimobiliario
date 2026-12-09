@@ -156,6 +156,79 @@ describe('BuildingsPage', () => {
     expect(screen.queryByText('Pavimentos')).not.toBeInTheDocument()
   })
 
+  it('labels house and townhouse drafts and keeps them out of the tower wizard', async () => {
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([
+      { ...verticalBuilding, id: 'h-1', slug: 'casa-do-lago', name: 'Casa do Lago', form: 'house', published: false, wizard_completed_at: null },
+      { ...verticalBuilding, id: 't-1', slug: 'vila-sobrados', name: 'Vila dos Sobrados', form: 'townhouse', published: false, wizard_completed_at: null },
+      { ...verticalBuilding, id: 'v-1', slug: 'torre-nova', name: 'Torre Nova', form: 'vertical', published: false, wizard_completed_at: null },
+    ])
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    const house = await screen.findByRole('link', { name: 'Casa do Lago' })
+    const townhouse = screen.getByRole('link', { name: 'Vila dos Sobrados' })
+
+    expect(house).toHaveAttribute('href', '/buildings/h-1/house')
+    expect(townhouse).toHaveAttribute('href', '/buildings/t-1/townhouses')
+    expect(screen.getByRole('link', { name: 'Torre Nova' })).toHaveAttribute('href', '/buildings/v-1/wizard')
+    expect(within(house.closest('article') as HTMLElement).getByText('Casa')).toBeInTheDocument()
+    expect(within(townhouse.closest('article') as HTMLElement).getByText('Sobrados')).toBeInTheDocument()
+    expect(within(house.closest('article') as HTMLElement).getByText('2 unidades')).toBeInTheDocument()
+    expect(within(house.closest('article') as HTMLElement).queryByText(/quadra/i)).not.toBeInTheDocument()
+  })
+
+  it('shows the house unit and keeps blocks on sobrados even when the hidden block is counted', async () => {
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([
+      {
+        ...verticalBuilding,
+        id: 'h-1',
+        name: 'Casa do Lago',
+        form: 'house',
+        units_summary: { total: 1, available: 1, pre_reserved: 0, reserved: 0, sold: 0, unavailable: 0 },
+        list_card: {
+          towers_count: 0,
+          blocks_count: 1,
+          floors_above: null,
+          basements: null,
+          price_min: null,
+          price_max: null,
+        },
+      },
+      {
+        ...verticalBuilding,
+        id: 't-1',
+        name: 'Vila dos Sobrados',
+        form: 'townhouse',
+        list_card: {
+          towers_count: 0,
+          blocks_count: 2,
+          floors_above: null,
+          basements: null,
+          price_min: null,
+          price_max: null,
+        },
+      },
+    ])
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    const house = await screen.findByRole('link', { name: 'Casa do Lago' })
+    const townhouse = screen.getByRole('link', { name: 'Vila dos Sobrados' })
+
+    expect(within(house.closest('article') as HTMLElement).getByText('1 unidade')).toBeInTheDocument()
+    expect(within(house.closest('article') as HTMLElement).queryByText(/quadra/i)).not.toBeInTheDocument()
+    expect(within(house.closest('article') as HTMLElement).queryByText(/pavimento/i)).not.toBeInTheDocument()
+    expect(within(townhouse.closest('article') as HTMLElement).getByText('2 quadras')).toBeInTheDocument()
+  })
+
   it('opens the floor status dialog without leaving the list', async () => {
     const user = userEvent.setup()
     vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([verticalBuilding])
@@ -218,6 +291,56 @@ describe('BuildingsPage', () => {
     expect(within(dialog).getByText('Torre B')).toBeInTheDocument()
     expect(within(dialog).getByText('Nenhum pavimento cadastrado.')).toBeInTheDocument()
     expect(screen.queryByText('Detalhe aberto')).not.toBeInTheDocument()
+  })
+
+  it('lists the house unit without its hidden block', async () => {
+    const user = userEvent.setup()
+    const house = {
+      ...verticalBuilding,
+      id: 'h-1',
+      name: 'Casa do Lago',
+      form: 'house' as const,
+      units_summary: { total: 1, available: 1, pre_reserved: 0, reserved: 0, sold: 0, unavailable: 0 },
+      list_card: {
+        towers_count: 0,
+        blocks_count: 1,
+        floors_above: null,
+        basements: null,
+        price_min: null,
+        price_max: null,
+      },
+    }
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([house])
+    vi.spyOn(api.builderApi, 'getBuilding').mockResolvedValue({
+      ...house,
+      units: [
+        {
+          id: 'u-1',
+          code: 'L1',
+          floor: null,
+          area_m2: null,
+          price: null,
+          status: 'available',
+          block: { id: 'blk-1', name: 'Casa', sort_order: 0 },
+        },
+      ],
+    })
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Ver unidades de Casa do Lago' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Unidade e status.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('columnheader', { name: 'Unidade' })).toBeInTheDocument()
+    expect(within(dialog).getByText('L1')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('columnheader', { name: 'Quadra' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Casa')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText(/pavimento/i)).not.toBeInTheDocument()
   })
 
   it('filters by name and address and adds a building type from the header', async () => {
@@ -391,16 +514,54 @@ describe('BuildingsPage', () => {
           <Route path="/buildings" element={<BuildingsPage />} />
           <Route path="/buildings/new" element={<p>Wizard edifício</p>} />
           <Route path="/buildings/new/subdivision" element={<p>Wizard loteamento</p>} />
+          <Route path="/buildings/new/house" element={<p>Wizard casa</p>} />
+          <Route path="/buildings/new/townhouses" element={<p>Wizard sobrados</p>} />
           <Route path="/buildings/new/houses" element={<p>Wizard geminados</p>} />
         </Routes>
       </MemoryRouter>,
     )
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
-    expect(await screen.findByRole('menuitem', { name: 'Loteamento' })).toBeInTheDocument()
+    expect(await screen.findByRole('menuitem', { name: 'Edifício' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Loteamento' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Casa' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Sobrados' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Geminados' })).toBeInTheDocument()
-    await user.click(screen.getByRole('menuitem', { name: 'Edifício' }))
-    expect(await screen.findByText('Wizard edifício')).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: 'Casa' }))
+    expect(await screen.findByText('Wizard casa')).toBeInTheDocument()
+  })
+
+  it('opens sobrados and geminados from the add menu', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([])
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/buildings']}>
+        <Routes>
+          <Route path="/buildings" element={<BuildingsPage />} />
+          <Route path="/buildings/new/townhouses" element={<p>Wizard sobrados</p>} />
+          <Route path="/buildings/new/houses" element={<p>Wizard geminados</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Sobrados' }))
+    expect(await screen.findByText('Wizard sobrados')).toBeInTheDocument()
+    unmount()
+
+    render(
+      <MemoryRouter initialEntries={['/buildings']}>
+        <Routes>
+          <Route path="/buildings" element={<BuildingsPage />} />
+          <Route path="/buildings/new/houses" element={<p>Wizard geminados</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Geminados' }))
+    expect(await screen.findByText('Wizard geminados')).toBeInTheDocument()
   })
 
   it('hides the create button without buildings.manage', async () => {

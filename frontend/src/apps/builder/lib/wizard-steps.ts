@@ -9,6 +9,12 @@ export const WIZARD_STEPS = [
 
 export type WizardStepId = (typeof WIZARD_STEPS)[number]['id']
 
+export type WizardStepView = {
+  id: WizardStepId
+  label: string
+  description: string
+}
+
 /** Last persisted `wizard_step` → UI step. Caps legacy drafts that still have 4. */
 export function resumeWizardUiStep(
   savedStep: number | null | undefined,

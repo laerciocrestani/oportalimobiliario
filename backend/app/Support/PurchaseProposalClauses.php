@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Enums\BuildingCategory;
-use App\Enums\HouseCategory;
+use App\Enums\BuildingForm;
 use App\Enums\PartyKind;
 use App\Models\Building;
 use App\Models\Reservation;
@@ -49,9 +49,7 @@ final class PurchaseProposalClauses
         );
         $values['nome_construtora'] = $builderName;
         $isLot = $unit?->block_id !== null;
-        $values['tipo_unidade'] = $isLot
-            ? (self::houseKind($unit?->house?->category) ?: self::unitKind($building?->category))
-            : self::unitKind($building?->category);
+        $values['tipo_unidade'] = self::houseKind($building?->form) ?: self::unitKind($building?->category);
         $values['endereco_empreendimento'] = $address;
         $values['texto_empreendimento'] = self::join([
             self::text($building?->name) !== '' ? 'denominado '.self::text($building?->name) : '',
@@ -59,7 +57,7 @@ final class PurchaseProposalClauses
         ]);
         $values['vagas_garagem'] = $isLot ? self::lotParking($unit) : self::garageLabel($reservation);
         $values['dados_unidade'] = $isLot
-            ? self::lotData($unit, $building, $address, $values['tipo_unidade'], $values['vagas_garagem'])
+            ? self::lotData($unit, $building, $address, $values['tipo_unidade'], $values['vagas_garagem'], $building?->form)
             : self::unitData($unit, $building, $address, $values['tipo_unidade'], $values['vagas_garagem']);
         $values['indice_correcao'] = ($values['correcao_modo'] ?? 'incc') === 'fixed'
             ? 'Sem correção monetária'
@@ -69,7 +67,7 @@ final class PurchaseProposalClauses
             ? "As partes elegem o foro da comarca de {$place} para dirimir quaisquer dúvidas oriundas deste contrato."
             : 'As partes elegem o foro da comarca do imóvel para dirimir quaisquer dúvidas oriundas deste contrato.';
         $values['descricao_imovel'] = $isLot
-            ? self::lotProperty($unit, self::text($building?->name), $address)
+            ? self::lotProperty($unit, self::text($building?->name), $address, $building?->form)
             : self::property(
                 self::text($unit?->code),
                 self::text($building?->name),
@@ -189,12 +187,12 @@ final class PurchaseProposalClauses
         return $parts === [] ? '' : implode(', ', $parts).'.';
     }
 
-    private static function houseKind(?HouseCategory $category): string
+    private static function houseKind(?BuildingForm $form): string
     {
-        return match ($category) {
-            HouseCategory::House => 'Casa',
-            HouseCategory::TwoStory => 'Sobrado',
-            HouseCategory::SemiDetached => 'Geminada',
+        return match ($form) {
+            BuildingForm::House => 'Casa',
+            BuildingForm::Townhouse => 'Sobrados',
+            BuildingForm::SemiDetached => 'Geminados',
             default => '',
         };
     }
@@ -210,7 +208,7 @@ final class PurchaseProposalClauses
         return $spaces.' '.($spaces === 1 ? 'vaga' : 'vagas');
     }
 
-    private static function lotData(?Unit $unit, ?Building $building, string $address, string $kind, string $parking): string
+    private static function lotData(?Unit $unit, ?Building $building, string $address, string $kind, string $parking, ?BuildingForm $form): string
     {
         $land = self::area($unit?->plot?->area_m2 ?? $unit?->area_m2);
         $frontage = self::area($unit?->plot?->frontage_m);
@@ -221,7 +219,7 @@ final class PurchaseProposalClauses
         $rows = [
             'Tipo de unidade' => $kind,
             'Número do lote' => self::text($unit?->code),
-            'Quadra' => self::text($unit?->block?->name),
+            'Quadra' => $form === BuildingForm::House ? '' : self::text($unit?->block?->name),
             'Área total' => $land !== '' ? "{$land} m²" : '',
             'Testada' => $frontage !== '' ? "{$frontage} m" : '',
             'Fundos' => $rear !== '' ? "{$rear} m" : '',
@@ -249,7 +247,7 @@ final class PurchaseProposalClauses
         return count($lines) === 1 ? '' : implode("\n", $lines);
     }
 
-    private static function lotProperty(?Unit $unit, string $building, string $address): string
+    private static function lotProperty(?Unit $unit, string $building, string $address, ?BuildingForm $form): string
     {
         $code = self::text($unit?->code);
         $intro = $code !== '' ? "lote nº {$code}" : 'lote';
@@ -264,7 +262,7 @@ final class PurchaseProposalClauses
         $details = array_filter([
             $land !== '' ? "área de terreno de {$land} m²" : '',
             $frontage !== '' ? "frente de {$frontage} m" : '',
-            self::houseKind($unit?->house?->category),
+            self::houseKind($form),
             self::countLabel($unit?->house?->bedrooms, 'quarto', 'quartos'),
             self::countLabel($unit?->house?->parking_spaces, 'vaga', 'vagas'),
         ]);

@@ -17,7 +17,7 @@ const FIELDS: Array<[string, string]> = [
   ['floor', 'Andar'],
   ['area', 'Área privativa'],
   ['frontage', 'Frente'],
-  ['category', 'Categoria'],
+  ['category', 'Forma'],
   ['bedrooms', 'Dormitórios'],
   ['suites', 'Suítes'],
   ['bathrooms', 'Banheiros'],

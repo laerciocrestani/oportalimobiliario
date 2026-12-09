@@ -9,7 +9,6 @@
  */
 
 use App\Enums\BuildingForm;
-use App\Enums\HouseCategory;
 use App\Models\Block;
 use App\Models\Building;
 use App\Models\Tenant;
@@ -18,6 +17,9 @@ use App\Models\Unit;
 use App\Models\UnitHouse;
 use App\Models\UnitPlot;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 
 it('stores vertical when the form is omitted', function () {
@@ -33,7 +35,7 @@ it('stores vertical when the form is omitted', function () {
         ->assertJsonPath('form', 'vertical');
 });
 
-it('stores subdivision and house and lot forms', function (string $form) {
+it('stores subdivision, house, townhouse and semi detached forms', function (string $form) {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
 
@@ -49,7 +51,9 @@ it('stores subdivision and house and lot forms', function (string $form) {
     expect(Building::query()->where('name', 'Novo')->firstOrFail()->form)->toBe(BuildingForm::from($form));
 })->with([
     'loteamento' => 'subdivision',
-    'casas com terreno' => 'house_and_lot',
+    'casa' => 'house',
+    'sobrados' => 'townhouse',
+    'geminados' => 'semi_detached',
 ]);
 
 it('stores letters as the block naming when it is omitted', function () {
@@ -60,7 +64,7 @@ it('stores letters as the block naming when it is omitted', function () {
 
     $this->postJson('/api/builder/buildings', [
         'name' => 'Casas do Parque',
-        'form' => 'house_and_lot',
+        'form' => 'semi_detached',
     ])
         ->assertCreated()
         ->assertJsonPath('block_naming', 'letters');
@@ -69,7 +73,7 @@ it('stores letters as the block naming when it is omitted', function () {
 it('stores a numeric block naming', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
-    $building = Building::factory()->for($tenant)->create(['form' => 'house_and_lot']);
+    $building = Building::factory()->for($tenant)->create(['form' => 'semi_detached']);
 
     Sanctum::actingAs($user);
 
@@ -88,12 +92,12 @@ it('rejects an unknown block naming', function () {
 
     $this->postJson('/api/builder/buildings', [
         'name' => 'Casas do Parque',
-        'form' => 'house_and_lot',
+        'form' => 'semi_detached',
         'block_naming' => 'roman',
     ])->assertUnprocessable()->assertJsonValidationErrors('block_naming');
 });
 
-it('rejects an unknown form', function () {
+it('rejects an unknown form', function (string $form) {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
 
@@ -101,9 +105,9 @@ it('rejects an unknown form', function () {
 
     $this->postJson('/api/builder/buildings', [
         'name' => 'Novo',
-        'form' => 'loteamento',
+        'form' => $form,
     ])->assertUnprocessable()->assertJsonValidationErrors('form');
-});
+})->with(['loteamento', 'house_and_lot']);
 
 it('changes the form while the building has no tower and no block', function () {
     $tenant = Tenant::factory()->create();
@@ -132,6 +136,36 @@ it('keeps the form when the building already has a tower', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors('form');
 
     expect($building->refresh()->form)->toBe(BuildingForm::Vertical);
+});
+
+it('keeps the form when the building already has a unit', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $building = Building::factory()->for($tenant)->create();
+    DB::table('units')->insert([
+        'id' => (string) Str::uuid(),
+        'tenant_id' => $tenant->id,
+        'building_id' => $building->id,
+        'code' => '1',
+        'role' => 'habitable',
+        'status' => 'available',
+        'no_garage' => false,
+        'not_sellable' => false,
+        'sort_order' => 0,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    Sanctum::actingAs($user);
+
+    $this->patchJson("/api/builder/buildings/{$building->id}", [
+        'form' => 'subdivision',
+    ])->assertUnprocessable()->assertJsonValidationErrors('form');
+
+    expect($building->refresh()->form)->toBe(BuildingForm::Vertical)
+        ->and($building->towers()->exists())->toBeFalse()
+        ->and($building->blocks()->exists())->toBeFalse()
+        ->and($building->units()->exists())->toBeTrue();
 });
 
 it('keeps the form when the building already has a block', function () {
@@ -172,7 +206,7 @@ it('rejects towers on a subdivision', function () {
 it('rejects an apartment unit on a house and lot building', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
-    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
     $tower = Tower::factory()->for($tenant)->for($building)->create();
 
     Sanctum::actingAs($user);
@@ -188,7 +222,7 @@ it('stores a lot with its plot and house beside the unit', function () {
     $block = Block::factory()->for($tenant)->create([
         'name' => 'Quadra A',
         'building_id' => Building::factory()->for($tenant)->create([
-            'form' => BuildingForm::HouseAndLot,
+            'form' => BuildingForm::SemiDetached,
         ])->id,
     ]);
     $unit = Unit::factory()->for($tenant)->create([
@@ -209,7 +243,6 @@ it('stores a lot with its plot and house beside the unit', function () {
         'corner' => true,
     ]);
     UnitHouse::factory()->for($tenant)->for($unit)->create([
-        'category' => HouseCategory::SemiDetached,
         'parking_spaces' => 2,
     ]);
 
@@ -218,6 +251,6 @@ it('stores a lot with its plot and house beside the unit', function () {
     expect($unit->tower_id)->toBeNull()
         ->and($unit->plot->corner)->toBeTrue()
         ->and($unit->plot->area_m2)->toEqual('360.00')
-        ->and($unit->house->category)->toBe(HouseCategory::SemiDetached)
-        ->and($unit->house->parking_spaces)->toBe(2);
+        ->and($unit->house->parking_spaces)->toBe(2)
+        ->and(Schema::hasColumn('unit_houses', 'category'))->toBeFalse();
 });

@@ -622,6 +622,7 @@ describe('BrokerUnitsDialog', () => {
         onOpenChange={() => {}}
         building={{
           ...building,
+          form: 'semi_detached',
           units: [
             {
               id: 'lot-1',
@@ -635,7 +636,6 @@ describe('BrokerUnitsDialog', () => {
               garage_stock_floor_ids: ['floor-s1'],
               plot: { area_m2: '360', frontage_m: '12', rear_m: '12', left_side_m: '30', right_side_m: '30', corner: true },
               house: {
-                category: 'semi_detached',
                 built_area_m2: '92',
                 bedrooms: 3,
                 suites: 1,
@@ -669,7 +669,7 @@ describe('BrokerUnitsDialog', () => {
 
     await revealUnits(user)
     await user.click(screen.getByRole('button', { name: /Quadra A/ }))
-    expect(screen.getByText('Geminada · frente 12 m · 2 vagas · esquina')).toBeInTheDocument()
+    expect(screen.getByText('Geminados · frente 12 m · 2 vagas · esquina')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reservar' }))
 
     expect(screen.queryByRole('heading', { name: 'Vagas de garagem' })).not.toBeInTheDocument()

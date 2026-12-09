@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Enums\CeilingType;
 use App\Enums\FlooringType;
-use App\Enums\HouseCategory;
 use App\Enums\OpeningType;
 use App\Enums\SolarPosition;
 use App\Enums\SunPeriod;
@@ -19,7 +18,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'tenant_id',
     'unit_id',
-    'category',
     'built_area_m2',
     'bedrooms',
     'suites',
@@ -41,7 +39,6 @@ class UnitHouse extends Model
     protected function casts(): array
     {
         return [
-            'category' => HouseCategory::class,
             'built_area_m2' => 'decimal:2',
             'bedrooms' => 'integer',
             'suites' => 'integer',

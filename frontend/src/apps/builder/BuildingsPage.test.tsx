@@ -156,6 +156,29 @@ describe('BuildingsPage', () => {
     expect(screen.queryByText('Pavimentos')).not.toBeInTheDocument()
   })
 
+  it('labels house and townhouse drafts and keeps them out of the tower wizard', async () => {
+    vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([
+      { ...verticalBuilding, id: 'h-1', slug: 'casa-do-lago', name: 'Casa do Lago', form: 'house', published: false, wizard_completed_at: null },
+      { ...verticalBuilding, id: 't-1', slug: 'vila-sobrados', name: 'Vila dos Sobrados', form: 'townhouse', published: false, wizard_completed_at: null },
+      { ...verticalBuilding, id: 'v-1', slug: 'torre-nova', name: 'Torre Nova', form: 'vertical', published: false, wizard_completed_at: null },
+    ])
+
+    render(
+      <MemoryRouter>
+        <BuildingsPage />
+      </MemoryRouter>,
+    )
+
+    const house = await screen.findByRole('link', { name: 'Casa do Lago' })
+    const townhouse = screen.getByRole('link', { name: 'Vila dos Sobrados' })
+
+    expect(house).toHaveAttribute('href', '/buildings/h-1')
+    expect(townhouse).toHaveAttribute('href', '/buildings/t-1')
+    expect(screen.getByRole('link', { name: 'Torre Nova' })).toHaveAttribute('href', '/buildings/v-1/wizard')
+    expect(within(house.closest('article') as HTMLElement).getByText('Casa')).toBeInTheDocument()
+    expect(within(townhouse.closest('article') as HTMLElement).getByText('Sobrados')).toBeInTheDocument()
+  })
+
   it('opens the floor status dialog without leaving the list', async () => {
     const user = userEvent.setup()
     vi.spyOn(api.builderApi, 'listBuildings').mockResolvedValue([verticalBuilding])

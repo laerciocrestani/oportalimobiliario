@@ -35,11 +35,9 @@ import {
   type BlockLayout,
   type HouseAndLotBlock,
   type HouseAndLotStructurePayload,
-  type HouseCategoryKind,
 } from '@/lib/api'
 
 type HouseDraft = {
-  category: HouseCategoryKind
   builtAreaM2: string
   bedrooms: string
   suites: string
@@ -90,12 +88,6 @@ const STATUSES = [
   ['unavailable', 'Indisponível'],
 ] as const
 
-const HOUSE_CATEGORIES = [
-  ['house', 'Casa'],
-  ['two_story', 'Sobrado'],
-  ['semi_detached', 'Geminada'],
-] as const
-
 const housesGuide = {
   icon: HomeIcon,
   title: 'Do endereço às casas',
@@ -116,7 +108,6 @@ function nextKey(): string {
 
 function blankHouse(): HouseDraft {
   return {
-    category: 'house',
     builtAreaM2: '',
     bedrooms: '',
     suites: '',
@@ -199,7 +190,6 @@ function fromApi(block: HouseAndLotBlock): BlockDraft {
       status: lot.status,
       locked: lot.locked,
       house: {
-        category: lot.house?.category ?? 'house',
         builtAreaM2: text(lot.house?.built_area_m2),
         bedrooms: text(lot.house?.bedrooms),
         suites: text(lot.house?.suites),
@@ -333,7 +323,6 @@ function buildStructurePayload(blocks: BlockDraft[]): HouseAndLotStructurePayloa
         price,
         status: lot.status,
         house: {
-          category: lot.house.category,
           built_area_m2: built,
           bedrooms,
           suites,
@@ -915,14 +904,6 @@ export function HouseAndLotPage() {
                                 ))}
                               </select>
                             </Field>
-                            <Choice
-                              id={`${selectedHouse.lot.key}-category`}
-                              label="Categoria da casa"
-                              value={selectedHouse.lot.house.category}
-                              disabled={selectedHouse.lot.locked}
-                              options={HOUSE_CATEGORIES.map(([value, label]) => ({ value, label }))}
-                              onChange={(value) => updateHouse(selectedHouse.block.key, selectedHouse.lot.key, { category: value as HouseCategoryKind })}
-                            />
                             <Field>
                               <FieldLabel htmlFor={`${selectedHouse.lot.key}-built`}>Área construída (m²)</FieldLabel>
                               <Input

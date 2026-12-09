@@ -46,7 +46,6 @@ const structure: HouseAndLotStructure = {
           status: 'available',
           locked: true,
           house: {
-            category: 'semi_detached',
             built_area_m2: '92.00',
             bedrooms: 3,
             suites: 1,
@@ -132,13 +131,12 @@ describe('HouseAndLotPage', () => {
     expect(await screen.findByRole('heading', { name: 'Estrutura' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Adicionar' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Adicionar quadra' }))
-    await user.selectOptions(screen.getByLabelText('Categoria da casa'), 'semi_detached')
+    expect(screen.queryByLabelText('Categoria da casa')).not.toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Vagas'), '2')
     await user.type(screen.getByLabelText('Quartos'), '3')
     await user.click(screen.getByRole('button', { name: 'Duplicar' }))
     await user.click(screen.getByRole('button', { name: 'Lote 2' }))
 
-    expect(screen.getByLabelText('Categoria da casa')).toHaveValue('semi_detached')
     expect(screen.getByLabelText('Quartos')).toHaveValue('3')
     expect(screen.getByLabelText('Número do lote')).toHaveValue('2')
 
@@ -156,15 +154,14 @@ describe('HouseAndLotPage', () => {
     const lots = replaceHouseAndLot.mock.calls[0][1].blocks[0].lots
     expect(lots).toHaveLength(2)
     expect(lots[0].house).toEqual(expect.objectContaining({
-      category: 'semi_detached',
       bedrooms: 3,
       parking_spaces: 2,
     }))
+    expect(lots[0].house).not.toHaveProperty('category')
     expect(lots[1]).toEqual(expect.objectContaining({
       code: '2',
       status: 'available',
       house: expect.objectContaining({
-        category: 'semi_detached',
         bedrooms: 3,
         parking_spaces: 2,
       }),
@@ -263,8 +260,7 @@ describe('HouseAndLotPage', () => {
 
     renderHouses('/buildings/house-1/houses')
 
-    expect(await screen.findByLabelText('Categoria da casa')).toBeDisabled()
-    expect(screen.getByLabelText('Vagas')).toBeDisabled()
+    expect(await screen.findByLabelText('Vagas')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remover lote' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Duplicar' })).toBeEnabled()
   })

@@ -8,6 +8,7 @@ use App\Models\Building;
 use App\Models\BuildingMedia;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -137,7 +138,7 @@ class BuildingMediaController extends Controller
         }
     }
 
-    protected function validateFileForCategory(\Illuminate\Http\UploadedFile $file, BuildingMediaCategory $category): void
+    protected function validateFileForCategory(UploadedFile $file, BuildingMediaCategory $category): void
     {
         $mimeType = (string) $file->getMimeType();
         $sizeKb = (int) ceil($file->getSize() / 1024);

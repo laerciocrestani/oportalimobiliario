@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Enums\UserActivityAction;
-use DateTimeInterface;
 use Database\Factories\UserActivityEventFactory;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;

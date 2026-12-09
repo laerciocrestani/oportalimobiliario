@@ -9,6 +9,7 @@
 use App\Enums\ReservationAttachmentKind;
 use App\Enums\ReservationStatus;
 use App\Enums\ReservationTimelineEventType;
+use App\Enums\UnitStatus;
 use App\Models\Building;
 use App\Models\ContractTemplate;
 use App\Models\Reservation;
@@ -28,7 +29,7 @@ function createReservationReadyForContractIssue(Tenant $tenant, User $broker): R
     $unit = Unit::factory()->for($tenant)->for($building)->create([
         'code' => '101',
         'price' => 450000,
-        'status' => \App\Enums\UnitStatus::Reserved,
+        'status' => UnitStatus::Reserved,
     ]);
 
     $reservation = Reservation::factory()->contractDataPending()->create([

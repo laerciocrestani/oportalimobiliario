@@ -7,7 +7,6 @@ use App\Models\Amenity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 /**
  * @see REQ-WIZ-010

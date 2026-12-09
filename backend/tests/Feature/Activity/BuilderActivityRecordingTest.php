@@ -6,14 +6,12 @@
 use App\Enums\ProposalDecision;
 use App\Enums\UnitStatus;
 use App\Enums\UserActivityAction;
-use App\Mail\BrokerInviteMail;
 use App\Models\BrokerTenant;
 use App\Models\Building;
 use App\Models\BuildingAccess;
 use App\Models\Reservation;
 use App\Models\ReservationProposal;
 use App\Models\Tenant;
-use App\Models\Tower;
 use App\Models\Unit;
 use App\Models\User;
 use App\Support\BuilderPermissions;

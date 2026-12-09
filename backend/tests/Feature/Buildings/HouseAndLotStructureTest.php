@@ -10,7 +10,6 @@
  */
 
 use App\Enums\BuildingForm;
-use App\Enums\HouseCategory;
 use App\Enums\ReservationStatus;
 use App\Enums\UnitRole;
 use App\Models\Building;
@@ -28,7 +27,7 @@ function makeHouseAndLot(): Building
     Sanctum::actingAs($user);
 
     return Building::factory()->for($tenant)->create([
-        'form' => BuildingForm::HouseAndLot,
+        'form' => BuildingForm::SemiDetached,
         'name' => 'Casas do Parque',
     ]);
 }
@@ -89,10 +88,9 @@ it('stores the house on every lot and does not create garage stock', function ()
             ],
         ],
     ])->assertOk()
-        ->assertJsonPath('blocks.0.lots.0.house.category', 'semi_detached')
+        ->assertJsonMissingPath('blocks.0.lots.0.house.category')
         ->assertJsonPath('blocks.0.lots.0.house.parking_spaces', 2)
         ->assertJsonPath('blocks.0.lots.0.grid_column', 1)
-        ->assertJsonPath('blocks.1.lots.0.house.category', 'house')
         ->assertJsonPath('blocks.1.lots.0.grid_column', 1)
         ->assertJsonPath('blocks.1.lots.1.grid_column', 2)
         ->assertJsonPath('blocks.1.lots.1.sort_order', 0)
@@ -105,7 +103,6 @@ it('stores the house on every lot and does not create garage stock', function ()
         ->and($lot->tower_id)->toBeNull()
         ->and($lot->price)->toBe('480000.00')
         ->and($lot->area_m2)->toBe('360.00')
-        ->and($lot->house->category)->toBe(HouseCategory::SemiDetached)
         ->and($lot->house->parking_spaces)->toBe(2)
         ->and($lot->house->built_area_m2)->toBe('92.00')
         ->and($building->units()->where('role', UnitRole::Garage)->exists())->toBeFalse()
@@ -116,10 +113,29 @@ it('stores the house on every lot and does not create garage stock', function ()
         ->assertJsonPath('blocks.0.lots.0.house.bedrooms', 3);
 });
 
+it('stores a lot when the current screen still sends a category', function () {
+    $building = makeHouseAndLot();
+    $payload = houseLotPayload('1');
+    unset($payload['house']['category']);
+
+    $this->putJson("/api/builder/buildings/{$building->id}/houses", [
+        'blocks' => [[
+            'name' => 'Quadra A',
+            'layout' => 'single',
+            'lots' => [$payload, houseLotPayload('2', [], ['category' => 'not-a-category'])],
+        ]],
+    ])->assertOk()
+        ->assertJsonMissingPath('blocks.0.lots.0.house.category')
+        ->assertJsonMissingPath('blocks.0.lots.1.house.category')
+        ->assertJsonPath('blocks.0.lots.1.house.bedrooms', 3);
+
+    expect(Unit::query()->where('code', '2')->firstOrFail()->house)->not->toBeNull();
+});
+
 it('rejects a house change on a lot with a cancelled reservation', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
-    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
 
     Sanctum::actingAs($user);
 
@@ -140,7 +156,7 @@ it('rejects a house change on a lot with a cancelled reservation', function () {
     ]);
 
     $edited = $lots;
-    $edited[0]['house']['category'] = 'house';
+    $edited[0]['house']['bedrooms'] = 1;
 
     $this->putJson("/api/builder/buildings/{$building->id}/houses", [
         'blocks' => [[
@@ -151,13 +167,13 @@ it('rejects a house change on a lot with a cancelled reservation', function () {
         ]],
     ])->assertUnprocessable();
 
-    expect(Unit::query()->whereKey($lots[0]['id'])->firstOrFail()->house->category)->toBe(HouseCategory::SemiDetached);
+    expect(Unit::query()->whereKey($lots[0]['id'])->firstOrFail()->house->bedrooms)->toBe(3);
 });
 
 it('rejects a lot without a house, a third parking space, and the wrong form', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
-    $houses = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    $houses = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
     $subdivision = Building::factory()->for($tenant)->create(['form' => BuildingForm::Subdivision]);
     $vertical = Building::factory()->for($tenant)->create();
 
@@ -214,7 +230,7 @@ it('rejects a lot without a house, a third parking space, and the wrong form', f
 
 it('requires a builder of the same tenant to replace houses', function () {
     $tenant = Tenant::factory()->create();
-    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::HouseAndLot]);
+    $building = Building::factory()->for($tenant)->create(['form' => BuildingForm::SemiDetached]);
     $payload = [
         'blocks' => [[
             'name' => 'Quadra A',

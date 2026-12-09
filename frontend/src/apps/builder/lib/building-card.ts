@@ -3,7 +3,7 @@ import type { Building, BuildingFormKind, CountRange } from '@/lib/api'
 export const buildingFormLabels: Record<BuildingFormKind, string> = {
   vertical: 'Edifício',
   subdivision: 'Loteamento',
-  house_and_lot: 'Geminados',
+  semi_detached: 'Geminados',
 }
 
 export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): string {
@@ -11,7 +11,7 @@ export function buildingEditorPath(building: Pick<Building, 'id' | 'form'>): str
     return `/buildings/${building.id}/subdivision`
   }
 
-  if (building.form === 'house_and_lot') {
+  if (building.form === 'semi_detached') {
     return `/buildings/${building.id}/houses`
   }
 

@@ -342,7 +342,7 @@ paths:
                   type: string
                 form:
                   type: string
-                  enum: [vertical, subdivision, house_and_lot]
+                  enum: [vertical, subdivision, house, townhouse, semi_detached]
                   description: Omitted value is stored as vertical so the current building wizard keeps working.
                 slug:
                   type: string
@@ -885,8 +885,8 @@ paths:
                   type: string
                 form:
                   type: string
-                  enum: [vertical, subdivision, house_and_lot]
-                  description: Changes only while the building has no tower and no block.
+                  enum: [vertical, subdivision, house, townhouse, semi_detached]
+                  description: Changes only while the building has no tower, no block and no unit.
                 slug:
                   type: string
                   nullable: true
@@ -1180,7 +1180,7 @@ paths:
   /api/builder/buildings/{building}/houses:
     get:
       summary: Read house-and-lot blocks
-      description: Only a building with form house_and_lot. Each lot includes the land sheet and the house sheet. Parking is informational and does not create garage units.
+      description: Only a building with form semi_detached. Each lot includes the land sheet and the house sheet. A sent house category is ignored. Parking is informational and does not create garage units.
       security:
         - bearerAuth: []
       parameters:
@@ -1205,7 +1205,7 @@ paths:
           description: Not found
     put:
       summary: Replace house-and-lot blocks
-      description: Only a building with form house_and_lot. Every lot requires a house. Parking is 1 or 2 and does not create garage stock. Locked lots follow the same cell and edit rules as the subdivision.
+      description: Only a building with form semi_detached. Every lot requires a house. A sent house category is ignored. Parking is 1 or 2 and does not create garage stock. Locked lots follow the same cell and edit rules as the subdivision.
       security:
         - bearerAuth: []
       parameters:
@@ -5467,11 +5467,8 @@ components:
         house:
           type: object
           nullable: true
-          description: Casa do lote. Presente só na forma geminados.
+          description: Casa do lote. Presente nas formas casa, sobrados e geminados.
           properties:
-            category:
-              type: string
-              enum: [house, two_story, semi_detached]
             built_area_m2:
               type: string
               nullable: true
@@ -5575,7 +5572,7 @@ components:
           enum: [residential, commercial, mixed]
         form:
           type: string
-          enum: [vertical, subdivision, house_and_lot]
+          enum: [vertical, subdivision, house, townhouse, semi_detached]
         wizard_step:
           type: integer
           nullable: true
@@ -5698,11 +5695,8 @@ components:
                       type: boolean
     HouseSheetInput:
       type: object
-      required: [category, parking_spaces]
+      required: [parking_spaces]
       properties:
-        category:
-          type: string
-          enum: [house, two_story, semi_detached]
         built_area_m2:
           type: number
           nullable: true
@@ -5813,9 +5807,6 @@ components:
                       type: object
                       nullable: true
                       properties:
-                        category:
-                          type: string
-                          enum: [house, two_story, semi_detached]
                         built_area_m2:
                           type: string
                           nullable: true

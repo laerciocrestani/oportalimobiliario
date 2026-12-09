@@ -30,6 +30,8 @@ class BuilderPermissions
 
     public const MANAGE_PROPOSALS = 'proposals.manage';
 
+    public const MANAGE_DATIONS = 'dations.manage';
+
     public const VIEW_AUDIT = 'audit.view';
 
     /**
@@ -49,6 +51,7 @@ class BuilderPermissions
             self::MANAGE_TEAM,
             self::MANAGE_CONTRACTS,
             self::MANAGE_PROPOSALS,
+            self::MANAGE_DATIONS,
             self::VIEW_AUDIT,
         ];
     }
@@ -70,6 +73,7 @@ class BuilderPermissions
             self::MANAGE_TEAM => 'Gerenciar equipe',
             self::MANAGE_CONTRACTS => 'Gerenciar contratos',
             self::MANAGE_PROPOSALS => 'Gerenciar propostas',
+            self::MANAGE_DATIONS => 'Gerir dações',
             self::VIEW_AUDIT => 'Auditar atividade da equipe',
         ];
     }

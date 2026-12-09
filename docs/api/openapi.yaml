@@ -500,6 +500,322 @@ paths:
           description: Invalid CEP
         '503':
           description: ViaCEP unavailable
+  /api/builder/dations:
+    get:
+      summary: List dations of the builder tenant
+      description: Requires dations.manage. Omits patrimony (CPF, previous owner name, registry number and encumbrance text). Query q filters street, number, neighborhood, city and state.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Address search across street, number, neighborhood, city and state.
+      responses:
+        '200':
+          description: Tenant-scoped list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DationListItem'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage
+    post:
+      summary: Create a dation draft
+      description: Accepts an incomplete draft. Does not accept published or published_at.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DationWrite'
+      responses:
+        '201':
+          description: Created dation, including patrimony
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage
+        '422':
+          description: Invalid price, CPF or other field
+  /api/builder/dations/{dation}:
+    get:
+      summary: Show a dation
+      description: Includes patrimony. Another tenant receives 403.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Dation detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+    patch:
+      summary: Update a dation
+      description: Partial update. Does not accept published or published_at. Publishing uses a separate route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DationWrite'
+      responses:
+        '200':
+          description: Updated dation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+        '422':
+          description: Invalid field, or published was sent
+    delete:
+      summary: Delete a dation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+  /api/builder/dations/{dation}/publish:
+    post:
+      summary: Publish a dation
+      description: Builder only. Requires a complete address and at least one photo. There is no public, broker, or admin route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Published dation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+        '422':
+          description: Address is incomplete or the gallery is empty. The dation stays a draft.
+  /api/builder/dations/{dation}/unpublish:
+    post:
+      summary: Return a dation to draft
+      description: Builder only. Clears published and published_at even when the ficha is complete. There is no public, broker, or admin route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Dation back to draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dation'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+  /api/builder/dations/{dation}/media:
+    post:
+      summary: Upload a dation photo
+      description: JPEG, PNG or WebP up to 5MB. No PDF and no internal/external category. The first photo is the cover (lowest sort_order). Builder only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Stored photo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DationMedia'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Dation not found
+        '422':
+          description: File is not a JPEG, PNG or WebP image
+  /api/builder/dations/{dation}/media/order:
+    patch:
+      summary: Reorder dation photos
+      description: ids run from the cover to the last photo. The cover is the lowest sort_order. Builder only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+      responses:
+        '200':
+          description: Photos in cover order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DationMedia'
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '422':
+          description: The id list does not match the gallery
+  /api/builder/dations/{dation}/media/{media}:
+    delete:
+      summary: Delete a dation photo
+      description: Removes the file. Deleting the last photo of a published dation returns it to draft. Builder only.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Photo not found on this dation
+  /api/builder/dations/{dation}/media/{media}/file:
+    get:
+      summary: Download a dation photo
+      description: Builder only. No public, broker or admin route.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: dation
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: media
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Image file
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Missing dations.manage or another tenant
+        '404':
+          description: Photo not found on this dation
   /api/builder/buildings/{building}:
     get:
       summary: Show building with towers, units and units_summary
@@ -4331,6 +4647,251 @@ components:
           type: string
         active:
           type: boolean
+    DationListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        kind:
+          type: string
+          nullable: true
+          enum: [land, house, apartment]
+        price_brl:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [draft, published]
+        city:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+    Dation:
+      allOf:
+        - $ref: '#/components/schemas/DationListItem'
+        - type: object
+          properties:
+            zip:
+              type: string
+              nullable: true
+            street:
+              type: string
+              nullable: true
+            number:
+              type: string
+              nullable: true
+            complement:
+              type: string
+              nullable: true
+            state:
+              type: string
+              nullable: true
+            occupancy:
+              type: string
+              nullable: true
+              enum: [vacant, occupied, rented]
+            encumbrance:
+              type: string
+              nullable: true
+              enum: [clear, encumbered]
+            encumbrance_notes:
+              type: string
+              nullable: true
+            registry_number:
+              type: string
+              nullable: true
+            previous_owner_name:
+              type: string
+              nullable: true
+            previous_owner_cpf:
+              type: string
+              nullable: true
+              description: Eleven digits, returned only on the detail
+            land_area_m2:
+              type: string
+              nullable: true
+            built_area_m2:
+              type: string
+              nullable: true
+            private_area_m2:
+              type: string
+              nullable: true
+            topography:
+              type: string
+              nullable: true
+              enum: [flat, uphill, downhill]
+            walled:
+              type: boolean
+              nullable: true
+            bedrooms:
+              type: integer
+              nullable: true
+            suites:
+              type: integer
+              nullable: true
+            bathrooms:
+              type: integer
+              nullable: true
+            parking_spaces:
+              type: integer
+              nullable: true
+            floor_number:
+              type: integer
+              nullable: true
+            condominium_name:
+              type: string
+              nullable: true
+            description:
+              type: string
+              nullable: true
+            amenity_ids:
+              type: array
+              items:
+                type: integer
+            published_at:
+              type: string
+              format: date-time
+              nullable: true
+            media:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  original_name:
+                    type: string
+                  mime_type:
+                    type: string
+                  size_bytes:
+                    type: integer
+                  sort_order:
+                    type: integer
+    DationWrite:
+      type: object
+      description: Any subset of the ficha. published and published_at are rejected.
+      properties:
+        kind:
+          type: string
+          nullable: true
+          enum: [land, house, apartment]
+        price_brl:
+          type: number
+          nullable: true
+          minimum: 0
+        zip:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        complement:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        occupancy:
+          type: string
+          nullable: true
+          enum: [vacant, occupied, rented]
+        encumbrance:
+          type: string
+          nullable: true
+          enum: [clear, encumbered]
+        encumbrance_notes:
+          type: string
+          nullable: true
+        registry_number:
+          type: string
+          nullable: true
+        previous_owner_name:
+          type: string
+          nullable: true
+        previous_owner_cpf:
+          type: string
+          nullable: true
+        land_area_m2:
+          type: number
+          nullable: true
+          minimum: 0
+        built_area_m2:
+          type: number
+          nullable: true
+          minimum: 0
+        private_area_m2:
+          type: number
+          nullable: true
+          minimum: 0
+        topography:
+          type: string
+          nullable: true
+          enum: [flat, uphill, downhill]
+        walled:
+          type: boolean
+          nullable: true
+        bedrooms:
+          type: integer
+          nullable: true
+          minimum: 0
+        suites:
+          type: integer
+          nullable: true
+          minimum: 0
+        bathrooms:
+          type: integer
+          nullable: true
+          minimum: 0
+        parking_spaces:
+          type: integer
+          nullable: true
+          minimum: 0
+        floor_number:
+          type: integer
+          nullable: true
+          minimum: 0
+        condominium_name:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        amenity_ids:
+          type: array
+          items:
+            type: integer
+    DationMedia:
+      type: object
+      properties:
+        id:
+          type: integer
+        original_name:
+          type: string
+        mime_type:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        size_bytes:
+          type: integer
+        sort_order:
+          type: integer
+          description: The cover is the lowest sort_order
     InccIndex:
       type: object
       properties:

@@ -32,6 +32,9 @@ export function BuilderDashboardShell({ title, children, detail, actions, fill =
         if (item.url === '/contracts') {
           return permissions.includes('contracts.manage')
         }
+        if (item.url === '/dations') {
+          return permissions.includes('dations.manage')
+        }
         if (item.url === '/team') {
           return permissions.includes('team.manage')
         }

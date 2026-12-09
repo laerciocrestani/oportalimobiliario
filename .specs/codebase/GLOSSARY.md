@@ -7,6 +7,8 @@ Code identifiers, database schema, and API contracts use **English**. User-facin
 | PT (legacy) | EN (code) |
 |-------------|-----------|
 | empreendimento | `building` |
+| dação | `dation` |
+| gerir dações | `dations.manage` |
 | adicional | `amenity` |
 | unidade | `unit` |
 | reserva | `reservation` |

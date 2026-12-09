@@ -32,13 +32,13 @@
 
 ## Sessão atual
 
-- **Fase:** data de entrega do empreendimento, implementada nesta branch
-- **Branch:** `laercio/data-entrega-empreendimento` (a partir de `origin/main`)
-- **Última etapa concluída:** mês e marco pronto para morar na torre do edifício e no empreendimento das outras formas; frase nos mostruários, inclusive nos cards novos da `main`
-- **Próxima etapa:** code review do pull request
-- **Spec:** `.specs/features/building-delivery/spec.md`
-- **Descoberta:** `docs/discovery/resumo-data-entrega-empreendimento.md`
-- **Nota:** migração `2026_12_07_140000_add_delivery_month_to_buildings_and_towers` já rodou no Postgres de dev. Pest da entrega, listagem pública, torres e unidades do corretor passou. Vitest de `BuildingsPage` e `BuildingEditForm` passou.
+- **Fase:** dações da construtora, T3 e T16 concluídas na branch `feature/dations`
+- **Próxima etapa:** T4 em `.specs/features/dations/tasks.md`
+- **Spec:** `.specs/features/dations/spec.md`
+- **Design:** `.specs/features/dations/design.md`
+- **Descoberta:** `docs/discovery/resumo-dacoes.md`
+- **Handoff:** `.specs/HANDOFF.md`
+- **Nota:** a entrega de data do empreendimento segue na branch `laercio/data-entrega-empreendimento`, com Pest e Vitest daquela frente já verdes. Não misturar com dação.
 
 ## Preferences
 

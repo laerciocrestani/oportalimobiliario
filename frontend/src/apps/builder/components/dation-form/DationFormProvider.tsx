@@ -214,7 +214,7 @@ function blank(value: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-export function parseBrlPrice(value: string): number | null {
+function parseBrlPrice(value: string): number | null {
   const trimmed = value.trim()
 
   if (trimmed === '') {

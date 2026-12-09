@@ -38,6 +38,44 @@ const defaultGuide: IdentityGuide = {
   ],
 }
 
+export function BlockNamingFields({
+  value,
+  onChange,
+  name = 'wizard-block-naming',
+}: {
+  value: BlockNaming
+  onChange: (value: BlockNaming) => void
+  name?: string
+}) {
+  return (
+    <FieldSet>
+      <legend className="text-sm font-medium">Padrão das quadras</legend>
+      <div className="flex flex-col gap-2">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="radio"
+            name={name}
+            value="letters"
+            checked={value === 'letters'}
+            onChange={() => onChange('letters')}
+          />
+          Quadra A, B, C ...
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="radio"
+            name={name}
+            value="numbers"
+            checked={value === 'numbers'}
+            onChange={() => onChange('numbers')}
+          />
+          Quadra 01, 02, ...
+        </label>
+      </div>
+    </FieldSet>
+  )
+}
+
 type BuildingWizardIdentityStepProps = {
   form: BuildingIdentityForm
   onChange: (form: BuildingIdentityForm) => void
@@ -116,31 +154,7 @@ export function BuildingWizardIdentityStep({
                   </select>
                 </Field>
                 {blockNaming ? (
-                  <FieldSet>
-                    <legend className="text-sm font-medium">Padrão das quadras</legend>
-                    <div className="flex flex-col gap-2">
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name="wizard-block-naming"
-                          value="letters"
-                          checked={blockNaming.value === 'letters'}
-                          onChange={() => blockNaming.onChange('letters')}
-                        />
-                        Quadra A, B, C ...
-                      </label>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input
-                          type="radio"
-                          name="wizard-block-naming"
-                          value="numbers"
-                          checked={blockNaming.value === 'numbers'}
-                          onChange={() => blockNaming.onChange('numbers')}
-                        />
-                        Quadra 01, 02, ...
-                      </label>
-                    </div>
-                  </FieldSet>
+                  <BlockNamingFields value={blockNaming.value} onChange={blockNaming.onChange} />
                 ) : null}
                 <FieldSet disabled={priceModeLocked}>
                   <legend className="text-sm font-medium">{priceLegend}</legend>

@@ -51,6 +51,7 @@ export type PlotLotCard = {
 export type PlotBlockCard = {
   key: string
   name: string
+  showName?: boolean
   locked: boolean
   lots: PlotLotCard[]
 }
@@ -218,6 +219,8 @@ export function PlotBlockStack({
         ) : blocks.map((block) => {
           const expanded = openKeys.has(block.key)
 
+          const showName = block.showName !== false
+
           return (
             <ContextMenu key={block.key}>
               <ContextMenuTrigger className="block w-full">
@@ -226,11 +229,18 @@ export function PlotBlockStack({
                   selected={selectedBlockKey === block.key}
                   expanded={expanded}
                   unitsId={`plot-block-${block.key}`}
-                  ariaLabel={block.name}
+                  ariaLabel={showName ? block.name : 'Lotes'}
                   icon={Icon}
-                  badgeLabel={block.name}
+                  badgeLabel={showName ? block.name : null}
                   unitCountLabel={lotCountLabel(block.lots)}
-                  trailing={<BlockMenu block={block} onAddLot={onAddLot} onRemoveBlock={onRemoveBlock} />}
+                  trailing={
+                    <BlockMenu
+                      block={block}
+                      showName={showName}
+                      onAddLot={onAddLot}
+                      onRemoveBlock={onRemoveBlock}
+                    />
+                  }
                   onToggle={() => {
                     const willOpen = !expanded
                     toggle(block.key)
@@ -284,17 +294,26 @@ export function PlotBlockStack({
 
 function BlockMenu({
   block,
+  showName,
   onAddLot,
   onRemoveBlock,
 }: {
   block: PlotBlockCard
+  showName: boolean
   onAddLot: (blockKey: string) => void
   onRemoveBlock: (blockKey: string) => void
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button type="button" variant="ghost" size="icon-sm" aria-label={`Ações da quadra ${block.name}`} />}
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={showName ? `Ações da quadra ${block.name}` : 'Ações dos lotes'}
+          />
+        }
       >
         <EllipsisVerticalIcon />
       </DropdownMenuTrigger>

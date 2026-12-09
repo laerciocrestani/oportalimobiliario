@@ -117,10 +117,10 @@ export function PlotFormReviewStep({
           {blocks.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhuma quadra cadastrada ainda.</p>
           ) : (
-            blocks.map((block) => (
-              <div key={block.name} className="flex flex-col gap-2">
+            blocks.map((block, index) => (
+              <div key={`${block.name}-${index}`} className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium">{block.name}</p>
+                  {block.name ? <p className="text-sm font-medium">{block.name}</p> : null}
                   <span className="text-xs text-muted-foreground">
                     {block.lots.length} {block.lots.length === 1 ? 'lote' : 'lotes'}
                   </span>

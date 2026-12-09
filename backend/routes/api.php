@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\Builder\CepController;
 use App\Http\Controllers\Api\Builder\ContractIssueController;
 use App\Http\Controllers\Api\Builder\ContractTemplateController;
 use App\Http\Controllers\Api\Builder\DationController;
+use App\Http\Controllers\Api\Builder\DationMediaController;
 use App\Http\Controllers\Api\Builder\HouseAndLotStructureController;
 use App\Http\Controllers\Api\Builder\InccIndexController as BuilderInccIndexController;
 use App\Http\Controllers\Api\Builder\ProposalIssueController;
@@ -140,6 +141,10 @@ Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permiss
     Route::apiResource('dations', DationController::class);
     Route::post('/dations/{dation}/publish', [DationController::class, 'publish']);
     Route::post('/dations/{dation}/unpublish', [DationController::class, 'unpublish']);
+    Route::post('/dations/{dation}/media', [DationMediaController::class, 'store']);
+    Route::patch('/dations/{dation}/media/order', [DationMediaController::class, 'order']);
+    Route::delete('/dations/{dation}/media/{media}', [DationMediaController::class, 'destroy']);
+    Route::get('/dations/{dation}/media/{media}/file', [DationMediaController::class, 'file']);
     Route::apiResource('buildings', BuildingController::class);
     Route::put('/buildings/{building}/structure', [BuildingStructureController::class, 'update']);
     Route::get('/buildings/{building}/lots', [SubdivisionStructureController::class, 'show']);

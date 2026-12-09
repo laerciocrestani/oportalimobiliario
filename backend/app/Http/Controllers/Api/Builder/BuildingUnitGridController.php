@@ -16,6 +16,7 @@ use App\Models\Building;
 use App\Services\BuildingUnitGridService;
 use App\Services\UserActivityCatalog;
 use App\Support\AmenityPresentation;
+use App\Support\BuildingDelivery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,7 +39,7 @@ class BuildingUnitGridController extends Controller
         private readonly UserActivityCatalog $activityCatalog,
     ) {}
 
-    public function update(Request $request, Building $building, BuildingUnitGridService $grid): JsonResponse
+    public function update(Request $request, Building $building, BuildingUnitGridService $grid, BuildingDelivery $delivery): JsonResponse
     {
         $this->authorize('update', $building);
 
@@ -87,6 +88,7 @@ class BuildingUnitGridController extends Controller
             $building,
             $building->units()->count(),
         );
+        $delivery->attachTowers($building->towers);
 
         return response()->json(AmenityPresentation::decorateBuilding($building));
     }

@@ -4,7 +4,7 @@ import PublicHeader from '@/components/PublicHeader.astro'
 import PublicLayout from '@/layouts/PublicLayout.astro'
 import { PublicApiError, getBuildingBySlug } from '@/lib/api'
 import { formatAmenityNames, formatListedPrice, formatLocation, formatUnitSpecSummary } from '@/lib/format'
-import { isSaleUnit } from '@/lib/modelo'
+import { buildingFormLabel, isSaleUnit } from '@/lib/modelo'
 import { buildBuildingSeo, siteBaseUrl } from '@/lib/seo'
 
 const { slug } = Astro.params
@@ -27,6 +27,7 @@ try {
 }
 
 const saleUnits = (building.units ?? []).filter(isSaleUnit)
+const formLabel = buildingFormLabel(building.form)
 ---
 
 <PublicLayout seo={seo}>
@@ -36,6 +37,7 @@ const saleUnits = (building.units ?? []).filter(isSaleUnit)
 
     <header class="building-detail__header">
       <h1>{building.name}</h1>
+      {formLabel && <p class="building-detail__location">{formLabel}</p>}
       {
         building.city && (
           <p class="building-detail__location">{formatLocation(building.city, building.state)}</p>

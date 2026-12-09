@@ -2,6 +2,7 @@
 import type { PublicBuildingListItem } from '@/lib/api'
 import { publicMediaUrl } from '@/lib/api'
 import { formatLocation, formatListedPrice, formatUnitSpecSummary } from '@/lib/format'
+import { buildingFormLabel } from '@/lib/modelo'
 
 interface Props {
   building: PublicBuildingListItem
@@ -11,6 +12,7 @@ const { building } = Astro.props
 const coverUrl = building.cover_image ? publicMediaUrl(building.cover_image.url) : null
 const cheapest = building.cheapest_unit
 const cheapestSpec = cheapest ? formatUnitSpecSummary(cheapest) : ''
+const formLabel = buildingFormLabel(building.form)
 ---
 
 <article class="building-card">
@@ -32,6 +34,7 @@ const cheapestSpec = cheapest ? formatUnitSpecSummary(cheapest) : ''
 
     <div class="building-card__body">
       <h2 class="building-card__title">{building.name}</h2>
+      {formLabel && <p class="building-card__location">{formLabel}</p>}
       <p class="building-card__location">{formatLocation(building.city, building.state)}</p>
       {building.delivery_label && <p class="building-card__delivery">{building.delivery_label}</p>}
       {

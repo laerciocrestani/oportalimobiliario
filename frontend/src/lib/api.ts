@@ -317,11 +317,7 @@ export type SubdivisionStructurePayload = {
   }>
 }
 
-export type HouseCategoryKind = 'house' | 'two_story' | 'semi_detached'
-
 export type HouseSheet = {
-  /** @deprecated A API não devolve mais a categoria do lote (OPO-30). Leitores do corretor e do site saem na OPO-35. */
-  category?: HouseCategoryKind
   built_area_m2: string | null
   bedrooms: number | null
   suites: number | null

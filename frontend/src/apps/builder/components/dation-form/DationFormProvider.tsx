@@ -1,11 +1,17 @@
 import { createContext, use, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import {
+  blank,
+  emptyDationGeneralFields,
+  generalPayload,
+  publishReasons,
+  type DationGeneralFields,
+} from '@/apps/builder/components/dation-form/dation-form-fields'
 import {
   builderApi,
   type Dation,
-  type DationEncumbrance,
   type DationKind,
-  type DationOccupancy,
   type DationMedia,
   type DationStatus,
   type DationTopography,
@@ -13,24 +19,6 @@ import {
 } from '@/lib/api'
 
 export type DationTab = 'general' | 'features' | 'description' | 'photos'
-
-export type DationGeneralFields = {
-  kind: DationKind | ''
-  price_brl: string
-  zip: string
-  street: string
-  number: string
-  complement: string
-  neighborhood: string
-  city: string
-  state: string
-  occupancy: DationOccupancy | ''
-  encumbrance: DationEncumbrance | ''
-  encumbrance_notes: string
-  registry_number: string
-  previous_owner_name: string
-  previous_owner_cpf: string
-}
 
 export type DationFeatureFields = {
   land_area_m2: string
@@ -47,7 +35,7 @@ export type DationFeatureFields = {
   amenity_ids: number[]
 }
 
-export const emptyDationFeatureFields: DationFeatureFields = {
+const emptyDationFeatureFields: DationFeatureFields = {
   land_area_m2: '',
   built_area_m2: '',
   private_area_m2: '',
@@ -82,7 +70,7 @@ const featuresByKind: Record<DationKind, ReadonlyArray<(typeof featureKeys)[numb
   apartment: ['private_area_m2', 'bedrooms', 'suites', 'bathrooms', 'parking_spaces', 'floor_number', 'condominium_name'],
 }
 
-export function retainForKind(kind: DationKind | '', features: DationFeatureFields): DationFeatureFields {
+function retainForKind(kind: DationKind | '', features: DationFeatureFields): DationFeatureFields {
   const allowed = new Set<string>(kind === '' ? [] : featuresByKind[kind])
   const next = { ...features }
 
@@ -93,24 +81,6 @@ export function retainForKind(kind: DationKind | '', features: DationFeatureFiel
   }
 
   return next
-}
-
-export const emptyDationGeneralFields: DationGeneralFields = {
-  kind: '',
-  price_brl: '',
-  zip: '',
-  street: '',
-  number: '',
-  complement: '',
-  neighborhood: '',
-  city: '',
-  state: '',
-  occupancy: '',
-  encumbrance: '',
-  encumbrance_notes: '',
-  registry_number: '',
-  previous_owner_name: '',
-  previous_owner_cpf: '',
 }
 
 type DationFormState = {
@@ -127,6 +97,7 @@ type DationFormState = {
   description: string
   status: DationStatus
   publishing: boolean
+  deleting: boolean
 }
 
 type DationFormActions = {
@@ -141,6 +112,7 @@ type DationFormActions = {
   setDescription: (description: string) => void
   publish: () => void
   unpublish: () => void
+  remove: () => Promise<boolean>
   save: (event: FormEvent) => void
 }
 
@@ -151,6 +123,7 @@ type DationFormContextValue = {
 
 const DationFormContext = createContext<DationFormContextValue | null>(null)
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook do provider
 export function useDationForm(): DationFormContextValue {
   const value = use(DationFormContext)
 
@@ -159,31 +132,6 @@ export function useDationForm(): DationFormContextValue {
   }
 
   return value
-}
-
-export function publishReasons(fields: DationGeneralFields, photoCount: number): string[] {
-  const reasons: string[] = []
-
-  if (!addressIsReady(fields)) {
-    reasons.push('Informe o endereço completo para publicar.')
-  }
-
-  if (photoCount < 1) {
-    reasons.push('Inclua ao menos uma foto para publicar.')
-  }
-
-  return reasons
-}
-
-function addressIsReady(fields: DationGeneralFields): boolean {
-  const zip = fields.zip.replace(/\D/g, '')
-
-  return zip.length === 8
-    && fields.street.trim() !== ''
-    && fields.number.trim() !== ''
-    && fields.neighborhood.trim() !== ''
-    && fields.city.trim() !== ''
-    && /^[A-Za-z]{2}$/.test(fields.state.trim())
 }
 
 function serverErrorMessage(err: unknown, fallback: string): string {
@@ -208,50 +156,6 @@ function serverErrorMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-function blank(value: string): string | null {
-  const trimmed = value.trim()
-
-  return trimmed === '' ? null : trimmed
-}
-
-function parseBrlPrice(value: string): number | null {
-  const trimmed = value.trim()
-
-  if (trimmed === '') {
-    return null
-  }
-
-  const normalized = trimmed.includes(',')
-    ? trimmed.replaceAll('.', '').replace(',', '.')
-    : /^\d{1,3}(\.\d{3})+$/.test(trimmed)
-      ? trimmed.replaceAll('.', '')
-      : trimmed
-
-  const parsed = Number(normalized)
-
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-export function generalPayload(fields: DationGeneralFields): DationWrite {
-  return {
-    kind: fields.kind || null,
-    price_brl: parseBrlPrice(fields.price_brl),
-    zip: fields.zip || null,
-    street: blank(fields.street),
-    number: blank(fields.number),
-    complement: blank(fields.complement),
-    neighborhood: blank(fields.neighborhood),
-    city: blank(fields.city),
-    state: blank(fields.state)?.toUpperCase() ?? null,
-    occupancy: fields.occupancy || null,
-    encumbrance: fields.encumbrance || null,
-    encumbrance_notes: fields.encumbrance === 'encumbered' ? blank(fields.encumbrance_notes) : null,
-    registry_number: blank(fields.registry_number),
-    previous_owner_name: blank(fields.previous_owner_name),
-    previous_owner_cpf: blank(fields.previous_owner_cpf),
-  }
-}
-
 function numeric(value: string): number | null {
   const trimmed = value.trim().replace(',', '.')
 
@@ -264,7 +168,7 @@ function numeric(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-export function featurePayload(kind: DationKind | '', features: DationFeatureFields): DationWrite {
+function featurePayload(kind: DationKind | '', features: DationFeatureFields): DationWrite {
   const allowed = new Set<string>(kind === '' ? [] : featuresByKind[kind])
   const payload: DationWrite = {
     amenity_ids: features.amenity_ids,
@@ -308,7 +212,7 @@ export function featurePayload(kind: DationKind | '', features: DationFeatureFie
   return payload
 }
 
-export function fieldsFromDation(dation: Dation): DationGeneralFields {
+function fieldsFromDation(dation: Dation): DationGeneralFields {
   return {
     kind: dation.kind ?? '',
     price_brl: dation.price_brl ?? '',
@@ -328,7 +232,7 @@ export function fieldsFromDation(dation: Dation): DationGeneralFields {
   }
 }
 
-export function featuresFromDation(dation: Dation): DationFeatureFields {
+function featuresFromDation(dation: Dation): DationFeatureFields {
   return {
     land_area_m2: dation.land_area_m2 ?? '',
     built_area_m2: dation.built_area_m2 ?? '',
@@ -365,26 +269,26 @@ export function DationFormProvider({
   const [description, setDescription] = useState('')
   const [status, setStatus] = useState<DationStatus>('draft')
   const [publishing, setPublishing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!dationId) {
-      setLoading(false)
       return
     }
 
     let active = true
-    setLoading(true)
-    setError(null)
 
     void builderApi.getDation(dationId)
       .then((dation) => {
-        if (active) {
-          setFields(fieldsFromDation(dation))
-          setFeatures(featuresFromDation(dation))
-          setMedia(dation.media ?? [])
-          setDescription(dation.description ?? '')
-          setStatus(dation.status)
+        if (!active) {
+          return
         }
+
+        setFields(fieldsFromDation(dation))
+        setFeatures(featuresFromDation(dation))
+        setMedia(dation.media ?? [])
+        setDescription(dation.description ?? '')
+        setStatus(dation.status)
       })
       .catch(() => {
         if (active) {
@@ -571,6 +475,31 @@ export function DationFormProvider({
     }
   }
 
+  async function remove(): Promise<boolean> {
+    if (!dationId || deleting) {
+      return false
+    }
+
+    setDeleting(true)
+    setError(null)
+
+    try {
+      await builderApi.deleteDation(dationId)
+      toast.success('Ficha excluída.')
+      navigate('/dations')
+
+      return true
+    } catch (err: unknown) {
+      const message = serverErrorMessage(err, 'Não foi possível excluir a ficha.')
+      setError(message)
+      toast.error(message)
+
+      return false
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault()
     setSaving(true)
@@ -607,6 +536,7 @@ export function DationFormProvider({
       description,
       status,
       publishing,
+      deleting,
     },
     actions: {
       selectTab: setTab,
@@ -632,6 +562,7 @@ export function DationFormProvider({
       unpublish: () => {
         void unpublish()
       },
+      remove,
       save: (event) => {
         void save(event)
       },

@@ -114,6 +114,10 @@ class DationMediaController extends Controller
 
         Storage::disk('local')->delete($path);
 
+        if (! $dation->media()->exists()) {
+            $this->dations->removeEmptyDirectory((string) $dation->id);
+        }
+
         return response()->json(null, 204);
     }
 

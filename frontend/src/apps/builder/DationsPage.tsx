@@ -38,17 +38,25 @@ function kindLabel(kind: DationKind | null): string {
 export function DationsPage() {
   const [dations, setDations] = useState<DationListItem[]>([])
   const [query, setQuery] = useState('')
+  const [submittedQuery, setSubmittedQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [pendingDelete, setPendingDelete] = useState<DationListItem | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  async function load(q?: string) {
-    setError(null)
-
+  async function load(q: string, nextPage: number) {
     try {
-      const trimmed = q?.trim() ?? ''
-      setDations(await builderApi.listDations(trimmed === '' ? undefined : trimmed))
+      const trimmed = q.trim()
+      const result = await builderApi.listDations({
+        q: trimmed === '' ? undefined : trimmed,
+        page: nextPage,
+      })
+      setError(null)
+      setDations(result.data)
+      setPage(result.current_page)
+      setLastPage(result.last_page)
     } catch {
       setError('Não foi possível carregar as dações.')
     } finally {
@@ -57,12 +65,38 @@ export function DationsPage() {
   }
 
   useEffect(() => {
-    void load()
+    let active = true
+
+    void builderApi.listDations({ page: 1 })
+      .then((result) => {
+        if (!active) {
+          return
+        }
+
+        setDations(result.data)
+        setPage(result.current_page)
+        setLastPage(result.last_page)
+      })
+      .catch(() => {
+        if (active) {
+          setError('Não foi possível carregar as dações.')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
   }, [])
 
   function handleSearch(event: FormEvent) {
     event.preventDefault()
-    void load(query)
+    setSubmittedQuery(query)
+    void load(query, 1)
   }
 
   async function confirmDelete() {
@@ -75,8 +109,9 @@ export function DationsPage() {
 
     try {
       await builderApi.deleteDation(pendingDelete.id)
-      setDations((current) => current.filter((item) => item.id !== pendingDelete.id))
+      const nextPage = dations.length === 1 && page > 1 ? page - 1 : page
       setPendingDelete(null)
+      await load(submittedQuery, nextPage)
     } catch {
       setError('Não foi possível excluir a ficha.')
     } finally {
@@ -140,6 +175,32 @@ export function DationsPage() {
           ))}
         </ul>
       )}
+
+      {lastPage > 1 ? (
+        <div className="mt-4 flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1 || loading || deleting}
+            onClick={() => void load(submittedQuery, page - 1)}
+          >
+            Anterior
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            Página {page} de {lastPage}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page >= lastPage || loading || deleting}
+            onClick={() => void load(submittedQuery, page + 1)}
+          >
+            Próxima
+          </Button>
+        </div>
+      ) : null}
 
       <Dialog
         open={pendingDelete !== null}

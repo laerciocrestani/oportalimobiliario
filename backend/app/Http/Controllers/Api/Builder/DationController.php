@@ -28,6 +28,11 @@ use Illuminate\Http\Request;
  */
 class DationController extends Controller
 {
+    /**
+     * Mesmo tamanho da lista de atividade do portal da construtora.
+     */
+    private const DEFAULT_PER_PAGE = 15;
+
     public function __construct(
         private readonly DationService $dations,
     ) {}
@@ -35,6 +40,10 @@ class DationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', Dation::class);
+
+        $data = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
 
         $dations = Dation::query()
             ->when($this->addressSearch($request), function (Builder $query, string $term): void {
@@ -50,9 +59,10 @@ class DationController extends Controller
             })
             ->latest('updated_at')
             ->latest('id')
-            ->get();
+            ->paginate((int) ($data['per_page'] ?? self::DEFAULT_PER_PAGE))
+            ->through(fn (Dation $dation): array => $this->summary($dation));
 
-        return response()->json($dations->map(fn (Dation $dation): array => $this->summary($dation))->values());
+        return response()->json($dations);
     }
 
     public function store(StoreDationRequest $request): JsonResponse

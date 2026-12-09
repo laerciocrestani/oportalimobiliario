@@ -151,6 +151,55 @@ it('unpublishes when the last photo is deleted and removes files when the dation
     Storage::disk('local')->assertMissing($keptPhoto->path);
 });
 
+it('removes the empty dation directory after the last photo and after the ficha', function () {
+    $tenant = Tenant::factory()->create();
+    $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();
+    $last = Dation::factory()->for($tenant)->create();
+    $onlyPhoto = DationMedia::factory()->for($last)->create([
+        'path' => "dations/{$last->id}/unica.jpg",
+    ]);
+    $withTwo = Dation::factory()->for($tenant)->create();
+    $firstPhoto = DationMedia::factory()->for($withTwo)->create([
+        'path' => "dations/{$withTwo->id}/a.jpg",
+        'sort_order' => 0,
+    ]);
+    $secondPhoto = DationMedia::factory()->for($withTwo)->create([
+        'path' => "dations/{$withTwo->id}/b.jpg",
+        'sort_order' => 1,
+    ]);
+    $ficha = Dation::factory()->for($tenant)->create();
+    $cover = DationMedia::factory()->for($ficha)->create([
+        'path' => "dations/{$ficha->id}/capa.jpg",
+    ]);
+
+    Storage::disk('local')->put($onlyPhoto->path, 'unica');
+    Storage::disk('local')->put($firstPhoto->path, 'a');
+    Storage::disk('local')->put($secondPhoto->path, 'b');
+    Storage::disk('local')->put($cover->path, 'capa');
+
+    Sanctum::actingAs($user);
+
+    $this->deleteJson("/api/builder/dations/{$last->id}/media/{$onlyPhoto->id}")
+        ->assertNoContent();
+
+    Storage::disk('local')->assertMissing($onlyPhoto->path);
+    expect(Storage::disk('local')->directoryExists("dations/{$last->id}"))->toBeFalse();
+
+    $this->deleteJson("/api/builder/dations/{$withTwo->id}/media/{$firstPhoto->id}")
+        ->assertNoContent();
+
+    Storage::disk('local')->assertMissing($firstPhoto->path);
+    Storage::disk('local')->assertExists($secondPhoto->path);
+    expect(Storage::disk('local')->directoryExists("dations/{$withTwo->id}"))->toBeTrue();
+
+    $this->deleteJson("/api/builder/dations/{$ficha->id}")
+        ->assertNoContent();
+
+    Storage::disk('local')->assertMissing($cover->path);
+    expect(Storage::disk('local')->directoryExists("dations/{$ficha->id}"))->toBeFalse()
+        ->and(Storage::disk('local')->directoryExists("dations/{$withTwo->id}"))->toBeTrue();
+});
+
 it('stores the extension from the validated mime instead of the file name', function () {
     $tenant = Tenant::factory()->create();
     $user = User::factory()->builder()->withBuilderPermissions()->for($tenant)->create();

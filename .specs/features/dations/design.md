@@ -53,7 +53,7 @@ sequenceDiagram
 | D-08 | Primeiro Salvar faz `POST` e troca a URL para `/dations/:id` | A galeria precisa do id. Criar a ficha ao abrir a tela deixa rascunho vazio na lista | `POST` vazio ao entrar em "Nova dação" |
 | D-09 | CEP e lista de adicionais reusam as rotas atuais | Já têm timeout, teste e catálogo fechado | Endpoint novo de CEP ou cópia dos adicionais dentro de dação |
 | D-10 | CPF só no `GET` de detalhe, gravado em dígitos | A lista circula mais. O log de atividade não recebe evento de dação nesta entrega | CPF em toda resposta de lista |
-| D-11 | Sem paginação na v1 | A lista de empreendimentos do builder também devolve o tenant inteiro. O volume não foi definido | Paginar antes de existir volume |
+| D-11 | Lista paginada como a atividade da construtora | `GET /api/builder/dations` devolve o paginator do Laravel: `data`, `current_page`, `last_page`, `per_page` e `total`. O padrão é 15. `per_page` aceita de 1 a 100. `q` e a ordem `updated_at` desc, `id` desc continuam. A tela usa Anterior / Página / Próxima | Devolver o tenant inteiro, como a lista de empreendimentos ainda faz |
 | D-12 | Rótulo sem tipo usa "Imóvel" | Publicar não exige tipo. O rótulo ainda precisa de frase | Exigir tipo para publicar, além do que a descoberta fechou |
 
 ## Code Reuse Analysis
@@ -93,7 +93,7 @@ sequenceDiagram
   - `unpublish(Dation): Dation`
   - `delete(Dation): void`
 - **Dependencies**: pivot de adicionais, contagem de mídia
-- **Reuses**: transação do Laravel. `publish` lança `ValidationException` 422 quando o endereço está incompleto ou a galeria está vazia. `update` de ficha publicada com a regra quebrada grava `published = false` e `published_at = null`
+- **Reuses**: transação do Laravel. `publish` lança `ValidationException` 422 quando o endereço está incompleto ou a galeria está vazia. `update` de ficha publicada com a regra quebrada grava `published = false` e `published_at = null`. `delete` apaga os arquivos e, depois do commit, o diretório vazio `dations/{id}`
 
 ### DationMediaController
 
@@ -105,14 +105,14 @@ sequenceDiagram
   - `DELETE /api/builder/dations/{dation}/media/{media}`
   - `GET /api/builder/dations/{dation}/media/{media}/file`
 - **Dependencies**: `DationPolicy`, disco
-- **Reuses**: validação de MIME do upload de imagem do empreendimento. Remover a última foto de uma ficha publicada despublica na mesma transação
+- **Reuses**: validação de MIME do upload de imagem do empreendimento. Remover a última foto de uma ficha publicada despublica na mesma transação. Se essa foto era a última, o diretório vazio sai do disco depois do commit
 
 ### DationController
 
 - **Purpose**: Lista, detalhe, criação, edição, publicar, despublicar e excluir.
 - **Location**: `backend/app/Http/Controllers/Api/Builder/DationController.php`
 - **Interfaces**:
-  - `GET /api/builder/dations?q=`
+  - `GET /api/builder/dations?q=&page=&per_page=` paginado, 15 por página
   - `POST /api/builder/dations`
   - `GET /api/builder/dations/{dation}`
   - `PATCH /api/builder/dations/{dation}`
@@ -134,7 +134,7 @@ sequenceDiagram
 
 - **Purpose**: Lista com busca, rótulo, tipo, valor e status.
 - **Location**: `frontend/src/apps/builder/DationsPage.tsx`
-- **Interfaces**: busca `q`, abrir ficha, excluir com confirmação
+- **Interfaces**: busca `q`, paginação Anterior/Próxima, abrir ficha, excluir com confirmação
 - **Dependencies**: `GET /api/builder/dations`
 - **Reuses**: `BuilderDashboardShell`
 

@@ -33,6 +33,7 @@ Documentação válida **somente neste repositório** — projetos com stack par
 docker compose exec backend php artisan test --compact
 docker compose exec frontend pnpm test
 bash scripts/e2e.sh
+docker compose --profile e2e run --rm e2e   # E2E em container (ver docs/DEV_ACCESS.md)
 ```
 
 **Proibido no host:** `php artisan`, `composer`, `pnpm`, `npm`. 

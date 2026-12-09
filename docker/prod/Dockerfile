@@ -73,8 +73,15 @@ RUN set -eux; \
     ; \
     chown -R www-data:www-data storage bootstrap/cache; \
     php artisan package:discover --ansi || true; \
+    # Mantém libs de runtime (libpq5 etc.); só remove toolchains de build.
+    apt-mark manual \
+      nginx curl tzdata \
+      libpq5 libzip4 libicu72 libonig5 libxml2 libcurl4 \
+      libfreetype6 libjpeg62-turbo libpng16-16 libwebp7 \
+      || true; \
     apt-get purge -y --auto-remove \
         git \
+        unzip \
         libpq-dev \
         libzip-dev \
         libicu-dev \
@@ -87,7 +94,8 @@ RUN set -eux; \
         libwebp-dev \
     ; \
     rm -rf /var/lib/apt/lists/*; \
-    rm -f /usr/sbin/policy-rc.d
+    rm -f /usr/sbin/policy-rc.d; \
+    php -m | grep -qi '^pdo_pgsql$'
 
 EXPOSE 80
 STOPSIGNAL SIGQUIT

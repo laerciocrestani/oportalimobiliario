@@ -9,6 +9,8 @@ const baseProposal: ReservationProposal = {
   version: 1,
   client_name: 'Maria Silva',
   client_phone: '11999999999',
+  party_kind: 'individual',
+  deposit_kind: 'pix',
   payment_terms: 'Entrada de R$ 50.000 + 24x de R$ 5.000',
   decision: 'returned',
   decision_note: 'Ajustar condições de pagamento.',

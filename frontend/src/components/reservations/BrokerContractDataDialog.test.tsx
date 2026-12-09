@@ -34,6 +34,8 @@ const proposal: ReservationProposal = {
   client_name: 'Ana Silva',
   client_email: '',
   client_phone: '(11) 88888-8888',
+  party_kind: 'individual',
+  deposit_kind: 'pix',
   client_cpf: '',
   address: '',
   city: '',

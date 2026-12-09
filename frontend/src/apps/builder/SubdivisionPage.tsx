@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CopyPlusIcon, LandPlotIcon, LayersIcon, ListChecksIcon } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { BuildingWizardIdentityStep } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import {
-  BuildingWizardIdentityStep,
   emptyIdentityForm,
   type BlockNaming,
   type BuildingIdentityForm,
-} from '@/apps/builder/components/BuildingWizardIdentityStep'
+} from '@/apps/builder/lib/building-identity-form'
 import { BuildingWizardMediaStep } from '@/apps/builder/components/BuildingWizardMediaStep'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { DeliveryFields } from '@/apps/builder/components/DeliveryFields'

@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeftIcon } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { BuildingWizardIdentityStep } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import {
-  BuildingWizardIdentityStep,
   emptyIdentityForm,
   type BuildingIdentityForm,
-} from '@/apps/builder/components/BuildingWizardIdentityStep'
+} from '@/apps/builder/lib/building-identity-form'
 import {
   BuildingWizardContext,
   useBuildingWizard,
@@ -41,7 +41,6 @@ import { resumeWizardUiStep, WIZARD_LAST_STEP } from '@/apps/builder/lib/wizard-
 import { Button } from '@/components/ui/button'
 import { ApiRequestError, builderApi } from '@/lib/api'
 
-export { useBuildingWizard } from '@/apps/builder/components/building-wizard-context'
 
 type WizardLocationState = {
   step?: number
@@ -165,7 +164,7 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
     return () => {
       cancelled = true
     }
-  }, [buildingId, location.state])
+  }, [buildingId, location.state, navigate])
 
   function goToStep(step: number) {
     setCurrentStep(step)
@@ -469,7 +468,7 @@ export function BuildingWizardProvider({ buildingId, children }: ProviderProps) 
   return <BuildingWizardContext value={value}>{children}</BuildingWizardContext>
 }
 
-function WizardFrame({ children }: { children: ReactNode }) {
+export function WizardFrame({ children }: { children: ReactNode }) {
   const { actions } = useBuildingWizard()
 
   return (
@@ -513,7 +512,7 @@ function WizardIdentitySection() {
   )
 }
 
-function WizardCurrentStep() {
+export function WizardCurrentStep() {
   const { state } = useBuildingWizard()
 
   let step = <WizardPublishStep />
@@ -535,7 +534,7 @@ function WizardCurrentStep() {
   )
 }
 
-function WizardFooter() {
+export function WizardFooter() {
   const { state, actions, meta } = useBuildingWizard()
 
   return (
@@ -581,7 +580,7 @@ function WizardFooter() {
   )
 }
 
-function WizardError() {
+export function WizardError() {
   const { state } = useBuildingWizard()
 
   if (!state.error) {
@@ -591,11 +590,3 @@ function WizardError() {
   return <p className="text-sm text-destructive">{state.error}</p>
 }
 
-export const BuildingWizard = {
-  Provider: BuildingWizardProvider,
-  Frame: WizardFrame,
-  Steps: WizardStepsNav,
-  CurrentStep: WizardCurrentStep,
-  Footer: WizardFooter,
-  Error: WizardError,
-}

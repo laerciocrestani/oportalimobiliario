@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { StructureEditor } from '@/apps/builder/components/StructureEditor'
+import {
+  StructureEditorFloorWorkspace,
+  StructureEditorMirrorPanel,
+  StructureEditorProvider,
+  StructureEditorSelectedUnit,
+  StructureEditorSkeleton,
+  StructureEditorTowerTabs,
+} from '@/apps/builder/components/StructureEditor'
 import type { Building } from '@/lib/api'
 import {
   buildSkeleton,
@@ -41,7 +48,7 @@ function StructureEditorHarness({ initialTowers = [] }: { initialTowers?: StackT
     selectedTower?.floors.find((floor) => floor.number === selectedFloorNumber) ?? null
 
   return (
-    <StructureEditor.Provider
+    <StructureEditorProvider
       state={{ towers, selectedTowerIndex, selectedFloorNumber, skeleton, mirror }}
       actions={{
         setSkeleton: (patch) => setSkeleton((current) => ({ ...current, ...patch })),
@@ -86,12 +93,12 @@ function StructureEditorHarness({ initialTowers = [] }: { initialTowers?: StackT
       }}
       meta={{ selectedTower, selectedFloor }}
     >
-      <StructureEditor.Skeleton />
-      <StructureEditor.TowerTabs />
-      <StructureEditor.MirrorPanel />
-      <StructureEditor.FloorWorkspace />
-      <StructureEditor.SelectedUnit unit={selectedFloor?.units[0] ?? null} />
-    </StructureEditor.Provider>
+      <StructureEditorSkeleton />
+      <StructureEditorTowerTabs />
+      <StructureEditorMirrorPanel />
+      <StructureEditorFloorWorkspace />
+      <StructureEditorSelectedUnit unit={selectedFloor?.units[0] ?? null} />
+    </StructureEditorProvider>
   )
 }
 

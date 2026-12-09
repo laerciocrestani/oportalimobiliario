@@ -1,5 +1,12 @@
 import { useParams } from 'react-router-dom'
-import { BuildingWizard, useBuildingWizard } from '@/apps/builder/components/BuildingWizardProvider'
+import { useBuildingWizard } from '@/apps/builder/components/building-wizard-context'
+import {
+  BuildingWizardProvider,
+  WizardCurrentStep,
+  WizardError,
+  WizardFooter,
+  WizardFrame,
+} from '@/apps/builder/components/BuildingWizardProvider'
 import { BuilderDashboardShell } from '@/apps/builder/components/BuilderDashboardShell'
 import { Badge } from '@/components/ui/badge'
 
@@ -25,11 +32,11 @@ function BuildingWizardShell() {
         </>
       }
     >
-      <BuildingWizard.Frame>
-        <BuildingWizard.Error />
-        <BuildingWizard.CurrentStep />
-        <BuildingWizard.Footer />
-      </BuildingWizard.Frame>
+      <WizardFrame>
+        <WizardError />
+        <WizardCurrentStep />
+        <WizardFooter />
+      </WizardFrame>
     </BuilderDashboardShell>
   )
 }
@@ -38,8 +45,8 @@ export function BuildingWizardPage() {
   const { buildingId } = useParams()
 
   return (
-    <BuildingWizard.Provider buildingId={buildingId}>
+    <BuildingWizardProvider buildingId={buildingId}>
       <BuildingWizardShell />
-    </BuildingWizard.Provider>
+    </BuildingWizardProvider>
   )
 }

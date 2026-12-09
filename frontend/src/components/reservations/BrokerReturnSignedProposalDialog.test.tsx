@@ -19,7 +19,7 @@ describe('BrokerReturnSignedProposalDialog', () => {
 
     vi.mocked(brokerApi.returnSignedProposal).mockResolvedValue({
       id: 12,
-      unit_id: 1,
+      unit_id: '1',
       broker_id: 2,
       client_id: 3,
       status: 'deposit_pending',

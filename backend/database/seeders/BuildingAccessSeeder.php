@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Building;
 use App\Models\BuildingAccess;
-use App\Models\Unit;
 use App\Models\UnitAccess;
 use App\Models\User;
 use Illuminate\Database\Seeder;

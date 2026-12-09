@@ -5,7 +5,7 @@ import type { Unit } from '@/lib/api'
 
 const units: Unit[] = [
   {
-    id: 1,
+    id: '1',
     code: '101',
     floor: 1,
     area_m2: '72.00',
@@ -19,7 +19,7 @@ const units: Unit[] = [
     ],
   },
   {
-    id: 2,
+    id: '2',
     code: '102',
     floor: 1,
     area_m2: '80.00',

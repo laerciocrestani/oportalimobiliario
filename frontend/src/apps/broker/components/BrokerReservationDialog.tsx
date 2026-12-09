@@ -48,7 +48,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { ProposalDecisionAlert } from '@/components/reservations/ProposalDecisionAlert'
 import { ReservationSubjectCard } from '@/components/reservations/ReservationSubjectCard'
-import { useReservationFileItems } from '@/components/reservations/ReservationAttachmentField'
+import { useReservationFileItems } from '@/components/reservations/use-reservation-file-items'
 import { ReservationFilesPanel } from '@/components/reservations/ReservationFilesPanel'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
@@ -106,7 +106,7 @@ export function BrokerReservationDialog({
   const [templateId, setTemplateId] = useState<number | null>(null)
   const [values, setValues] = useState<Record<string, string>>({})
   const [unitPriceOverride, setUnitPriceOverride] = useState<number | null>(null)
-  const [garagePriceOverrides, setGaragePriceOverrides] = useState<Record<number, number>>({})
+  const [garagePriceOverrides, setGaragePriceOverrides] = useState<Record<string, number>>({})
   const { files, setFiles } = useReservationFileItems()
 
   const clientName = client?.name.trim() ?? ''
@@ -214,8 +214,10 @@ export function BrokerReservationDialog({
       return
     }
 
+    const deadline = expiresAt
+
     function tick() {
-      const progress = draftSendProgress(expiresAt)
+      const progress = draftSendProgress(deadline)
       setExpired(progress.expired)
       setRemainingTime(progress.label)
       setRemainingPercent(progress.percent)
@@ -304,7 +306,7 @@ export function BrokerReservationDialog({
     setUnitPriceOverride(next)
   }
 
-  function commitGaragePrice(id: number, next: number) {
+  function commitGaragePrice(id: string, next: number) {
     const original = garageLines.find((spot) => spot.id === id)?.amount
 
     setGaragePriceOverrides((current) => {

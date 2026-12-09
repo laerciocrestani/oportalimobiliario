@@ -945,7 +945,7 @@ export function stacksFromBuilding(building: Building): StackTower[] {
             unitType: 'unit_type' in meta ? (meta.unit_type ?? null) : null,
             customized: meta.customized ?? false,
             notSellable: 'not_sellable' in meta ? meta.not_sellable === true : false,
-            garageFloorNumbers: floorGarageNumbers(meta),
+            garageFloorNumbers: 'garage_floor_numbers' in meta ? floorGarageNumbers(meta) : [],
             units:
               existing.length > 0
                 ? existing.map((unit, unitIndex) => unitFromApi(unit, meta.number, unitIndex, fallbackRole, floorsById))

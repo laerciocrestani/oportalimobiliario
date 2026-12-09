@@ -1,21 +1,21 @@
 export const PRE_RESERVE_POLL_MS = 5000
 
-export type UnitStatusSnapshot = Map<number, string>
+export type UnitStatusSnapshot = Map<string, string>
 
-export function buildStatusSnapshot(units: { id: number; status: string }[]): UnitStatusSnapshot {
+export function buildStatusSnapshot(units: { id: string; status: string }[]): UnitStatusSnapshot {
   return new Map(units.map((unit) => [unit.id, unit.status]))
 }
 
 export function detectPreHoldTransitionToast(
   previous: UnitStatusSnapshot,
   nextUnits: {
-    id: number
+    id: string
     status: string
     code: string
     floor_kind?: string | null
     pre_hold?: { held_by_me: boolean } | null
   }[],
-  toastShownFor: Set<number>,
+  toastShownFor: Set<string>,
 ): { unitCode: string; unitId: string } | null {
   for (const unit of nextUnits) {
     if (unit.floor_kind === 'garage') {

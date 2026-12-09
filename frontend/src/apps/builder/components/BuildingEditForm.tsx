@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BuildingDefaultsCard } from '@/apps/builder/components/BuildingDefaultsCard'
-import {
-  BuildingWizardIdentityStep,
-  type BuildingIdentityForm,
-} from '@/apps/builder/components/BuildingWizardIdentityStep'
+import { BuildingWizardIdentityStep } from '@/apps/builder/components/BuildingWizardIdentityStep'
+import { type BuildingIdentityForm } from '@/apps/builder/lib/building-identity-form'
 import {
   defaultsFromBuilding,
   defaultsUpdatePayload,

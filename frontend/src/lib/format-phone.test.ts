@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatBrazilianMobilePhone, isBrazilianMobilePhoneComplete, isBrazilianMobilePhoneValid, isValidEmail } from '@/lib/format-phone'
+import { formatBrazilianMobilePhone, isBrazilianMobilePhoneValid, isValidEmail } from '@/lib/format-phone'
 
 describe('formatBrazilianMobilePhone', () => {
   it('formats digits as brazilian mobile phone', () => {

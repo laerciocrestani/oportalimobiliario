@@ -17,15 +17,13 @@ import { BrokerReturnSignedProposalDialog } from '@/components/reservations/Brok
 import { ContractReviewDialog } from '@/components/reservations/ContractReviewDialog'
 import { ReservationChatPanel } from '@/components/reservations/ReservationChatPanel'
 import {
-  useReservationFileItems,
   type ReservationFileItem,
 } from '@/components/reservations/ReservationAttachmentField'
+import { useReservationFileItems } from '@/components/reservations/use-reservation-file-items'
 import { ReservationFilesPanel } from '@/components/reservations/ReservationFilesPanel'
 import { ReservationSubjectCard } from '@/components/reservations/ReservationSubjectCard'
-import {
-  isReturnedOrRejectedProposal,
-  ProposalDecisionAlert,
-} from '@/components/reservations/ProposalDecisionAlert'
+import { ProposalDecisionAlert } from '@/components/reservations/ProposalDecisionAlert'
+import { isReturnedOrRejectedProposal } from '@/components/reservations/proposal-decision'
 import { ReservationTimeline } from '@/components/reservations/ReservationTimeline'
 import {
   kanbanColumnLabel,
@@ -249,7 +247,7 @@ export function ReservationProgressDialog({
         status: timeline.unit.status,
         building: timeline.unit.building_name
           ? {
-              id: 0,
+              id: '',
               slug: '',
               name: timeline.unit.building_name,
               description: null,

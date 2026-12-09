@@ -1,7 +1,7 @@
 import {
   zipDigits,
   type BuildingIdentityForm,
-} from '@/apps/builder/components/BuildingWizardIdentityStep'
+} from '@/apps/builder/lib/building-identity-form'
 import { type BuildingDefaultsForm } from '@/apps/builder/lib/unit-spec'
 import type { Building } from '@/lib/api'
 

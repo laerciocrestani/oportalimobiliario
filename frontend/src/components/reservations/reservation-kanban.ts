@@ -13,7 +13,7 @@ import type {
   ReservationTimeline,
   ReservationWaitingOn,
 } from '@/lib/api'
-import { WAITING_LABEL } from '@/components/reservations/ReservationWaitingStatus'
+import { WAITING_LABEL } from '@/components/reservations/reservation-waiting'
 
 export type KanbanColumnTheme = {
   column: string
@@ -305,7 +305,9 @@ export function kanbanProcessHint(action: string | null | undefined): string {
 }
 
 export function resolveKanbanDrop(
-  reservation: Pick<BuilderReservationListItem, 'kanban_column' | 'allowed_kanban_moves'>,
+  reservation: Pick<BuilderReservationListItem, 'kanban_column'> & {
+    allowed_kanban_moves?: readonly ReservationKanbanColumn[] | null
+  },
   column: ReservationKanbanColumn | null,
 ): 'ignore' | 'move' | 'process_required' {
   if (column === null || column === reservation.kanban_column) {

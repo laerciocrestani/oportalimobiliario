@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { createElement, useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -32,7 +32,7 @@ import { addFloor, appendFloorUnit, duplicateFloor, duplicateFloorInsertNumber, 
 import { inccToBrl } from '@/apps/builder/lib/incc-price'
 import { formatGroupedInteger } from '@/apps/builder/lib/unit-input-mask'
 import { useStructureEditor } from '@/apps/builder/components/structure-editor-context'
-import { StructureEditor } from '@/apps/builder/components/StructureEditor'
+import { GarageStockPicker, StructureEditorSelectedUnit } from '@/apps/builder/components/StructureEditor'
 import { ConfirmRemovalDialog } from '@/apps/builder/components/ConfirmRemovalDialog'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -388,11 +388,11 @@ export function StructureFloorMap() {
         </Card>
 
         {selectedUnit ? (
-          <StructureEditor.SelectedUnit unit={selectedUnit} />
+          <StructureEditorSelectedUnit unit={selectedUnit} />
         ) : floor ? (
           <FloorDetails floor={floor} />
         ) : (
-          <StructureEditor.SelectedUnit unit={null} />
+          <StructureEditorSelectedUnit unit={null} />
         )}
       </div>
     </div>
@@ -415,7 +415,7 @@ function FloorChoiceSelect({
   onChange: (option: string) => void
 }) {
   const selected = options.includes(value)
-  const SelectedIcon = selected ? iconFor(value) : null
+  const selectedIcon = selected ? iconFor(value) : null
 
   return (
     <FieldSet>
@@ -432,18 +432,18 @@ function FloorChoiceSelect({
       >
         <SelectTrigger className="w-full" aria-label={label}>
           <SelectValue>
-            {SelectedIcon ? <SelectedIcon /> : null}
+            {selectedIcon ? createElement(selectedIcon) : null}
             {selected ? labelFor(value) : 'Selecione'}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
             {options.map((option) => {
-              const Icon = iconFor(option)
+              const icon = iconFor(option)
 
               return (
                 <SelectItem key={option} value={option}>
-                  <Icon />
+                  {createElement(icon)}
                   {labelFor(option)}
                 </SelectItem>
               )
@@ -465,7 +465,7 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
   const types = floorUnitTypeOptions(kind, floor.number, towerFloors)
   const unitType = shownUnitType(floor, belowHall)
   const typeLabel = unitType == null ? null : floorUnitTypeLabel(unitType)
-  const KindIcon = unitType == null ? floorIcon(kind) : TYPE_ICONS[unitType]
+  const kindIcon = unitType == null ? floorIcon(kind) : TYPE_ICONS[unitType]
 
   function choosePurpose(kind: 'hall' | 'residential' | 'commercial' | 'garage') {
     if (!tower || kind === floor.kind) {
@@ -510,7 +510,7 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
           <FieldSet>
             <FieldLegend variant="label">Finalidade</FieldLegend>
             <div className="flex items-center gap-2 text-sm">
-              <KindIcon className="size-4 text-primary" />
+              {createElement(kindIcon, { className: 'size-4 text-primary' })}
               {floorKindLabel(kind)}
             </div>
           </FieldSet>
@@ -529,7 +529,7 @@ function FloorDetails({ floor }: { floor: StackFloor }) {
             }}
           />
         ) : null}
-        <StructureEditor.GarageStock />
+        <GarageStockPicker />
       </CardContent>
     </Card>
   )

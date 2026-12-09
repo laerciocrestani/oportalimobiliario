@@ -5,46 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldGroup, FieldLabel, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-
-export type BlockNaming = 'letters' | 'numbers'
-
-export type BuildingIdentityForm = {
-  name: string
-  category: 'residential' | 'commercial' | 'mixed'
-  priceMode: 'incc' | 'fixed'
-  zip: string
-  street: string
-  number: string
-  complement: string
-  neighborhood: string
-  city: string
-  state: string
-}
-
-export const emptyIdentityForm: BuildingIdentityForm = {
-  name: '',
-  category: 'residential',
-  priceMode: 'incc',
-  zip: '',
-  street: '',
-  number: '',
-  complement: '',
-  neighborhood: '',
-  city: '',
-  state: '',
-}
-
-export function zipDigits(value: string): string {
-  return value.replace(/\D/g, '').slice(0, 8)
-}
-
-export function formatZip(digits: string): string {
-  if (digits.length <= 5) {
-    return digits
-  }
-
-  return `${digits.slice(0, 5)}-${digits.slice(5)}`
-}
+import {
+  formatZip,
+  zipDigits,
+  type BlockNaming,
+  type BuildingIdentityForm,
+} from '@/apps/builder/lib/building-identity-form'
 
 type GuideIcon = ComponentType<SVGProps<SVGSVGElement>>
 

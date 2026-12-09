@@ -150,8 +150,13 @@ export function BuildingDetailPage() {
                 </p>
               ) : null}
               {canManageBuildings ? (
-                <Button type="button" variant="outline" size="sm" asChild>
-                  <Link to={buildingEditorPath(building)}>Editar empreendimento</Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  nativeButton={false}
+                  render={<Link to={buildingEditorPath(building)} />}
+                >
+                  Editar empreendimento
                 </Button>
               ) : null}
             </div>

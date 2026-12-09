@@ -48,12 +48,15 @@ export function BrokersPage() {
     setBrokers(await builderApi.listBrokers())
   }
 
+  const permissionsKey = permissions.join(',')
+  const canManageAccess = permissions.includes('access.manage')
+
   useEffect(() => {
     if (permissionsLoading) {
       return
     }
 
-    if (!permissions.includes('access.manage')) {
+    if (!canManageAccess) {
       setLoading(false)
       return
     }
@@ -72,7 +75,7 @@ export function BrokersPage() {
     }
 
     void load()
-  }, [permissionsLoading, permissions.join(',')])
+  }, [permissionsLoading, permissionsKey, canManageAccess])
 
   function handleOpenAccess(broker: LinkedBroker) {
     setSelectedBroker(broker)

@@ -51,4 +51,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           npm install -g wrangler@4
+          wrangler pages project create opim-spa --production-branch=main || true
           wrangler pages deploy dist --project-name=opim-spa --branch=main --commit-dirty=true

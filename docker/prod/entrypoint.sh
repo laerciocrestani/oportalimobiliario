@@ -17,6 +17,13 @@ if [[ ! -e public/storage ]]; then
   php artisan storage:link --force || true
 fi
 
+php artisan optimize --no-interaction
+chown -R www-data:www-data storage bootstrap/cache || true
+
+if [[ "${1:-}" == "artisan" ]]; then
+  exec php -d opcache.enable_cli=1 "$@"
+fi
+
 php-fpm -t
 nginx -t
 

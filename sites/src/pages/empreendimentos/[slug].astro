@@ -30,6 +30,7 @@ import {
   phoneHref,
   saleUnits,
 } from '@/lib/modelo'
+import { brokerOrigin } from '@/lib/portals'
 import {
   EXEMPLO_SLUG,
   exemploAddress,
@@ -46,6 +47,7 @@ import {
 import { modeloBuildingSeo, modeloMessageSeo } from '@/lib/modelo-seo'
 import { withModeloTheme, type ModeloTheme } from '@/lib/modelo-theme'
 
+const brokerPortal = brokerOrigin()
 const slug = Astro.params.slug
 let detail: PublicBuildingDetail | null = null
 let listItem: PublicBuildingListItem | null = null
@@ -348,11 +350,11 @@ function companyBackHref(request: Request): string | null {
               </div>
               <p class="modelo-contact__error" data-access-error role="alert" tabindex="-1" hidden></p>
               <p class="modelo-contact__success" data-access-success role="status" tabindex="-1" hidden></p>
-              <a class="modelo-button" data-access-dashboard href="http://corretor.localhost:5173/" hidden>Abrir minha área</a>
+              <a class="modelo-button" data-access-dashboard href={`${brokerPortal}/`} hidden>Abrir minha área</a>
             </dialog>
           )
         }
-        <iframe hidden src="http://corretor.localhost:5173/session-bridge" title="Sessão do corretor" data-session-bridge onload="this.dataset.loaded='true'"></iframe>
+        <iframe hidden src={`${brokerPortal}/session-bridge`} title="Sessão do corretor" data-session-bridge onload="this.dataset.loaded='true'"></iframe>
       </>
     )
   }

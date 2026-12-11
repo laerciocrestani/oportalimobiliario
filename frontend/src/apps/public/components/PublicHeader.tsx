@@ -1,4 +1,5 @@
 import { Building2Icon } from 'lucide-react'
+import { PORTAL_URLS } from '@/lib/profile'
 
 export function PublicHeader() {
   return (
@@ -19,13 +20,13 @@ export function PublicHeader() {
             Lançamentos
           </a>
           <a
-            href="http://corretor.localhost:5173/login"
+            href={`${PORTAL_URLS.broker}/login`}
             className="hidden text-muted-foreground transition-colors hover:text-foreground sm:inline"
           >
             Corretor
           </a>
           <a
-            href="http://construtora.localhost:5173/login"
+            href={`${PORTAL_URLS.builder}/login`}
             className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground transition-opacity hover:opacity-90"
           >
             Construtora

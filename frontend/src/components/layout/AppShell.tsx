@@ -1,4 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { PORTAL_URLS } from '@/lib/profile'
 import { cn } from '@/lib/utils'
 
 type NavItem = {
@@ -8,10 +9,10 @@ type NavItem = {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Construtora', href: 'http://construtora.localhost:5173', external: true },
-  { label: 'Corretor', href: 'http://corretor.localhost:5173', external: true },
-  { label: 'Admin', href: 'http://admin.localhost:5173', external: true },
-  { label: 'Público', href: 'http://localhost:4321', external: true },
+  { label: 'Construtora', href: PORTAL_URLS.builder, external: true },
+  { label: 'Corretor', href: PORTAL_URLS.broker, external: true },
+  { label: 'Admin', href: PORTAL_URLS.admin, external: true },
+  { label: 'Público', href: PORTAL_URLS.public, external: true },
 ]
 
 export function AppShell() {

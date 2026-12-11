@@ -1,6 +1,5 @@
 import { clearSharedToken, readSharedToken, writeSharedToken } from '@/lib/auth-token'
-
-const BROKER_ORIGIN = 'http://corretor.localhost:5173'
+import { BROKER_ORIGIN } from '@/lib/portals'
 
 type SessionUser = {
   name: string

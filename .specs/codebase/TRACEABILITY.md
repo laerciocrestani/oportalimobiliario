@@ -326,6 +326,7 @@ Emissão de PDF (override de REQ-RTL-018: corretor **vê/baixa** o PDF): ver **b
 | REQ-ADM-004 | Admin UI | — | `AdminHome.tsx` | `AdminHome.test.tsx` |
 | REQ-ADM-005 | Editar name/slug/active | `TenantController.php` | `TenantEditPage.tsx` | `TenantEditPage.test.tsx` |
 | REQ-ADM-006 | Impersonate | `TenantController.php`, `AuthController.php` | `TenantImpersonateDialog.tsx`, `ImpersonatePage.tsx` | `TenantImpersonationTest.php` |
+| REQ-ADM-007 | Criar tenant cria admin da construtora e envia link para definir senha | `TenantController.php`, `TenantAdminInviteService.php`, `TenantAdminSetupController.php` | `AdminHome.tsx`, `TenantAdminSetupPage.tsx` | `TenantAdminInviteTest.php`, `AdminHome.test.tsx`, `TenantAdminSetupPage.test.tsx` |
 
 ---
 

@@ -40,6 +40,7 @@ Definidas em `frontend/src/App.tsx`.
 | `/dations/:id` | `DationFormPage` | `GET` / `PATCH /api/builder/dations/{id}` |
 | `/activity` | `ActivityPage` | `builderApi.listActivity` / `listActivityMembers` |
 | `/auth/impersonate` | `ImpersonatePage` | `authApi.exchangeImpersonation` |
+| `/setup/:token` | `TenantAdminSetupPage` | `builderApi.previewTenantAdminSetup` / `acceptTenantAdminSetup` |
 
 ### Broker (`corretor.localhost`)
 

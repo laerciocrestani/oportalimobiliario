@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\TenantAdminInviteService;
 use App\Services\UserActivityCatalog;
 use App\Support\BuilderPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -17,12 +19,14 @@ use Illuminate\Validation\Rule;
  * @see REQ-ADM-001
  * @see REQ-ADM-002
  * @see REQ-ADM-003
+ * @see REQ-ADM-007
  * @see REQ-LOG-003
  */
 class TenantController extends Controller
 {
     public function __construct(
         private readonly UserActivityCatalog $activityCatalog,
+        private readonly TenantAdminInviteService $adminInvites,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -36,19 +40,41 @@ class TenantController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $emailInput = $request->input('email');
+        if (is_string($emailInput)) {
+            $request->merge([
+                'email' => strtolower(trim($emailInput)),
+            ]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', 'unique:tenants,primary_email'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:tenants,slug'],
             'active' => ['sometimes', 'boolean'],
+        ], [
+            'name.required' => 'Informe o nome da construtora.',
+            'email.required' => 'Informe o e-mail principal.',
+            'email.email' => 'Informe um e-mail válido.',
+            'email.unique' => 'Este e-mail já está em uso.',
         ]);
 
-        if (! isset($data['slug'])) {
+        $email = $data['email'];
+        unset($data['email']);
+        $data['primary_email'] = $email;
+
+        if (! isset($data['slug']) || $data['slug'] === '') {
             $data['slug'] = Str::slug($data['name']).'-'.Str::lower(Str::random(4));
         }
 
-        $tenant = Tenant::query()->create($data);
+        $tenant = DB::transaction(function () use ($request, $data, $email): Tenant {
+            $tenant = Tenant::query()->create($data);
+            $invite = $this->adminInvites->provision($tenant, $email);
+            $this->activityCatalog->recordTenantCreated($request->user(), $tenant);
+            $this->adminInvites->send($invite);
 
-        $this->activityCatalog->recordTenantCreated($request->user(), $tenant);
+            return $tenant;
+        });
 
         return response()->json($tenant, 201);
     }

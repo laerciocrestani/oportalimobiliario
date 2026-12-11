@@ -61,6 +61,7 @@ use App\Http\Controllers\Api\Builder\ReservationWitnessController as BuilderRese
 use App\Http\Controllers\Api\Builder\SignatureSettingsController;
 use App\Http\Controllers\Api\Builder\SubdivisionStructureController;
 use App\Http\Controllers\Api\Builder\TeamMemberController;
+use App\Http\Controllers\Api\Builder\TenantAdminSetupController;
 use App\Http\Controllers\Api\Builder\TenantBrokerInviteLinkController;
 use App\Http\Controllers\Api\Builder\TowerController;
 use App\Http\Controllers\Api\Builder\UnitController;
@@ -119,6 +120,11 @@ Route::prefix('broker/join')->group(function () {
     Route::get('/preview', [BrokerJoinController::class, 'preview']);
     Route::post('/register', [BrokerJoinController::class, 'register']);
     Route::post('/resend-individual-invite', [BrokerJoinController::class, 'resendIndividualInvite']);
+});
+
+Route::prefix('builder/setup')->group(function () {
+    Route::get('/preview', [TenantAdminSetupController::class, 'preview']);
+    Route::post('/accept', [TenantAdminSetupController::class, 'accept']);
 });
 
 Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permissions.team', 'builder'])->prefix('builder')->group(function () {

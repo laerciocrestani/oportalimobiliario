@@ -45,6 +45,8 @@ Code identifiers, database schema, and API contracts use **English**. User-facin
 | Vendida (coluna Kanban) | `sold` |
 | Cancelada (coluna Kanban) | `cancelled` |
 | convite corretor | `broker_invite` |
+| e-mail principal da construtora | `primary_email` |
+| convite do admin da construtora | `tenant_admin_invite` |
 | acesso unidade | `unit_access` |
 | role construtora | `builder` |
 | role corretor | `broker` |

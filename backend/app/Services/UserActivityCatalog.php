@@ -387,10 +387,15 @@ class UserActivityCatalog
     public function recordTenantCreated(User $actor, Tenant $tenant): void
     {
         $status = $tenant->active ? 'ativa' : 'inativa';
+        $message = "Cadastrou a construtora {$tenant->name} (slug {$tenant->slug}, {$status})";
+
+        if (is_string($tenant->primary_email) && $tenant->primary_email !== '') {
+            $message .= " e enviou o acesso para {$tenant->primary_email}";
+        }
 
         $this->logger->record(
             action: UserActivityAction::TenantCreated,
-            message: "Cadastrou a construtora {$tenant->name} (slug {$tenant->slug}, {$status}).",
+            message: $message.'.',
             actor: $actor,
             tenantId: $tenant->id,
             resourceType: 'tenant',
@@ -398,6 +403,7 @@ class UserActivityCatalog
             newValues: [
                 'name' => $tenant->name,
                 'slug' => $tenant->slug,
+                'primary_email' => $tenant->primary_email,
                 'active' => $tenant->active,
             ],
         );

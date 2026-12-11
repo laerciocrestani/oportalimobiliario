@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'slug', 'active'])]
+#[Fillable(['name', 'slug', 'primary_email', 'active'])]
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */

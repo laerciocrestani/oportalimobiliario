@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ImpersonatePage } from '@/apps/auth/ImpersonatePage'
+import { TenantAdminSetupPage } from '@/apps/builder/TenantAdminSetupPage'
 import { LoginPage } from '@/apps/auth/LoginPage'
 import { LegacyPathNotice } from '@/apps/auth/LegacyPathNotice'
 import { isAuthenticatedProfile, PORTAL_URLS, resolveProfile } from '@/lib/profile'
@@ -60,6 +61,7 @@ function AuthenticatedPortal() {
         {profile === 'builder' ? (
           <>
             <Route path="/auth/impersonate" element={<ImpersonatePage />} />
+            <Route path="/setup/:token" element={<TenantAdminSetupPage />} />
             <Route
               path="/"
               element={

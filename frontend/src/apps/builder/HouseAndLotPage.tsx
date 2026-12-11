@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { CopyPlusIcon, HomeIcon, LayersIcon, ListChecksIcon } from 'lucide-react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { BuildingWizardIdentityStep } from '@/apps/builder/components/BuildingWizardIdentityStep'
+import { BlockNamingFields, BuildingWizardIdentityStep } from '@/apps/builder/components/BuildingWizardIdentityStep'
 import {
   emptyIdentityForm,
   type BlockNaming,
@@ -125,17 +125,31 @@ const housesGuide = {
   title: 'Do endereço às casas',
   blurb: 'Cada lote já nasce com a ficha da casa para o corretor vender o pacote completo.',
   steps: [
-    { icon: LayersIcon, title: 'Monte as quadras', text: 'Acrescente as quadras e os lotes com casa.' },
+    { icon: LayersIcon, title: 'Comece pela fileira', text: 'O primeiro lote já está na quadra. A segunda quadra pede o padrão de nomes.' },
     { icon: CopyPlusIcon, title: 'Copie a ficha', text: 'Duplique lotes preservando a casa, com número novo.' },
     { icon: ListChecksIcon, title: 'Revise antes de publicar', text: 'Confira quadras, casas e preços em um só lugar.' },
   ],
 }
+
+const SINGLE_ROW_NAME = 'Quadra'
 
 let draftKey = 0
 
 function nextKey(): string {
   draftKey += 1
   return `house-lot-${draftKey}`
+}
+
+function blankRow(): BlockDraft {
+  return {
+    key: nextKey(),
+    name: SINGLE_ROW_NAME,
+    lots: [blankLot('1')],
+  }
+}
+
+function blocksFromStructure(blocks: HouseAndLotBlock[]): BlockDraft[] {
+  return blocks.length > 0 ? blocks.map(fromApi) : [blankRow()]
 }
 
 function blankLot(code: string): LotDraft {
@@ -175,10 +189,31 @@ function blockName(index: number, naming: BlockNaming): string {
   return letter ? `Quadra ${letter}` : `Quadra ${index + 1}`
 }
 
-function followsBlockPattern(name: string, index: number): boolean {
+function isGeneratedBlockName(name: string): boolean {
+  for (let index = 0; index < 26; index += 1) {
+    if (name === blockName(index, 'letters') || name === blockName(index, 'numbers')) {
+      return true
+    }
+  }
+
+  return false
+}
+
+function acceptsSeriesRename(name: string, index: number): boolean {
   const trimmed = name.trim()
 
-  return trimmed === blockName(index, 'letters') || trimmed === blockName(index, 'numbers')
+  return (
+    trimmed === ''
+    || trimmed === SINGLE_ROW_NAME
+    || trimmed === blockName(index, 'letters')
+    || trimmed === blockName(index, 'numbers')
+  )
+}
+
+function isPlainRow(name: string): boolean {
+  const trimmed = name.trim()
+
+  return trimmed === '' || trimmed === SINGLE_ROW_NAME || acceptsSeriesRename(trimmed, 0)
 }
 
 function fromApi(block: HouseAndLotBlock): BlockDraft {
@@ -334,7 +369,7 @@ export function HouseAndLotPage() {
         setDescription(building.description ?? '')
         setStatus(listingStatus(building))
         setUpdatingExisting(Boolean(building.wizard_completed_at) || building.published)
-        setBlocks(structure.blocks.map(fromApi))
+        setBlocks(blocksFromStructure(structure.blocks))
         const step = resumeWizardUiStep(building.wizard_step, fromState)
         setCurrentStep(step)
         setMaxReachable(Math.max(step, building.wizard_step ?? 1, 1))
@@ -364,20 +399,34 @@ export function HouseAndLotPage() {
     setBlockNaming(naming)
     setBlocks((current) =>
       current.map((block, index) =>
-        followsBlockPattern(block.name, index) ? { ...block, name: blockName(index, naming) } : block,
+        acceptsSeriesRename(block.name, index) ? { ...block, name: blockName(index, naming) } : block,
       ),
     )
   }
 
   function addBlock() {
-    setBlocks((current) => [
-      ...current,
-      {
-        key: nextKey(),
-        name: blockName(current.length, blockNaming),
-        lots: [blankLot('1')],
-      },
-    ])
+    setBlocks((current) => {
+      if (current.length === 0) {
+        return [blankRow()]
+      }
+
+      const base =
+        current.length === 1
+          ? current.map((block, index) => ({
+              ...block,
+              name: acceptsSeriesRename(block.name, index) ? blockName(index, blockNaming) : block.name,
+            }))
+          : current
+
+      return [
+        ...base,
+        {
+          key: nextKey(),
+          name: blockName(base.length, blockNaming),
+          lots: [blankLot('1')],
+        },
+      ]
+    })
   }
 
   function addLot(blockKey: string) {
@@ -401,9 +450,14 @@ export function HouseAndLotPage() {
   }
 
   function removeBlock(blockKey: string) {
-    setBlocks((current) =>
-      current.filter((block) => block.key !== blockKey || block.lots.some((lot) => lot.locked)),
-    )
+    setBlocks((current) => {
+      const next = current.filter((block) => block.key !== blockKey || block.lots.some((lot) => lot.locked))
+      if (next.length === 1 && isGeneratedBlockName(next[0].name.trim())) {
+        return [{ ...next[0], name: SINGLE_ROW_NAME }]
+      }
+
+      return next
+    })
   }
 
   function duplicateLot(blockKey: string, lotKey: string) {
@@ -592,8 +646,8 @@ export function HouseAndLotPage() {
     }
 
     const structure = await row.save(buildingId, { blocks: payload })
-    setBlocks(structure.blocks.map(fromApi))
-    await builderApi.updateBuilding(buildingId, { wizard_step: 2 })
+    setBlocks(blocksFromStructure(structure.blocks))
+    await builderApi.updateBuilding(buildingId, { wizard_step: 2, block_naming: blockNaming })
     goToStep(3)
   }
 
@@ -743,7 +797,6 @@ export function HouseAndLotPage() {
                 subheading="Informe os dados de identificação e o endereço. Depois, organize as quadras."
                 priceLegend="Valor dos lotes"
                 guide={housesGuide}
-                blockNaming={{ value: blockNaming, onChange: chooseBlockNaming }}
               />
               <DeliveryFields
                 idPrefix={row.segment}
@@ -759,8 +812,15 @@ export function HouseAndLotPage() {
             <div className="flex flex-col gap-5">
               <div>
                 <h2 className="text-base font-semibold">Estrutura</h2>
-                <p className="text-sm text-muted-foreground">Monte as quadras e as fichas de casa de cada lote.</p>
+                <p className="text-sm text-muted-foreground">
+                  {blocks.length > 1
+                    ? 'Monte as quadras e as fichas de casa de cada lote.'
+                    : 'A fileira já começa com um lote. Outra quadra define o padrão dos nomes.'}
+                </p>
               </div>
+              {blocks.length > 1 ? (
+                <BlockNamingFields value={blockNaming} onChange={chooseBlockNaming} name="row-block-naming" />
+              ) : null}
               <PlotBlockStack
                 icon={HomeIcon}
                 selectedLotKey={selectedLotKey}
@@ -768,6 +828,7 @@ export function HouseAndLotPage() {
                 blocks={blocks.map((block) => ({
                   key: block.key,
                   name: block.name,
+                  showName: !(blocks.length === 1 && isPlainRow(block.name)),
                   locked: block.lots.some((lot) => lot.locked),
                   lots: block.lots.map((lot) => ({
                     key: lot.key,
@@ -861,23 +922,27 @@ export function HouseAndLotPage() {
               ) : selectedBlock ? (
                 <Card size="sm">
                   <CardHeader>
-                    <CardTitle>{selectedBlock.name}</CardTitle>
+                    <CardTitle>
+                      {blocks.length === 1 && isPlainRow(selectedBlock.name) ? 'Lotes' : selectedBlock.name}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-col gap-3">
-                    <Field>
-                      <FieldLabel htmlFor={`${selectedBlock.key}-name`}>Nome da quadra</FieldLabel>
-                      <Input
-                        id={`${selectedBlock.key}-name`}
-                        value={selectedBlock.name}
-                        onChange={(event) =>
-                          setBlocks((current) =>
-                            current.map((item) =>
-                              item.key === selectedBlock.key ? { ...item, name: event.target.value } : item,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
+                    {blocks.length === 1 && isPlainRow(selectedBlock.name) ? null : (
+                      <Field>
+                        <FieldLabel htmlFor={`${selectedBlock.key}-name`}>Nome da quadra</FieldLabel>
+                        <Input
+                          id={`${selectedBlock.key}-name`}
+                          value={selectedBlock.name}
+                          onChange={(event) =>
+                            setBlocks((current) =>
+                              current.map((item) =>
+                                item.key === selectedBlock.key ? { ...item, name: event.target.value } : item,
+                              ),
+                            )
+                          }
+                        />
+                      </Field>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       <Button type="button" variant="outline" onClick={() => addLot(selectedBlock.key)}>
                         Adicionar lote
@@ -913,7 +978,10 @@ export function HouseAndLotPage() {
               name={name}
               place={place}
               priceMode={form.priceMode}
-              blocks={blocks}
+              blocks={blocks.map((block) => ({
+                name: blocks.length === 1 && isPlainRow(block.name) ? '' : block.name,
+                lots: block.lots,
+              }))}
               onEditIdentity={() => goToStep(1)}
               onEditStructure={() => goToStep(2)}
             />

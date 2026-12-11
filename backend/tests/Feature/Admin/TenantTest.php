@@ -26,9 +26,11 @@ it('creates tenant as admin', function () {
     $this->postJson('/api/admin/tenants', [
         'name' => 'Nova Construtora',
         'slug' => 'nova-construtora',
+        'email' => 'admin@nova-construtora.test',
     ])
         ->assertCreated()
-        ->assertJsonPath('name', 'Nova Construtora');
+        ->assertJsonPath('name', 'Nova Construtora')
+        ->assertJsonPath('primary_email', 'admin@nova-construtora.test');
 
     $tenant = Tenant::query()->where('slug', 'nova-construtora')->first();
 

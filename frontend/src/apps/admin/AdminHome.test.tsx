@@ -36,6 +36,51 @@ describe('AdminHome', () => {
     expect(screen.getByRole('button', { name: 'Desativar' })).toBeInTheDocument()
   })
 
+  it('creates a tenant with the company name and primary email', async () => {
+    const user = userEvent.setup()
+    let resolveCreate: (tenant: api.Tenant) => void = () => {}
+    vi.spyOn(api.adminApi, 'createTenant').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve
+        }),
+    )
+
+    render(
+      <MemoryRouter>
+        <AdminHome />
+      </MemoryRouter>,
+    )
+
+    await user.type(screen.getByLabelText('Nome da construtora'), 'Nova')
+    await user.type(screen.getByLabelText('E-mail principal'), 'ana@nova.com')
+    await user.click(screen.getByRole('button', { name: 'Criar tenant' }))
+
+    expect(screen.getByRole('button', { name: 'Criando...' })).toBeDisabled()
+    expect(api.adminApi.createTenant).toHaveBeenCalledTimes(1)
+
+    resolveCreate({
+      id: 3,
+      name: 'Nova',
+      slug: 'nova',
+      primary_email: 'ana@nova.com',
+      active: true,
+    })
+
+    await waitFor(() => {
+      expect(api.adminApi.createTenant).toHaveBeenCalledWith({
+        name: 'Nova',
+        email: 'ana@nova.com',
+        slug: undefined,
+        active: true,
+      })
+    })
+
+    expect(
+      screen.getByText('A construtora foi criada. O link de acesso será enviado para ana@nova.com.'),
+    ).toBeInTheDocument()
+  })
+
   it('opens impersonate dialog and loads tenant users', async () => {
     const user = userEvent.setup()
     vi.spyOn(api.adminApi, 'listTenantUsers').mockResolvedValue([

@@ -30,7 +30,7 @@ import {
   phoneHref,
   saleUnits,
 } from '@/lib/modelo'
-import { brokerOrigin } from '@/lib/portals'
+import { BROKER_ORIGIN } from '@/lib/portals'
 import {
   EXEMPLO_SLUG,
   exemploAddress,
@@ -47,7 +47,7 @@ import {
 import { modeloBuildingSeo, modeloMessageSeo } from '@/lib/modelo-seo'
 import { withModeloTheme, type ModeloTheme } from '@/lib/modelo-theme'
 
-const brokerPortal = brokerOrigin()
+const brokerPortal = BROKER_ORIGIN
 const slug = Astro.params.slug
 let detail: PublicBuildingDetail | null = null
 let listItem: PublicBuildingListItem | null = null

@@ -87,7 +87,6 @@ services:
     dns:
       - 1.1.1.1
       - 1.0.0.1
-    entrypoint: ["php"]
     command: ["artisan", "queue:work", "--sleep=1", "--tries=3", "--max-time=3600"]
     env_file:
       - .env
@@ -130,7 +129,6 @@ services:
     dns:
       - 1.1.1.1
       - 1.0.0.1
-    entrypoint: ["php"]
     command: ["artisan", "schedule:work"]
     env_file:
       - .env

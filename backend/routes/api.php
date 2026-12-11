@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\AmenityController as AdminAmenityController;
 use App\Http\Controllers\Api\Admin\InccIndexController as AdminInccIndexController;
 use App\Http\Controllers\Api\Admin\TenantController as AdminTenantController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\Broker\ActivityController as BrokerActivityController;
 use App\Http\Controllers\Api\Broker\BrokerInviteController as BrokerBrokerInviteController;
 use App\Http\Controllers\Api\Broker\BrokerJoinController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Api\Builder\BuildingMediaController as BuilderBuildingM
 use App\Http\Controllers\Api\Builder\BuildingRequestController as BuilderBuildingRequestController;
 use App\Http\Controllers\Api\Builder\BuildingStructureController;
 use App\Http\Controllers\Api\Builder\BuildingUnitGridController;
+use App\Http\Controllers\Api\Builder\TenantNoteController;
 use App\Http\Controllers\Api\Builder\CepController;
 use App\Http\Controllers\Api\Builder\ContractIssueController;
 use App\Http\Controllers\Api\Builder\ContractTemplateController;
@@ -72,18 +74,11 @@ use App\Http\Controllers\Api\Public\BuildingMediaController as PublicBuildingMed
 use App\Http\Controllers\Api\Public\PublicSeoController;
 use App\Http\Controllers\Api\Public\WhatsAppWebhookController;
 use App\Http\Controllers\Api\Public\ZapSignWebhookController;
-use App\Models\Dation;
-use App\Models\TenantNote;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/webhooks/zapsign', [ZapSignWebhookController::class, 'handle']);
 
-Route::get('/health', function () {
-    return response()->json([
-        'status' => 'ok',
-        'service' => 'oportalimobiliario-api',
-    ]);
-});
+Route::get('/health', HealthController::class);
 
 Route::prefix('public')->group(function () {
     Route::get('/buildings', [PublicBuildingController::class, 'index']);
@@ -127,18 +122,13 @@ Route::prefix('broker/join')->group(function () {
 });
 
 Route::middleware(['auth:sanctum', 'tenant.from.user', 'tenant.ensure', 'permissions.team', 'builder'])->prefix('builder')->group(function () {
-    Route::get('/notes', function () {
-        return TenantNote::query()->orderBy('id')->get();
-    });
+    Route::get('/notes', [TenantNoteController::class, 'index']);
 
     Route::get('/activity/members', [BuilderActivityController::class, 'members']);
     Route::get('/activity', [BuilderActivityController::class, 'index']);
     Route::get('/cep/{cep}', [CepController::class, 'show']);
     Route::get('/amenities', [BuilderAmenityController::class, 'index']);
     Route::get('/incc-indices', [BuilderInccIndexController::class, 'index']);
-    Route::bind('dation', function (string $value) {
-        return Dation::query()->withoutGlobalScope('tenant')->whereKey($value)->firstOrFail();
-    });
     Route::apiResource('dations', DationController::class);
     Route::post('/dations/{dation}/publish', [DationController::class, 'publish']);
     Route::post('/dations/{dation}/unpublish', [DationController::class, 'unpublish']);

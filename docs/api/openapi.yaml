@@ -4505,12 +4505,33 @@ paths:
         '200':
           description: Paginated tenants
     post:
-      summary: Create tenant
+      summary: Create tenant and email the builder admin a password setup link
       security:
         - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name:
+                  type: string
+                  description: Construction company name
+                email:
+                  type: string
+                  format: email
+                  description: Primary email. Becomes the builder admin login.
+                slug:
+                  type: string
+                active:
+                  type: boolean
       responses:
         '201':
-          description: Created
+          description: Created tenant. primary_email is set and the setup email was sent.
+        '422':
+          description: Validation error
   /api/admin/tenants/{tenant}:
     get:
       summary: Show tenant
@@ -4540,6 +4561,43 @@ paths:
           description: Updated tenant
         '422':
           description: Validation error
+  /api/builder/setup/preview:
+    get:
+      summary: Preview a tenant admin password setup link
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invite preview with status pending, accepted, or expired
+        '422':
+          description: Unknown token
+  /api/builder/setup/accept:
+    post:
+      summary: Set the builder admin password from the emailed token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, name, password]
+              properties:
+                token:
+                  type: string
+                name:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Sanctum token and builder user
+        '422':
+          description: Invalid, expired, or already used token
   /api/admin/tenants/{tenant}/users:
     get:
       summary: List builder users for tenant

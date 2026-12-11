@@ -537,7 +537,23 @@ export type Tenant = {
   id: number
   name: string
   slug: string
+  primary_email?: string | null
   active: boolean
+}
+
+export type CreateTenantInput = {
+  name: string
+  email: string
+  slug?: string
+  active?: boolean
+}
+
+export type TenantAdminSetupPreview = {
+  name: string
+  email: string
+  tenant_name: string
+  status: 'pending' | 'accepted' | 'expired'
+  expires_at: string
 }
 
 export type TenantDetail = Tenant & {
@@ -1737,6 +1753,18 @@ export const builderApi = {
       })}`,
     ),
   listActivityMembers: () => apiFetch<ActivityMember[]>('/builder/activity/members'),
+  previewTenantAdminSetup: (token: string) =>
+    apiFetch<TenantAdminSetupPreview>(
+      `/builder/setup/preview?token=${encodeURIComponent(token)}`,
+      {},
+      false,
+    ),
+  acceptTenantAdminSetup: (data: { token: string; name: string; password: string }) =>
+    apiFetch<LoginResponse>(
+      '/builder/setup/accept',
+      { method: 'POST', body: JSON.stringify(data) },
+      false,
+    ),
 }
 
 export const brokerApi = {
@@ -2060,7 +2088,7 @@ export function publicMediaUrl(relativeUrl: string): string {
 export const adminApi = {
   listTenants: () => apiFetch<Paginated<Tenant>>('/admin/tenants'),
   getTenant: (id: number) => apiFetch<TenantDetail>(`/admin/tenants/${id}`),
-  createTenant: (data: Partial<Tenant>) =>
+  createTenant: (data: CreateTenantInput) =>
     apiFetch<Tenant>('/admin/tenants', { method: 'POST', body: JSON.stringify(data) }),
   updateTenant: (id: number, data: Partial<Tenant>) =>
     apiFetch<Tenant>(`/admin/tenants/${id}`, { method: 'PUT', body: JSON.stringify(data) }),

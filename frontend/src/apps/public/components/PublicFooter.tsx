@@ -1,3 +1,5 @@
+import { PORTAL_URLS } from '@/lib/profile'
+
 export function PublicFooter() {
   const year = new Date().getFullYear()
 
@@ -15,12 +17,12 @@ export function PublicFooter() {
           <p className="text-sm font-medium">Portais</p>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li>
-              <a href="http://corretor.localhost:5173/login" className="hover:text-foreground">
+              <a href={`${PORTAL_URLS.broker}/login`} className="hover:text-foreground">
                 Portal do corretor
               </a>
             </li>
             <li>
-              <a href="http://construtora.localhost:5173/login" className="hover:text-foreground">
+              <a href={`${PORTAL_URLS.builder}/login`} className="hover:text-foreground">
                 Portal da construtora
               </a>
             </li>

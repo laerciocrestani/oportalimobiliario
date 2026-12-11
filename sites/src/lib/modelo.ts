@@ -1,4 +1,7 @@
 import { publicMediaUrl, type PublicBuildingListItem, type PublicUnit } from '@/lib/api'
+import { BROKER_URL, BUILDER_URL } from '@/lib/portals'
+
+export { BROKER_URL, BUILDER_URL }
 
 /** Imagens no HTML precisam de um host que o navegador resolva. No Docker, a API interna é `backend`. */
 export function browserMediaUrl(path: string): string {
@@ -22,8 +25,6 @@ export function browserMediaUrl(path: string): string {
   }
 }
 
-export const BROKER_URL = 'http://corretor.localhost:5173/login'
-export const BUILDER_URL = 'http://construtora.localhost:5173/login'
 export const LIST_STORAGE_KEY = 'opim-modelo-list'
 
 export type HomeSort = 'relevancia' | 'menor-preco' | 'maior-preco' | 'nome'

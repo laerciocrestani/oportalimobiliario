@@ -38,6 +38,7 @@
 - **Design:** `.specs/features/building-commercial-types/design.md`
 - **Descoberta:** `docs/discovery/resumo-casa-sobrados-geminados.md`
 - **Nota:** dações já estão na `main`. Não misturar com esta frente.
+- **Admin tenants:** criar construtora exige e-mail principal, cria o usuário builder com todas as permissões e envia o link para definir a senha (`REQ-ADM-007`).
 
 ## Preferences
 

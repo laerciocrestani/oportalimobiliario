@@ -1,7 +1,16 @@
 import { useEffect } from 'react'
 import { clearSharedToken, currentToken, writeSharedToken } from '@/lib/auth-token'
+import { PORTAL_URLS } from '@/lib/profile'
 
-const ALLOWED_ORIGINS = new Set(['http://localhost:4321', 'http://corretor.localhost:5173'])
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:4321',
+  'http://corretor.localhost:5173',
+  PORTAL_URLS.public,
+  PORTAL_URLS.broker,
+  'https://diadimoveis.com.br',
+  'https://www.diadimoveis.com.br',
+  'https://corretor.oportalimobiliario.com.br',
+])
 
 function parentOrigin(): string | null {
   if (!document.referrer) {

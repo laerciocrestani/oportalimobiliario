@@ -188,10 +188,13 @@ describe('TenantsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('dialog', { name: 'Acessar como construtora' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Acessar' })).toBeEnabled()
+      expect(screen.getByText('Ver empreendimentos')).toBeInTheDocument()
+      expect(screen.getByText('1/13 ativas')).toBeInTheDocument()
+      expect(screen.getByText('Gestor Alpha (gestor@alpha.demo)')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Abrir portal construtora' })).toBeEnabled()
     })
 
-    await user.click(screen.getByRole('button', { name: 'Acessar' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir portal construtora' }))
 
     await waitFor(() => {
       expect(api.adminApi.impersonateTenant).toHaveBeenCalledWith(1, 10)

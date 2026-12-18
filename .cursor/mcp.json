@@ -15,6 +15,12 @@
         "devtools": {
             "url": "https://mcp.facebook.com/devtools",
             "type": "http"
+        },
+        "stitch": {
+            "url": "https://stitch.googleapis.com/mcp",
+            "headers": {
+                "X-Goog-Api-Key": "${env:STITCH_AUTH}"
+            }
         }
     }
 }

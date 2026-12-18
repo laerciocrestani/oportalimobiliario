@@ -15,6 +15,7 @@ Documentação válida **somente neste repositório** — projetos com stack par
 | Dados de dev / login | [`.specs/codebase/SEEDS.md`](.specs/codebase/SEEDS.md) · [`docs/DEV_ACCESS.md`](docs/DEV_ACCESS.md) |
 | Fluxos de negócio | [`.specs/codebase/FLOWS.md`](.specs/codebase/FLOWS.md) |
 | Frontend (rotas, portais) | [`.specs/codebase/FRONTEND.md`](.specs/codebase/FRONTEND.md) |
+| Identidade visual (Stitch) | [`.cursor/rules/stitch-design.mdc`](.cursor/rules/stitch-design.mdc) — projeto `686244776368655703` |
 | Permissões builder | [`.specs/codebase/PERMISSIONS.md`](.specs/codebase/PERMISSIONS.md) |
 | PT ↔ EN (glossário) | [`.specs/codebase/GLOSSARY.md`](.specs/codebase/GLOSSARY.md) |
 | Erros comuns | [`.specs/codebase/ANTI-PATTERNS.md`](.specs/codebase/ANTI-PATTERNS.md) |

@@ -153,7 +153,7 @@ export function TenantImpersonateDialog({ tenant, open, onOpenChange }: TenantIm
           </DialogDescription>
         </DialogHeader>
 
-        <DialogBody>
+        <DialogBody className="pt-1.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative w-full sm:w-80">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />

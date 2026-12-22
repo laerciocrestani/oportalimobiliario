@@ -1044,6 +1044,7 @@ export type DationListItem = {
 export type DationListParams = {
   q?: string
   page?: number
+  per_page?: number
 }
 
 export type DationMedia = {
@@ -1314,6 +1315,7 @@ export const builderApi = {
     apiFetch<Paginated<DationListItem>>(`/builder/dations${toQueryString({
       q: params?.q,
       page: params?.page,
+      per_page: params?.per_page,
     })}`),
   getDation: (id: string) => apiFetch<Dation>(`/builder/dations/${id}`),
   createDation: (data: DationWrite) =>

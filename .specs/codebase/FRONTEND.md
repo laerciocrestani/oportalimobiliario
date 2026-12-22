@@ -23,7 +23,7 @@ Definidas em `frontend/src/App.tsx`.
 | Rota | Página | API principal |
 |------|--------|---------------|
 | `/login` | `LoginPage` | `authApi.login` |
-| `/` | `BuilderHome` | — |
+| `/` | `BuilderHome` | `builderApi.listBuildings`, `listReservations`, `listDations`, `listPendingBrokers` |
 | `/buildings` | `BuildingsPage` | `builderApi.getBuildings` |
 | `/buildings/new` | `BuildingWizardPage` | `builderApi.createBuilding`, `lookupCep` |
 | `/buildings/new/house` | `HousePage` | `builderApi.createBuilding`, `replaceHouse` |

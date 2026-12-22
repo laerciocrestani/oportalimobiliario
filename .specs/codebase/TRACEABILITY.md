@@ -55,7 +55,7 @@ Specs completas em `.specs/features/<feature>/spec.md`.
 
 | REQ | Descrição | BE | FE | Testes |
 |-----|-----------|----|----|--------|
-| REQ-EMP-001 | CRUD buildings | `Builder/BuildingController.php` | `apps/builder/BuildingsPage.tsx`, `BuildingDetailPage.tsx`, `BuildingEditPage.tsx` | `tests/Feature/Buildings/BuildingTest.php` |
+| REQ-EMP-001 | CRUD buildings | `Builder/BuildingController.php` | `apps/builder/BuildingsPage.tsx`, `BuildingDetailPage.tsx`, `BuildingEditPage.tsx`, `BuilderHome.tsx` | `tests/Feature/Buildings/BuildingTest.php`, `BuilderHome.test.tsx` |
 | REQ-EMP-002 | CRUD units | `Builder/UnitController.php` | `components/UnitsTable.tsx`, `UnitCreateDialog.tsx`, `UnitDetailDrawer.tsx` | `BuildingTest.php` |
 | REQ-EMP-003 | UnitStatus enum | `app/Enums/UnitStatus.php` | `lib/unit-status.ts` | `BuildingTest.php` |
 | REQ-EMP-004 | Flag published | `BuildingController.php` | `BuildingEditForm.tsx` | `BuildingTest.php`, `Public/BuildingTest.php` |
@@ -320,13 +320,13 @@ Emissão de PDF (override de REQ-RTL-018: corretor **vê/baixa** o PDF): ver **b
 
 | REQ | Descrição | BE | FE | Testes |
 |-----|-----------|----|----|--------|
-| REQ-ADM-001 | Listar tenants | `Admin/TenantController.php` | `apps/admin/AdminHome.tsx` | `tests/Feature/Admin/TenantTest.php` |
+| REQ-ADM-001 | Listar tenants | `Admin/TenantController.php` | `apps/admin/TenantsPage.tsx` | `tests/Feature/Admin/TenantTest.php` |
 | REQ-ADM-002 | CRUD tenant | `Admin/TenantController.php` | `TenantEditPage.tsx` | `TenantTest.php` |
 | REQ-ADM-003 | Apenas admin | `EnsureAdmin.php` | `ProfileGuard.tsx` | `TenantTest.php` |
-| REQ-ADM-004 | Admin UI | — | `AdminHome.tsx` | `AdminHome.test.tsx` |
+| REQ-ADM-004 | Admin UI | — | `AdminHome.tsx`, `TenantsPage.tsx` | `AdminHome.test.tsx`, `TenantsPage.test.tsx` |
 | REQ-ADM-005 | Editar name/slug/active | `TenantController.php` | `TenantEditPage.tsx` | `TenantEditPage.test.tsx` |
 | REQ-ADM-006 | Impersonate | `TenantController.php`, `AuthController.php` | `TenantImpersonateDialog.tsx`, `ImpersonatePage.tsx` | `TenantImpersonationTest.php` |
-| REQ-ADM-007 | Criar tenant cria admin da construtora e envia link para definir senha | `TenantController.php`, `TenantAdminInviteService.php`, `TenantAdminSetupController.php` | `AdminHome.tsx`, `TenantAdminSetupPage.tsx` | `TenantAdminInviteTest.php`, `AdminHome.test.tsx`, `TenantAdminSetupPage.test.tsx` |
+| REQ-ADM-007 | Criar tenant cria admin da construtora e envia link para definir senha | `TenantController.php`, `TenantAdminInviteService.php`, `TenantAdminSetupController.php` | `TenantsPage.tsx`, `TenantAdminSetupPage.tsx` | `TenantAdminInviteTest.php`, `TenantsPage.test.tsx`, `TenantAdminSetupPage.test.tsx` |
 
 ---
 

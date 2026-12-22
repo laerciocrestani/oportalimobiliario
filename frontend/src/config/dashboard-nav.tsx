@@ -151,8 +151,8 @@ export const dashboardNav: Record<DashboardRole, DashboardNavConfig> = {
         icon: <LayoutDashboardIcon />,
       },
       {
-        title: 'Tenants',
-        url: '/',
+        title: 'Construtoras',
+        url: '/tenants',
         icon: <ShieldIcon />,
       },
       {

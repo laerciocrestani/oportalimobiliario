@@ -1,7 +1,30 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { GalleryVerticalEnd } from 'lucide-react'
-import { exchangeImpersonationCode, saveToken } from '@/lib/api'
+import { exchangeImpersonationCode, saveToken, type LoginResponse } from '@/lib/api'
+
+const pendingExchanges = new Map<string, Promise<LoginResponse>>()
+
+function exchangeOnce(code: string): Promise<LoginResponse> {
+  const pending = pendingExchanges.get(code)
+
+  if (pending) {
+    return pending
+  }
+
+  const request = exchangeImpersonationCode(code).catch((error: unknown) => {
+    pendingExchanges.delete(code)
+    throw error
+  })
+
+  pendingExchanges.set(code, request)
+
+  return request
+}
+
+export function clearPendingImpersonationExchanges(): void {
+  pendingExchanges.clear()
+}
 
 export function ImpersonatePage() {
   const [searchParams] = useSearchParams()
@@ -17,7 +40,7 @@ export function ImpersonatePage() {
 
     let cancelled = false
 
-    void exchangeImpersonationCode(code)
+    void exchangeOnce(code)
       .then((result) => {
         if (cancelled) {
           return

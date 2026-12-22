@@ -1,0 +1,18 @@
+---
+description: Identidade visual deste repositório vem do projeto Stitch 686244776368655703
+alwaysApply: true
+---
+
+# Stitch — identidade visual
+
+Fonte de layout e identidade deste repositório: projeto Stitch `686244776368655703`.
+
+URL: https://stitch.google.com/projects/686244776368655703
+
+Quando a task mexe em UI, layout, cores, tipografia ou componentes visuais, busque nesse projeto via MCP `stitch` antes de definir a identidade.
+
+- Telas, design systems e apply: ID numérico `686244776368655703`
+- `get_project`: `projects/686244776368655703`
+- Tela específica: a URL aberta no Stitch. O screen ID vai no caminho `projects/686244776368655703/screens/{screenId}`. Se a URL não tiver o ID, use o título exato da tela.
+
+A API key é da conta. Ela fica em `~/.config/stitch/auth` (fora do git) e o LaunchAgent `com.laerciocrestani.stitch-auth` publica `STITCH_AUTH` em todo login. O Cursor não repassa variável cujo nome termina em `_KEY`, `_TOKEN` ou `_SECRET`.

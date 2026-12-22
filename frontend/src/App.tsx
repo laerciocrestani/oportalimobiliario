@@ -6,6 +6,7 @@ import { LoginPage } from '@/apps/auth/LoginPage'
 import { LegacyPathNotice } from '@/apps/auth/LegacyPathNotice'
 import { isAuthenticatedProfile, PORTAL_URLS, resolveProfile } from '@/lib/profile'
 import { AdminHome } from '@/apps/admin/AdminHome'
+import { TenantsPage } from '@/apps/admin/TenantsPage'
 import { AmenitiesPage } from '@/apps/admin/AmenitiesPage'
 import { InccIndicesPage } from '@/apps/admin/InccIndicesPage'
 import { TenantEditPage } from '@/apps/admin/TenantEditPage'
@@ -327,6 +328,14 @@ function AuthenticatedPortal() {
               element={
                 <ProfileGuard profile={profile}>
                   <AdminHome />
+                </ProfileGuard>
+              }
+            />
+            <Route
+              path="/tenants"
+              element={
+                <ProfileGuard profile={profile}>
+                  <TenantsPage />
                 </ProfileGuard>
               }
             />

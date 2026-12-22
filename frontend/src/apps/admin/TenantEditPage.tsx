@@ -91,14 +91,14 @@ export function TenantEditPage() {
       <div className="mx-auto max-w-xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <Link to="/" className="hover:text-foreground">
-              Tenants
+            <Link to="/tenants" className="hover:text-foreground">
+              Construtoras
             </Link>
             <span>/</span>
             <span>Editar</span>
           </div>
           <Link
-            to="/"
+            to="/tenants"
             className="inline-flex h-8 items-center justify-center rounded-lg border px-3 text-sm font-medium hover:bg-muted"
           >
             Voltar

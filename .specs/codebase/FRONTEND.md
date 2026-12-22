@@ -59,7 +59,8 @@ Definidas em `frontend/src/App.tsx`.
 | Rota | Página | API principal |
 |------|--------|---------------|
 | `/login` | `LoginPage` | `authApi.login` |
-| `/` | `AdminHome` | `adminApi.getTenants` |
+| `/` | `AdminHome` | — |
+| `/tenants` | `TenantsPage` | `adminApi.listTenants` / `createTenant` |
 | `/tenants/:id/edit` | `TenantEditPage` | `adminApi.updateTenant` |
 | `/incc` | `InccIndicesPage` | `adminApi.listInccIndices` / `createInccIndex` / `updateInccIndex` / `getInccHint` |
 | `/amenities` | `AmenitiesPage` | `adminApi.listAmenities` / `createAmenity` / `updateAmenity` |

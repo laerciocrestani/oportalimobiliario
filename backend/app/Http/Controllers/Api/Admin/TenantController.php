@@ -94,7 +94,11 @@ class TenantController extends Controller
             });
         } catch (Throwable $exception) {
             if (is_string($storedLogo) && $storedLogo !== '') {
-                Storage::disk('r2_public')->delete($storedLogo);
+                try {
+                    Storage::disk('r2_public')->delete($storedLogo);
+                } catch (Throwable $cleanupException) {
+                    report($cleanupException);
+                }
             }
 
             throw $exception;

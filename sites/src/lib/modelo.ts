@@ -5,16 +5,11 @@ export { BROKER_URL, BUILDER_URL }
 
 /** Imagens no HTML precisam de um host que o navegador resolva. No Docker, a API interna é `backend`. */
 export function browserMediaUrl(path: string): string {
-  if (
-    path.startsWith('http://') ||
-    path.startsWith('https://') ||
-    path.startsWith('/modelo/') ||
-    path.startsWith('/css/')
-  ) {
+  if (path.startsWith('/modelo/') || path.startsWith('/css/')) {
     return path
   }
 
-  const absolute = publicMediaUrl(path)
+  const absolute = path.startsWith('http://') || path.startsWith('https://') ? path : publicMediaUrl(path)
 
   try {
     const url = new URL(absolute)

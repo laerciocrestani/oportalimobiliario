@@ -8,9 +8,11 @@
 use App\Enums\UserActivityAction;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\TenantAdminInviteService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Mockery\MockInterface;
 
 it('lists tenants for admin', function () {
     Tenant::factory()->count(2)->create();
@@ -69,6 +71,59 @@ it('rejects a logo that is not an image', function () {
         ->assertJsonValidationErrors(['logo']);
 
     expect(Tenant::query()->where('primary_email', 'pdf@nova-construtora.test')->exists())->toBeFalse();
+});
+
+it('rejects a logo larger than 2 MB', function () {
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->post('/api/admin/tenants', [
+        'name' => 'Nova Construtora',
+        'email' => 'grande@nova-construtora.test',
+        'logo' => UploadedFile::fake()->create('logo.png', 2049, 'image/png'),
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['logo'])
+        ->assertJsonPath('errors.logo.0', 'A logo deve ter no máximo 2 MB.');
+
+    expect(Tenant::query()->where('primary_email', 'grande@nova-construtora.test')->exists())->toBeFalse();
+});
+
+it('deletes the uploaded logo when tenant creation fails after the upload', function () {
+    Storage::fake('r2_public');
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->mock(TenantAdminInviteService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('provision')->once()->andThrow(new RuntimeException('provision failed'));
+    });
+
+    $this->post('/api/admin/tenants', [
+        'name' => 'Nova Construtora',
+        'email' => 'cleanup@nova-construtora.test',
+        'logo' => UploadedFile::fake()->create('logo.png', 20, 'image/png'),
+    ])->assertServerError();
+
+    expect(Tenant::query()->where('primary_email', 'cleanup@nova-construtora.test')->exists())->toBeFalse();
+    expect(Storage::disk('r2_public')->allFiles())->toBeEmpty();
+});
+
+it('preserves the original exception when logo cleanup also fails', function () {
+    $disk = Storage::fake('r2_public');
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->mock(TenantAdminInviteService::class, function (MockInterface $mock) {
+        $mock->shouldReceive('provision')->once()->andThrow(new RuntimeException('provision failed'));
+    });
+
+    $failingDisk = Mockery::mock($disk)->makePartial();
+    $failingDisk->shouldReceive('delete')->andThrow(new RuntimeException('r2 delete failed'));
+    Storage::set('r2_public', $failingDisk);
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->post('/api/admin/tenants', [
+        'name' => 'Nova Construtora',
+        'email' => 'cleanup-fail@nova-construtora.test',
+        'logo' => UploadedFile::fake()->create('logo.png', 20, 'image/png'),
+    ]))->toThrow(RuntimeException::class, 'provision failed');
 });
 
 it('denies admin routes to non admin', function () {

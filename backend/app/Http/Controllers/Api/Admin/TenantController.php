@@ -10,9 +10,12 @@ use App\Services\UserActivityCatalog;
 use App\Support\BuilderPermissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 use Illuminate\Validation\Rule;
 
 /**
@@ -52,29 +55,50 @@ class TenantController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email', 'unique:tenants,primary_email'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:tenants,slug'],
             'active' => ['sometimes', 'boolean'],
+            'logo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'name.required' => 'Informe o nome da construtora.',
             'email.required' => 'Informe o e-mail principal.',
             'email.email' => 'Informe um e-mail válido.',
             'email.unique' => 'Este e-mail já está em uso.',
+            'logo.image' => 'Envie uma imagem PNG, JPG ou WebP.',
+            'logo.mimes' => 'Envie uma imagem PNG, JPG ou WebP.',
+            'logo.max' => 'A logo deve ter no máximo 2 MB.',
         ]);
 
         $email = $data['email'];
-        unset($data['email']);
+        $logo = $request->file('logo');
+        unset($data['email'], $data['logo']);
         $data['primary_email'] = $email;
 
         if (! isset($data['slug']) || $data['slug'] === '') {
             $data['slug'] = Str::slug($data['name']).'-'.Str::lower(Str::random(4));
         }
 
-        $tenant = DB::transaction(function () use ($request, $data, $email): Tenant {
-            $tenant = Tenant::query()->create($data);
-            $invite = $this->adminInvites->provision($tenant, $email);
-            $this->activityCatalog->recordTenantCreated($request->user(), $tenant);
-            $this->adminInvites->send($invite);
+        $storedLogo = null;
 
-            return $tenant;
-        });
+        try {
+            $tenant = DB::transaction(function () use ($request, $data, $email, $logo, &$storedLogo): Tenant {
+                $tenant = Tenant::query()->create($data);
+                $storedLogo = $this->storeLogo($tenant, $logo);
+
+                if ($storedLogo !== null) {
+                    $tenant->update(['logo_path' => $storedLogo]);
+                }
+
+                $invite = $this->adminInvites->provision($tenant, $email);
+                $this->activityCatalog->recordTenantCreated($request->user(), $tenant->fresh() ?? $tenant);
+                $this->adminInvites->send($invite);
+
+                return $tenant->fresh() ?? $tenant;
+            });
+        } catch (Throwable $exception) {
+            if (is_string($storedLogo) && $storedLogo !== '') {
+                Storage::disk('r2_public')->delete($storedLogo);
+            }
+
+            throw $exception;
+        }
 
         return response()->json($tenant, 201);
     }
@@ -147,6 +171,26 @@ class TenantController extends Controller
             'redirect_url' => "{$builderUrl}/auth/impersonate?code={$code}",
             'expires_in' => 60,
         ]);
+    }
+
+    private function storeLogo(Tenant $tenant, ?UploadedFile $logo): ?string
+    {
+        if ($logo === null) {
+            return null;
+        }
+
+        $extension = strtolower($logo->guessExtension() ?: 'png');
+        $path = Storage::disk('r2_public')->putFileAs(
+            "tenants/{$tenant->id}",
+            $logo,
+            "logo.{$extension}",
+        );
+
+        if (! is_string($path) || $path === '') {
+            abort(422, 'Não foi possível salvar a logo.');
+        }
+
+        return $path;
     }
 
     /**

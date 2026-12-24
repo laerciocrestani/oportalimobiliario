@@ -8,6 +8,8 @@
 use App\Enums\UserActivityAction;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 it('lists tenants for admin', function () {
@@ -37,6 +39,36 @@ it('creates tenant as admin', function () {
     $event = assertUserActivity($admin, UserActivityAction::TenantCreated, 'Nova Construtora', $tenant?->id);
     expect($event->tenant_id)->toBe($tenant?->id)
         ->and($event->message)->toContain('slug nova-construtora');
+});
+
+it('stores the company logo on the tenant', function () {
+    Storage::fake('r2_public');
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $response = $this->post('/api/admin/tenants', [
+        'name' => 'Nova Construtora',
+        'email' => 'logo@nova-construtora.test',
+        'logo' => UploadedFile::fake()->create('logo.png', 20, 'image/png'),
+    ])->assertCreated();
+
+    $tenant = Tenant::query()->where('primary_email', 'logo@nova-construtora.test')->first();
+
+    expect($tenant?->logo_path)->toStartWith("tenants/{$tenant?->id}/logo.");
+    Storage::disk('r2_public')->assertExists((string) $tenant?->logo_path);
+    $response->assertJsonPath('logo_url', Storage::disk('r2_public')->url((string) $tenant?->logo_path));
+});
+
+it('rejects a logo that is not an image', function () {
+    Sanctum::actingAs(User::factory()->admin()->create());
+
+    $this->post('/api/admin/tenants', [
+        'name' => 'Nova Construtora',
+        'email' => 'pdf@nova-construtora.test',
+        'logo' => UploadedFile::fake()->create('logo.pdf', 20, 'application/pdf'),
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['logo']);
+
+    expect(Tenant::query()->where('primary_email', 'pdf@nova-construtora.test')->exists())->toBeFalse();
 });
 
 it('denies admin routes to non admin', function () {

@@ -63,3 +63,7 @@ docker-data/
 
 # Graphify (grafo local da IA — cache/artefato gerado, não código)
 graphify-out/
+
+# Cloudflare / Wrangler local cache
+.cloudflare/
+.wrangler/

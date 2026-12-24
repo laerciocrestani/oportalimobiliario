@@ -44,7 +44,7 @@ paths:
       summary: List active builders with at least one published building (no auth)
       responses:
         '200':
-          description: Builders ordered by name. logo_url stays null until a company logo exists. address is the shared street or the published cities.
+          description: Builders ordered by name. logo_url is the public logo URL when the company has a logo. address is the shared street or the published cities.
           content:
             application/json:
               schema:
@@ -4527,9 +4527,27 @@ paths:
                   type: string
                 active:
                   type: boolean
+          multipart/form-data:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                slug:
+                  type: string
+                active:
+                  type: boolean
+                logo:
+                  type: string
+                  format: binary
+                  description: Optional PNG, JPG or WebP logo up to 2 MB. Stored on Cloudflare R2 when configured, otherwise on the public local disk.
       responses:
         '201':
-          description: Created tenant. primary_email is set and the setup email was sent.
+          description: Created tenant. primary_email is set, logo_url is the public logo when one was uploaded, and the setup email was sent.
         '422':
           description: Validation error
   /api/admin/tenants/{tenant}:
@@ -5527,7 +5545,7 @@ components:
         logo_url:
           type: string
           nullable: true
-          description: Null enquanto a construtora não tiver logo cadastrada.
+          description: URL pública da logo. Nulo quando a construtora ainda não tem logo.
         address:
           type: string
           nullable: true

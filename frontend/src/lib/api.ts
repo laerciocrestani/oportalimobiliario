@@ -1202,33 +1202,6 @@ function toQueryString(params: Record<string, string | number | undefined>): str
   return query === '' ? '' : `?${query}`
 }
 
-async function apiSubmitForm<T>(path: string, formData: FormData): Promise<T> {
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-  }
-
-  const token = getToken()
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
-
-  const response = await fetch(`${API_URL}${path}`, {
-    method: 'POST',
-    headers,
-    body: formData,
-  })
-
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as
-      | { message?: string; errors?: Record<string, string[]> }
-      | null
-
-    throw new ApiRequestError(body?.message ?? `API error: ${response.status}`, response.status, body?.errors)
-  }
-
-  return response.json() as Promise<T>
-}
-
 async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
@@ -1246,7 +1219,17 @@ async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
   })
 
   if (!response.ok) {
-    throw new Error(`API error: ${response.status}`)
+    const body = (await response.json().catch(() => null)) as
+      | { message?: string; errors?: Record<string, string[]>; code?: string; action?: string }
+      | null
+
+    throw new ApiRequestError(
+      body?.message ?? `API error: ${response.status}`,
+      response.status,
+      body?.errors,
+      body?.code,
+      body?.action,
+    )
   }
 
   return response.json() as Promise<T>
@@ -2133,7 +2116,7 @@ export const adminApi = {
       }
       formData.set('logo', data.logo)
 
-      return apiSubmitForm<Tenant>('/admin/tenants', formData)
+      return apiUpload<Tenant>('/admin/tenants', formData)
     }
 
     return apiFetch<Tenant>('/admin/tenants', {

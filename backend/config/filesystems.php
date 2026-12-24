@@ -60,14 +60,15 @@ return [
             'report' => false,
         ],
 
-        'r2_public' => filled(env('R2_ACCESS_KEY_ID')) && filled(env('R2_SECRET_ACCESS_KEY')) && filled(env('R2_ENDPOINT'))
+        'r2_public' => (filled(env('R2_ACCESS_KEY_ID')) && filled(env('R2_SECRET_ACCESS_KEY')) && filled(env('R2_ENDPOINT')))
+            || env('APP_ENV', 'production') === 'production'
             ? [
                 'driver' => 's3',
                 'key' => env('R2_ACCESS_KEY_ID'),
                 'secret' => env('R2_SECRET_ACCESS_KEY'),
                 'region' => env('R2_REGION', 'auto'),
                 'bucket' => env('R2_PUBLIC_BUCKET', 'opim-media-public'),
-                'url' => env('R2_PUBLIC_URL', 'https://storage.oportalimobiliario.com.br'),
+                'url' => env('R2_PUBLIC_URL') ?: 'https://storage.oportalimobiliario.com.br',
                 'endpoint' => env('R2_ENDPOINT'),
                 'use_path_style_endpoint' => env('R2_USE_PATH_STYLE_ENDPOINT', true),
                 'throw' => true,

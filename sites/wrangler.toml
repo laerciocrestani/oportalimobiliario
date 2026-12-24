@@ -6,3 +6,11 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "./dist"
 binding = "ASSETS"
+
+[[routes]]
+pattern = "oportalimobiliario.com.br"
+custom_domain = true
+
+[[routes]]
+pattern = "www.oportalimobiliario.com.br"
+custom_domain = true

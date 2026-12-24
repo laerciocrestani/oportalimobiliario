@@ -16,6 +16,9 @@
             "url": "https://mcp.facebook.com/devtools",
             "type": "http"
         },
+        "cloudflare": {
+            "url": "https://mcp.cloudflare.com/mcp"
+        },
         "stitch": {
             "url": "https://stitch.googleapis.com/mcp",
             "headers": {

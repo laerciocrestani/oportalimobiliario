@@ -538,6 +538,7 @@ export type Tenant = {
   name: string
   slug: string
   primary_email?: string | null
+  logo_url?: string | null
   active: boolean
 }
 
@@ -546,6 +547,7 @@ export type CreateTenantInput = {
   email: string
   slug?: string
   active?: boolean
+  logo?: File
 }
 
 export type TenantAdminSetupPreview = {
@@ -1198,6 +1200,33 @@ function toQueryString(params: Record<string, string | number | undefined>): str
   const query = search.toString()
 
   return query === '' ? '' : `?${query}`
+}
+
+async function apiSubmitForm<T>(path: string, formData: FormData): Promise<T> {
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  }
+
+  const token = getToken()
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers,
+    body: formData,
+  })
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as
+      | { message?: string; errors?: Record<string, string[]> }
+      | null
+
+    throw new ApiRequestError(body?.message ?? `API error: ${response.status}`, response.status, body?.errors)
+  }
+
+  return response.json() as Promise<T>
 }
 
 async function apiUpload<T>(path: string, formData: FormData): Promise<T> {
@@ -2091,8 +2120,32 @@ export const adminApi = {
   listTenants: (params?: { per_page?: number }) =>
     apiFetch<Paginated<Tenant>>(`/admin/tenants${toQueryString({ per_page: params?.per_page })}`),
   getTenant: (id: number) => apiFetch<TenantDetail>(`/admin/tenants/${id}`),
-  createTenant: (data: CreateTenantInput) =>
-    apiFetch<Tenant>('/admin/tenants', { method: 'POST', body: JSON.stringify(data) }),
+  createTenant: (data: CreateTenantInput) => {
+    if (data.logo) {
+      const formData = new FormData()
+      formData.set('name', data.name)
+      formData.set('email', data.email)
+      if (data.slug) {
+        formData.set('slug', data.slug)
+      }
+      if (typeof data.active === 'boolean') {
+        formData.set('active', data.active ? '1' : '0')
+      }
+      formData.set('logo', data.logo)
+
+      return apiSubmitForm<Tenant>('/admin/tenants', formData)
+    }
+
+    return apiFetch<Tenant>('/admin/tenants', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        ...(data.slug ? { slug: data.slug } : {}),
+        ...(typeof data.active === 'boolean' ? { active: data.active } : {}),
+      }),
+    })
+  },
   updateTenant: (id: number, data: Partial<Tenant>) =>
     apiFetch<Tenant>(`/admin/tenants/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   listTenantUsers: (tenantId: number) =>

@@ -65,14 +65,14 @@ class BuilderController extends Controller
     }
 
     /**
-     * @return array{slug: string, name: string, logo_url: null, address: string|null, buildings_count: int, available_units_count: int}
+     * @return array{slug: string, name: string, logo_url: string|null, address: string|null, buildings_count: int, available_units_count: int}
      */
     private function summary(Tenant $tenant): array
     {
         return [
             'slug' => $tenant->slug,
             'name' => $tenant->name,
-            'logo_url' => null,
+            'logo_url' => $tenant->logo_url,
             'address' => BuilderAddress::fromBuildings($tenant->buildings),
             'buildings_count' => (int) $tenant->buildings_count,
             'available_units_count' => (int) $tenant->available_units_count,

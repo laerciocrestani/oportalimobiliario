@@ -8,6 +8,7 @@ use App\Enums\UnitStatus;
 use App\Models\Building;
 use App\Models\Tenant;
 use App\Models\Unit;
+use Illuminate\Support\Facades\Storage;
 
 it('returns an empty builder catalog when nothing is published', function () {
     $this->getJson('/api/public/builders')
@@ -79,6 +80,21 @@ it('lists active builders with published buildings and units for sale', function
         ->assertJsonPath('0.buildings_count', 2)
         ->assertJsonPath('0.available_units_count', 2)
         ->assertJsonPath('0.address', 'Curitiba, PR e São Paulo, SP');
+});
+
+it('returns the stored company logo', function () {
+    Storage::fake('r2_public');
+    $tenant = Tenant::factory()->create([
+        'name' => 'Construtora Alpha',
+        'slug' => 'construtora-alpha',
+    ]);
+    $logoPath = "tenants/{$tenant->id}/logo.png";
+    $tenant->update(['logo_path' => $logoPath]);
+    Building::factory()->for($tenant)->published()->create();
+
+    $this->getJson('/api/public/builders')
+        ->assertSuccessful()
+        ->assertJsonPath('0.logo_url', Storage::disk('r2_public')->url($logoPath));
 });
 
 it('uses the shared street when every published building has the same address', function () {

@@ -114,7 +114,7 @@ it('preserves the original exception when logo cleanup also fails', function () 
     });
 
     $failingDisk = Mockery::mock($disk)->makePartial();
-    $failingDisk->shouldReceive('delete')->andThrow(new RuntimeException('r2 delete failed'));
+    $failingDisk->shouldReceive('delete')->once()->andThrow(new RuntimeException('r2 delete failed'));
     Storage::set('r2_public', $failingDisk);
 
     $this->withoutExceptionHandling();

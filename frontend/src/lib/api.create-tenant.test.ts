@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { adminApi, ApiRequestError } from '@/lib/api'
 
-const API_URL = 'http://api.localhost:8011/api'
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://api.localhost:8011/api'
 
 describe('adminApi.createTenant', () => {
   beforeEach(() => {
